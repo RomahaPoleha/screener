@@ -994,7 +994,12 @@ def api_impulse_alerts(request):
             r = redis.from_url(redis_url, decode_responses=True, socket_connect_timeout=1)
             raw = r.get('impulse:recent')
             if raw:
-                alerts = json.loads(raw)
+                try:
+                    alerts = json.loads(raw)
+                except Exception:
+                    alerts = cache.get('impulse:recent') or []
+            else:
+                alerts = cache.get('impulse:recent') or []
         except Exception:
             alerts = cache.get('impulse:recent') or []
     else:
