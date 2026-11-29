@@ -985,7 +985,20 @@ def api_impulse_alerts(request):
     except (ValueError, TypeError):
         since = 0
 
-    alerts = cache.get('impulse:recent') or []
+    alerts = []
+    import os
+    redis_url = os.getenv('REDIS_URL')
+    if redis_url:
+        try:
+            import redis, json
+            r = redis.from_url(redis_url, decode_responses=True, socket_connect_timeout=1)
+            raw = r.get('impulse:recent')
+            if raw:
+                alerts = json.loads(raw)
+        except Exception:
+            alerts = cache.get('impulse:recent') or []
+    else:
+        alerts = cache.get('impulse:recent') or []
 
     # Фильтруем только новые (после since)
     if since > 0:

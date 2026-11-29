@@ -11,7 +11,7 @@ class Command(BaseCommand):
         self.stdout.write('Starting impulse monitor...')
 
         try:
-            from screener.impulse_monitor import start_impulse_monitor
+            from screener.impulse_monitor_v5 import start_impulse_monitor
 
             thread = threading.Thread(
                 target=start_impulse_monitor,
