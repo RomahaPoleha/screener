@@ -69,8 +69,6 @@ def process_ticker_batch(tickers, now_sec):
             continue
 
         clean = symbol[:-4]
-        if TOP_SYMBOLS and clean not in TOP_SYMBOLS:
-            continue
 
         try:
             price = float(ticker.get('c', 0))
@@ -249,9 +247,8 @@ async def impulse_checker():
 
 
 async def main():
-    _logger.info("Starting Impulse Monitor v5 (miniTicker + top symbols)...")
+    _logger.info("Starting Impulse Monitor v5 (miniTicker)...")
     await asyncio.gather(
-        update_top_symbols(),
         impulse_ws_listener(),
         ticker_processor(),
         impulse_checker(),
