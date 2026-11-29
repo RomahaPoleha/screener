@@ -30,7 +30,7 @@ _logger.addHandler(_console)
 
 BINANCE_TICKER_WS = "wss://fstream.binance.com/market/ws/!miniTicker@arr"
 
-MIN_AMPLITUDE_PCT = 1.5       # Минимальный процент для импульса
+MIN_AMPLITUDE_PCT = 3.0       # Минимальный процент для импульса
 WINDOWS = [60, 300]           # 1 мин и 5 мин
 
 ticker_queue = None

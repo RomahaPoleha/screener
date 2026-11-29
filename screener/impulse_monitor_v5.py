@@ -25,7 +25,8 @@ _console.setFormatter(logging.Formatter('%(message)s'))
 _logger.addHandler(_console)
 
 BINANCE_TICKER_WS = os.getenv('BINANCE_TICKER_WS', 'wss://fstream.binance.com/market/ws/!miniTicker@arr')
-MIN_AMPLITUDE_PCT = float(os.getenv('IMPULSE_MIN_AMPLITUDE_PCT', '1.5'))
+def min_amplitude(window):
+    return 3.0 if window == 60 else 5.0
 WINDOWS = [60, 300]
 TOP_LIMIT = int(os.getenv('IMPULSE_TOP_LIMIT', '150'))
 
@@ -152,12 +153,14 @@ def detect_impulses(now_sec):
             continue
         cur_amp = ((cur_high - cur_low) / cur_low) * 100
 
-        if abs(change_pct) < MIN_AMPLITUDE_PCT and cur_amp < MIN_AMPLITUDE_PCT:
+        min_pct = min_amplitude(window)
+
+        if abs(change_pct) < min_pct and cur_amp < min_pct:
             continue
 
         state['alerted_minute'] = state['current_minute']
 
-        if abs(change_pct) >= MIN_AMPLITUDE_PCT:
+        if abs(change_pct) >= min_pct:
             direction = 'up' if change_pct >= 0 else 'down'
             pct = abs(change_pct)
         else:
