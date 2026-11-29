@@ -27,6 +27,9 @@ _logger.addHandler(_console)
 BINANCE_TICKER_WS = os.getenv('BINANCE_TICKER_WS', 'wss://fstream.binance.com/market/ws/!miniTicker@arr')
 def min_amplitude(window):
     return 3.0 if window == 60 else 5.0
+
+def _window_start(ts, window):
+    return int(ts // window) * window
 WINDOWS = [60, 300]
 TOP_LIMIT = int(os.getenv('IMPULSE_TOP_LIMIT', '150'))
 
@@ -126,6 +129,28 @@ def process_ticker_batch(tickers, now_sec):
 def detect_impulses(now_sec):
     impulses = []
 
+    # Принудительное закрытие устаревших свечей по таймауту
+    for state in list(candle_state.values()):
+        window = state.get('window', 60)
+        last_ts = state.get('last_ts', now_sec)
+        if now_sec - last_ts >= window and state.get('close') is not None:
+            closed = {
+                'open': state['open'],
+                'high': state['high'],
+                'low': state['low'],
+                'close': state['close'],
+                'timestamp': state['current_minute'],
+            }
+            state['prev_candle'] = closed
+            price = state['close']
+            state['current_minute'] = _window_start(now_sec, window)
+            state['open'] = price
+            state['high'] = price
+            state['low'] = price
+            state['close'] = price
+            state['alerted_minute'] = None
+            state['last_ts'] = now_sec
+
     old_keys = [k for k, v in candle_state.items() if now_sec - v.get('last_ts', 0) > 300]
     for k in old_keys:
         candle_state.pop(k, None)
@@ -181,7 +206,7 @@ def detect_impulses(now_sec):
 async def impulse_ws_listener():
     global ticker_queue
     if ticker_queue is None:
-        ticker_queue = asyncio.Queue(maxsize=10000)
+        ticker_queue = asyncio.Queue(maxsize=50000)
 
     while True:
         try:
@@ -198,6 +223,8 @@ async def impulse_ws_listener():
                         data = json.loads(msg)
                         tickers = data if isinstance(data, list) else [data]
                         now_sec = time.time()
+                        if tickers and isinstance(tickers[0], dict) and 'E' in tickers[0]:
+                            now_sec = tickers[0].get('E', now_sec * 1000) / 1000.0
 
                         try:
                             ticker_queue.put_nowait((tickers, now_sec))
