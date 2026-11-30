@@ -351,8 +351,6 @@ function checkVolumeAlerts() {
         const priceChange = ((currentPrice - referencePrice) / referencePrice) * 100;
         const absPriceChange = Math.abs(priceChange);
 
-        if (absPriceChange < priceImpulseThreshold) continue;
-
         // Кулдаун
         const last = volumeAlertCooldown[coin.symbol] || 0;
         if (now - last < COOLDOWN) continue;

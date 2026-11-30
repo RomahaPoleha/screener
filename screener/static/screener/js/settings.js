@@ -48,8 +48,6 @@ if (reconToggle) {
     renderReconSettings();
 }
 renderScalpCards();
-const priceImpulseThr = document.getElementById('priceImpulseThreshold');
-if (priceImpulseThr) priceImpulseThr.value = Math.max(1.5, Math.min(20, priceImpulseThreshold));
 const priceImpulseWin = document.getElementById('priceImpulseWindow');
 if (priceImpulseWin) priceImpulseWin.value = priceImpulseWindow;
 const soundCheckbox = document.getElementById('soundToggleModal');
@@ -138,24 +136,14 @@ if (reconToggle) {
     localStorage.setItem('reconMinVolumes', JSON.stringify(reconMinVolumes));
 }
 // 🔥 Синхронизация настроек с сервером и сохранение в localStorage (ОБЪЕДИНЕНО)
-const priceImpulseThr = document.getElementById('priceImpulseThreshold');
 const priceImpulseWin = document.getElementById('priceImpulseWindow');
-if (priceImpulseThr || priceImpulseWin) {
-const settingsPayload = {};
-if (priceImpulseThr) {
-    const thr = Math.max(1.5, Math.min(20, parseFloat(priceImpulseThr.value) || 1.5));
-    settingsPayload.threshold = thr;
-    priceImpulseThreshold = thr;
-    localStorage.setItem('priceImpulseThreshold', priceImpulseThreshold);
-    priceImpulseThr.value = thr;
-}
 if (priceImpulseWin) {
+const settingsPayload = {};
 const win = parseInt(priceImpulseWin.value);
 const safeWin = (win >= 120) ? 300 : 60;
 settingsPayload.window = safeWin;
 priceImpulseWindow = safeWin;
 localStorage.setItem('priceImpulseWindow', safeWin);
-}
 }
 // Применяем настройки скальпа (едино для всех бирж, включая Alpha)
 EXCHANGES_CONFIG.forEach(ex => {
