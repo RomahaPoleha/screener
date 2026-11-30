@@ -415,9 +415,12 @@
     <h1 class="login-title">Recon<span>Ave</span></h1>
     <p class="login-subtitle">Войдите в аккаунт</p>
     <div style="display:flex; flex-direction:column; gap:10px;">
-      <a class="btn-login" href="{% url 'login' %}">Войти →</a>
+      {% if user.is_authenticated %}
+        <a class="btn-login" href="{% url 'index' %}">Начать →</a>
+      {% else %}
+        <a class="btn-login" href="{% url 'login' %}">Начать →</a>
+      {% endif %}
     </div>
-    <p class="login-footer">Нет аккаунта? <a href="{% url 'register' %}">Зарегистрироваться</a></p>
   </div>
 
   <div class="hero">

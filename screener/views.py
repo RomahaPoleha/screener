@@ -680,6 +680,8 @@ def api_health_memory(request):
 @login_required
 def index(request):
     """Главная страница"""
+    if not request.user.is_authenticated:
+        return render(request, 'screener/landing.html')
     return render(request, 'screener/index.html')
 
 
