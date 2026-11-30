@@ -1734,7 +1734,9 @@ def api_auth_button(request):
         return JsonResponse({'visible': _auth_button_visible()})
 
     if not request.user.is_staff:
-        return JsonResponse({'error': 'forbidden'}, status=403)
+        profile = getattr(request.user, 'profile', None)
+        if not (profile and profile.can_view_stats):
+            return JsonResponse({'error': 'forbidden'}, status=403)
     try:
         import json
         body = json.loads(request.body or b'{}')
