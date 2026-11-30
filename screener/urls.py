@@ -10,7 +10,7 @@ class LogoutGetView(auth_views.LogoutView):
 
 urlpatterns = [
     path('login/', views.CustomLoginView.as_view(), name='login'),
-    path('logout/', LogoutGetView.as_view(next_page='login'), name='logout'),
+    path('logout/', LogoutGetView.as_view(next_page='index'), name='logout'),
     path('register/', views.register, name='register'),
     path('verify/<str:token>/', views.verify_email, name='verify_email'),
     path('resend-verification/', views.resend_verification, name='resend_verification'),

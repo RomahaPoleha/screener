@@ -29,7 +29,7 @@ SESSION_COOKIE_NAME = 'sessionid_screener'
 # ==========================================
 LOGIN_URL = 'login'
 LOGIN_REDIRECT_URL = 'index'
-LOGOUT_REDIRECT_URL = 'login'
+LOGOUT_REDIRECT_URL = 'index'
 
 # HTTPS/Proxy settings (Amvera terminates TLS)
 SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
