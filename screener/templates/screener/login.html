@@ -47,6 +47,7 @@
         </div>
       </div>
 
+      {% if auth_button_visible %}
       <button type="submit" class="login-btn">
         Войти
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
@@ -55,6 +56,10 @@
           <line x1="15" y1="12" x2="3" y2="12" />
         </svg>
       </button>
+      {% else %}
+      <div style="color:var(--text-muted); font-size:12px; text-align:center; padding:10px 0;">Авторизация временно отключена</div>
+      <p class="register-link" style="margin-top:8px;"><a href="?staff=1">Вход для персонала</a></p>
+      {% endif %}
     </form>
 
     <p class="register-link">

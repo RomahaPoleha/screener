@@ -1714,3 +1714,42 @@ def api_admin_stats(request):
         'online_users': online,
     })
 
+
+def _auth_button_visible():
+    val = cache.get('site:auth_button_visible')
+    if val is None:
+        return True
+    return bool(val)
+
+
+@csrf_exempt
+@login_required
+@require_http_methods(["GET", "POST"])
+def api_auth_button(request):
+    profile = getattr(request.user, 'profile', None)
+    if not (request.user.is_staff or (profile and profile.can_view_stats)):
+        return JsonResponse({'error': 'forbidden'}, status=403)
+
+    if request.method == 'GET':
+        return JsonResponse({'visible': _auth_button_visible()})
+
+    if not request.user.is_staff:
+        return JsonResponse({'error': 'forbidden'}, status=403)
+    try:
+        import json
+        body = json.loads(request.body or b'{}')
+    except Exception:
+        body = {}
+    visible = bool(body.get('visible', True))
+    cache.set('site:auth_button_visible', visible, None)
+    return JsonResponse({'visible': visible})
+
+from django.contrib.auth.views import LoginView as DjangoLoginView
+
+class CustomLoginView(DjangoLoginView):
+    template_name = 'screener/login.html'
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context['auth_button_visible'] = _auth_button_visible() or self.request.GET.get('staff') == '1'
+        return context

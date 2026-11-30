@@ -9,7 +9,7 @@ class LogoutGetView(auth_views.LogoutView):
         return self.post(request, *args, **kwargs)
 
 urlpatterns = [
-    path('login/', auth_views.LoginView.as_view(template_name='screener/login.html'), name='login'),
+    path('login/', views.CustomLoginView.as_view(), name='login'),
     path('logout/', LogoutGetView.as_view(next_page='login'), name='logout'),
     path('register/', views.register, name='register'),
     path('verify/<str:token>/', views.verify_email, name='verify_email'),
