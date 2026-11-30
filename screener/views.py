@@ -682,6 +682,11 @@ def index(request):
     """Главная страница"""
     return render(request, 'screener/index.html')
 
+
+def landing(request):
+    """Лендинг ReconAve"""
+    return render(request, 'screener/landing.html')
+
 @csrf_exempt
 @login_required
 @require_http_methods(["GET"])

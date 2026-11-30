@@ -22,6 +22,7 @@ from screener import views
 urlpatterns = [
     path('panel-admin/', admin.site.urls),
     path('accounts/', include('screener.urls')),
+    path('landing/', views.landing, name='landing'),
     path('', views.index, name='index'),
     path('api/data/', views.api_data, name='api_data'),
     path('api/candles/<str:symbol>/', views.api_candles, name='api_candles'),
