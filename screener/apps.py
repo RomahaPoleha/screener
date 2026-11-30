@@ -69,7 +69,7 @@ class ScreenerConfig(AppConfig):
 
             if os.getenv('ENABLE_IMPULSE', '1') == '1':
                 try:
-                    from .impulse_monitor import start_impulse_monitor
+                    from .impulse_monitor_v5 import start_impulse_monitor
                     impulse_thread = threading.Thread(
                         target=start_impulse_monitor,
                         name='Impulse-Monitor',

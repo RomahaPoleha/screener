@@ -28,7 +28,7 @@ class Command(BaseCommand):
 
         try:
             if os.getenv('ENABLE_IMPULSE', '1') == '1':
-                from screener.impulse_monitor import start_impulse_monitor
+                from screener.impulse_monitor_v5 import start_impulse_monitor
                 impulse_thread = threading.Thread(
                     target=start_impulse_monitor,
                     name='Impulse-Monitor',
