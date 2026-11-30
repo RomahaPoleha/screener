@@ -677,7 +677,6 @@ def api_health_memory(request):
 
 
 @csrf_exempt
-@login_required
 def index(request):
     """Главная страница"""
     if not request.user.is_authenticated:
