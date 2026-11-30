@@ -17,7 +17,7 @@ let unreadAlerts = 0;
 let rvolAlertSoundEnabled = localStorage.getItem('rvolAlertSoundEnabled') !== 'false';
 
 // Параметры импульса цены
-let priceImpulseThreshold = parseFloat(localStorage.getItem('priceImpulseThreshold') || '1.0');
+let priceImpulseThreshold = parseFloat(localStorage.getItem('priceImpulseThreshold') || '3.0');
 let priceImpulseWindow = parseInt(localStorage.getItem('priceImpulseWindow') || '60');
 
 // Постоянные ценовые алерты (symbol -> массив алертов)
@@ -350,6 +350,8 @@ function checkVolumeAlerts() {
         const currentPrice = history[history.length - 1].price;
         const priceChange = ((currentPrice - referencePrice) / referencePrice) * 100;
         const absPriceChange = Math.abs(priceChange);
+
+        if (absPriceChange < priceImpulseThreshold) continue;
 
         // Кулдаун
         const last = volumeAlertCooldown[coin.symbol] || 0;

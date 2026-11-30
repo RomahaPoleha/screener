@@ -43,6 +43,7 @@ async function pollImpulseAlerts() {
         impulseLastTimestamp = Math.max(impulseLastTimestamp, data.server_time || 0, maxAlertTs);
         localStorage.setItem('impulseLastTimestamp', String(impulseLastTimestamp));
 
+        const userThreshold = parseFloat(localStorage.getItem('priceImpulseThreshold') || '3.0');
         const userWindow = parseInt(localStorage.getItem('priceImpulseWindow') || '60');
 
         for (const alert of alerts) {
@@ -51,6 +52,7 @@ async function pollImpulseAlerts() {
             seenImpulses.add(key);
 
             if (alert.window !== userWindow) continue;
+            if (alert.price_change < userThreshold) continue;
 
             const direction = alert.direction === 'up' ? '↑' : '↓';
 
