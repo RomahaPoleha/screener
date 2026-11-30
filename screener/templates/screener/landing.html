@@ -380,15 +380,9 @@
 
 <nav>
   <div class="nav-logo">
-    <div class="nav-logo-icon">R</div>
+    <div class="nav-logo-icon"><img src="{% url 'api_logo' %}" alt="R" style="width:24px; height:24px; object-fit:cover; border-radius:4px;"></div>
     <div>Recon<span>Ave</span></div>
   </div>
-  <ul class="nav-links">
-    <li><a href="{% url 'index' %}">🏠 Главная</a></li>
-    <li><a href="#">📊 Возможности</a></li>
-    <li><a href="#">⚙️ Функции</a></li>
-    <li><a href="#">📋 FAQ</a></li>
-  </ul>
   <a class="btn-support" href="https://t.me/+1jL7QhsDDaRmZTEy" target="_blank" rel="noopener">✈ Поддержка</a>
 </nav>
 
@@ -423,7 +417,7 @@
   </aside>
 
   <div class="login-card">
-    <div class="login-logo">R</div>
+    <div class="login-logo"><img src="{% url 'api_logo' %}" alt="Logo" style="width:48px; height:48px; object-fit:cover; filter:drop-shadow(0 0 8px rgba(255,140,0,0.6));"></div>
     <h1 class="login-title">Recon<span>Ave</span></h1>
     <p class="login-subtitle">Войдите в аккаунт</p>
     <div style="display:flex; flex-direction:column; gap:10px;">
@@ -457,12 +451,6 @@
   </div>
 </main>
 
-<div class="scroll-down">
-  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2">
-    <path d="M6 9l6 6 6-6"/>
-  </svg>
-</div>
-
 <footer>
   <div class="footer-left">
     <strong style="color:#fff;">ReconAve</strong>
@@ -473,14 +461,6 @@
     <a href="{% url 'privacy_policy' %}">Политика конфиденциальности</a>
   </div>
   <div class="footer-right">
-    <div class="exchange">◆ BINANCE</div>
-    <div class="exchange alpha">◆ BINANCE ALPHA</div>
-    <span class="divider">|</span>
-    <div class="exchange">BYBIT</div>
-    <div class="exchange">OKX</div>
-    <div class="exchange">Gate.io</div>
-    <div class="exchange">MEXC</div>
-    <div class="exchange">Bitget</div>
   </div>
 </footer>
 
