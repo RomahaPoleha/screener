@@ -6,7 +6,6 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>ReconAve — Твоё преимущество на рынке</title>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
-<script src="https://unpkg.com/lightweight-charts@4.1.3/dist/lightweight-charts.standalone.production.js"></script>
 <style>
   * { margin: 0; padding: 0; box-sizing: border-box; }
 
@@ -25,6 +24,7 @@
     width: 100%; height: 100%;
     z-index: 2;
     opacity: 1;
+    pointer-events: none;
   }
 
   .glow-waves {
@@ -172,7 +172,7 @@
     to { opacity: 1; transform: translateY(0); }
   }
   .login-logo {
-    width: 70px; height: 70px;
+    width: 140px; height: 140px;
     margin: 0 auto 16px;
     display: flex; align-items: center; justify-content: center;
   }
@@ -410,7 +410,7 @@
   </aside>
 
   <div class="login-card">
-    <div class="login-logo"><img src="{% url 'api_logo' %}" alt="Logo" style="width:48px; height:48px; object-fit:cover; filter:drop-shadow(0 0 8px rgba(255,140,0,0.6));"></div>
+    <div class="login-logo"><img src="{% url 'api_logo' %}" alt="Logo" style="width:96px; height:96px; object-fit:cover; filter:drop-shadow(0 0 8px rgba(255,140,0,0.6));"></div>
     <h1 class="login-title">Recon<span>Ave</span></h1>
     <p class="login-subtitle">Войдите в аккаунт</p>
     <div style="display:flex; flex-direction:column; gap:10px;">
@@ -442,45 +442,62 @@
 </footer>
 
 <script>
-  const canvas = document.getElementById('bg-canvas');
-  const chart = LightweightCharts.createChart(canvas, {
-    width: window.innerWidth,
-    height: window.innerHeight,
-    layout: { background: { color: '#07070a' }, textColor: '#333' },
-    grid: { vertLines: { visible: false }, horzLines: { visible: false } },
-    rightPriceScale: { visible: false },
-    timeScale: { visible: false },
-    crosshair: { visible: false },
-  });
+  (function() {
+    const canvas = document.getElementById('bg-canvas');
+    const ctx = canvas.getContext('2d');
+    function resize() {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+    }
+    resize();
+    window.addEventListener('resize', resize);
 
-  const candleSeries = chart.addCandlestickSeries({
-    upColor: '#ff9f1c',
-    downColor: '#555',
-    borderUpColor: '#ff9f1c',
-    borderDownColor: '#555',
-    wickUpColor: '#ff9f1c',
-    wickDownColor: '#555',
-  });
+    // generate candle data
+    const candles = [];
+    let price = 45000;
+    const N = 80;
+    for (let i = 0; i < N; i++) {
+      const open = price;
+      const change = (Math.random() - 0.45) * 800;
+      const close = open + change;
+      const high = Math.max(open, close) + Math.random() * 400;
+      const low = Math.min(open, close) - Math.random() * 400;
+      candles.push({ open, high, low, close });
+      price = close;
+    }
+    let minP = Infinity, maxP = -Infinity;
+    candles.forEach(c => { minP = Math.min(minP, c.low); maxP = Math.max(maxP, c.high); });
+    const pad = (maxP - minP) * 0.05;
+    minP -= pad; maxP += pad;
 
-  const data = [];
-  let time = new Date('2025-01-01').getTime() / 1000;
-  let price = 45000;
-  for (let i = 0; i < 300; i++) {
-    const open = price;
-    const change = (Math.random() - 0.45) * 800;
-    const close = open + change;
-    const high = Math.max(open, close) + Math.random() * 400;
-    const low = Math.min(open, close) - Math.random() * 400;
-    data.push({ time: time + i * 86400, open, high, low, close });
-    price = close;
-  }
-  candleSeries.setData(data);
+    function toY(p) { return canvas.height - ((p - minP) / (maxP - minP)) * canvas.height; }
 
-  chart.timeScale().fitContent();
+    const cw = canvas.width / N;
+    const bodyW = cw * 0.6;
 
-  window.addEventListener('resize', () => {
-    chart.applyOptions({ width: window.innerWidth, height: window.innerHeight });
-  });
+    function draw() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      candles.forEach((c, i) => {
+        const x = i * cw + cw / 2;
+        const yO = toY(c.open), yC = toY(c.close), yH = toY(c.high), yL = toY(c.low);
+        const up = c.close >= c.open;
+        ctx.strokeStyle = up ? '#ff9f1c' : '#555';
+        ctx.fillStyle = up ? '#ff9f1c' : '#555';
+        ctx.lineWidth = 1;
+        // wick
+        ctx.beginPath();
+        ctx.moveTo(x, yH);
+        ctx.lineTo(x, yL);
+        ctx.stroke();
+        // body
+        const top = Math.min(yO, yC);
+        const h = Math.max(1, Math.abs(yO - yC));
+        ctx.fillRect(x - bodyW/2, top, bodyW, h);
+      });
+    }
+    draw();
+    window.addEventListener('resize', draw);
+  })();
 
   document.querySelectorAll('.feature').forEach((el, i) => {
     el.style.opacity = '0';
