@@ -8,35 +8,35 @@
   </div>
 
   <div class="nav-center">
-    <!-- РђРґРјРёРЅРєР° (РґР»СЏ Р°РґРјРёРЅРѕРІ Рё РїРѕР»СЊР·РѕРІР°С‚РµР»РµР№ СЃ РїСЂР°РІРѕРј РїСЂРѕСЃРјРѕС‚СЂР° СЃС‚Р°С‚РёСЃС‚РёРєРё) -->
+    <!-- Админка -->
     {% if request.user.is_staff or request.user.profile.can_view_stats %}
     <a href="#" class="nav-link" id="adminPanelBtn" onclick="toggleAdminModal(); return false;">
-      РђРґРјРёРЅРєР°
+      Админка
     </a>
     {% endif %}
 
-    <!-- РСЃС‚РѕСЂРёСЏ РёРјРїСѓР»СЊСЃРѕРІ -->
+    <!-- История импульсов -->
     <div id="alertHistoryWrap" style="position:relative; display:none;">
       <a href="#" class="nav-link" id="alertHistoryBtn" onclick="toggleAlertHistory(); return false;">
-        РСЃС‚РѕСЂРёСЏ РёРјРїСѓР»СЊСЃРѕРІ <span id="alertBadge" class="alert-badge">0</span>
+        История импульсов <span id="alertBadge" class="alert-badge">0</span>
       </a>
       <div id="alertHistoryPanel" class="alert-history-panel">
         <div class="alert-history-header" style="display:flex; justify-content:space-between; align-items:center;">
-          <span>РЎРїРёСЃРѕРє РёРјРїСѓР»СЊСЃРѕРІ</span>
-          <button onclick="clearAlertHistory()" style="background:transparent; border:1px solid var(--border-soft); color:var(--text-muted); font-size:10px; padding:2px 8px; cursor:pointer; text-transform:uppercase; letter-spacing:0.5px; font-weight:700;" onmouseover="this.style.color='var(--accent)'; this.style.borderColor='var(--accent)';" onmouseout="this.style.color='var(--text-muted)'; this.style.borderColor='var(--border-soft)';">РћС‡РёСЃС‚РёС‚СЊ</button>
+          <span>Список импульсов</span>
+          <button onclick="clearAlertHistory()" style="background:transparent; border:1px solid var(--border-soft); color:var(--text-muted); font-size:10px; padding:2px 8px; cursor:pointer; text-transform:uppercase; letter-spacing:0.5px; font-weight:700;" onmouseover="this.style.color='var(--accent)'; this.style.borderColor='var(--accent)';" onmouseout="this.style.color='var(--text-muted)'; this.style.borderColor='var(--border-soft)';">Очистить</button>
         </div>
         <div id="alertHistoryBody" class="alert-history-body"></div>
       </div>
     </div>
 
-    <!-- Р‘Р»РѕРє-СЃРґРµР»РєРё -->
-    <a href="#" class="nav-link" id="tradesBtn" onclick="toggleTradesOverlay(); return false;">Р‘Р»РѕРє-СЃРґРµР»РєРё</a>
+    <!-- Блок-сделки -->
+    <a href="#" class="nav-link" id="tradesBtn" onclick="toggleTradesOverlay(); return false;">Блок-сделки</a>
 
-    <!-- РўР°Р±Р»РёС†Р° РїР»РѕС‚РЅРѕСЃС‚РµР№ -->
-    <a href="#" class="nav-link" id="densitiesBtn" onclick="toggleDensitiesOverlay(); return false;">РљР°СЂС‚Р° РїР»РѕС‚РЅРѕСЃС‚РµР№</a>
+    <!-- Таблица плотностей -->
+    <a href="#" class="nav-link" id="densitiesBtn" onclick="toggleDensitiesOverlay(); return false;">Карта плотностей</a>
 
-    <!-- РќР°СЃС‚СЂРѕР№РєРё -->
-    <a href="#" class="nav-link" id="settingsBtn" onclick="openSettingsModal(); return false;">РќР°СЃС‚СЂРѕР№РєРё</a>
+    <!-- Настройки -->
+    <a href="#" class="nav-link" id="settingsBtn" onclick="openSettingsModal(); return false;">Настройки</a>
   </div>
 
   <div class="nav-right">
@@ -45,20 +45,39 @@
         <path d="M22 2L11 13" />
         <path d="M22 2L15 22L11 13L2 9L22 2Z" />
       </svg>
-      РЎС‚Р°С‚СЊ С‡Р°СЃС‚СЊСЋ РєРѕРјР°РЅРґС‹
+      Стать частью команды
     </a>
   </div>
 </nav>
 
 <script>
-// ---------- РђРґРјРёРЅРєР° ----------
+(function() {
+    if (!document.getElementById('adminOnlineCount')) return;
+    async function fetchAdminStats() {
+        try {
+            const res = await fetch('/api/admin-stats/');
+            if (!res.ok) return;
+            const data = await res.json();
+            const onlineEl = document.getElementById('adminOnlineCount');
+            const totalEl = document.getElementById('adminTotalCount');
+            if (onlineEl) onlineEl.textContent = data.online_users;
+            if (totalEl) totalEl.textContent = data.total_users;
+        } catch (e) {
+            console.warn('Failed to fetch admin stats:', e);
+        }
+    }
+    fetchAdminStats();
+    setInterval(fetchAdminStats, 60000);
+})();
+
+// ---------- Мастер-лист мониторинга Binance ----------
 document.addEventListener('DOMContentLoaded', function() {
     const btn = document.getElementById('adminPanelBtn');
     if (!btn) return;
 
-    // РЎРѕР·РґР°С‘Рј РјРѕРґР°Р»СЊРЅРѕРµ РѕРєРЅРѕ
+    // Создаём модальное окно
     const modal = document.createElement('div');
-    modal.id = 'adminModal';
+    modal.id = 'masterListModal';
     modal.style.display = 'none';
     modal.style.position = 'fixed';
     modal.style.top = '0';
@@ -89,7 +108,7 @@ document.addEventListener('DOMContentLoaded', function() {
     header.style.alignItems = 'center';
 
     const title = document.createElement('div');
-    title.textContent = 'РђРґРјРёРЅРєР°';
+    title.textContent = 'Админка';
     title.style.color = 'var(--accent)';
     title.style.fontWeight = '700';
     title.style.fontSize = '14px';
@@ -97,7 +116,7 @@ document.addEventListener('DOMContentLoaded', function() {
     title.style.textTransform = 'uppercase';
 
     const closeBtn = document.createElement('button');
-    closeBtn.textContent = 'Р—Р°РєСЂС‹С‚СЊ';
+    closeBtn.textContent = 'Закрыть';
     closeBtn.style.background = 'transparent';
     closeBtn.style.border = '1px solid var(--border-soft)';
     closeBtn.style.color = 'var(--text-muted)';
@@ -173,7 +192,7 @@ document.addEventListener('DOMContentLoaded', function() {
     const onlineBox = document.createElement('div');
     onlineBox.style.color = 'var(--text)';
     onlineBox.style.fontSize = '12px';
-    onlineBox.innerHTML = 'РћРЅР»Р°Р№РЅ: <span id="adminModalOnline">вЂ“</span> / <span id="adminModalTotal">вЂ“</span>';
+    onlineBox.innerHTML = 'Онлайн: <span id="adminModalOnline">–</span> / <span id="adminModalTotal">–</span>';
     adminInfo.appendChild(onlineBox);
 
     const authToggleBtn = document.createElement('button');
@@ -188,7 +207,7 @@ document.addEventListener('DOMContentLoaded', function() {
     authToggleBtn.style.fontWeight = '700';
     authToggleBtn.style.textTransform = 'uppercase';
     authToggleBtn.style.fontFamily = "'Inter', system-ui, sans-serif";
-    authToggleBtn.textContent = 'РљРЅРѕРїРєР° Р°РІС‚РѕСЂРёР·Р°С†РёРё: ...';
+    authToggleBtn.textContent = 'Кнопка авторизации: ...';
     adminInfo.appendChild(authToggleBtn);
 
     const masterToggleBtn = document.createElement('button');
@@ -204,14 +223,6 @@ document.addEventListener('DOMContentLoaded', function() {
     masterToggleBtn.style.textTransform = 'uppercase';
     masterToggleBtn.style.fontFamily = "'Inter', system-ui, sans-serif";
     masterToggleBtn.textContent = 'Мастер-лист: показать';
-    let masterVisible = false;
-    masterToggleBtn.onclick = () => {
-        masterVisible = !masterVisible;
-        const sec = document.getElementById('masterSection');
-        if (sec) sec.style.display = masterVisible ? 'flex' : 'none';
-        masterToggleBtn.textContent = 'Мастер-лист: ' + (masterVisible ? 'скрыть' : 'показать');
-        if (masterVisible) fetchMasterList();
-    };
     adminInfo.appendChild(masterToggleBtn);
 
     const masterSection = document.createElement('div');
@@ -221,6 +232,7 @@ document.addEventListener('DOMContentLoaded', function() {
     masterSection.style.gap = '16px';
     masterSection.appendChild(tabsWrap);
     masterSection.appendChild(container);
+
     body.appendChild(adminInfo);
     body.appendChild(masterSection);
     content.appendChild(header);
@@ -228,10 +240,10 @@ document.addEventListener('DOMContentLoaded', function() {
     modal.appendChild(content);
     document.body.appendChild(modal);
 
-    // Р—Р°РєСЂС‹С‚РёРµ РїРѕ РєР»РёРєСѓ РІРЅРµ РѕРєРЅР°
+    // Закрытие по клику вне окна
     modal.onclick = (e) => { if (e.target === modal) modal.style.display = 'none'; };
 
-    // Р—Р°РєСЂС‹С‚РёРµ РїРѕ ESC
+    // Закрытие по ESC
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape') modal.style.display = 'none'; });
 
     window.toggleAdminModal = function() {
@@ -239,7 +251,6 @@ document.addEventListener('DOMContentLoaded', function() {
             modal.style.display = 'none';
         } else {
             modal.style.display = 'block';
-            fetchMasterList();
             fetchAdminModalStats();
             fetchAuthButtonState();
         }
@@ -258,14 +269,14 @@ document.addEventListener('DOMContentLoaded', function() {
         try {
             const res = await fetch('/api/binance-master/?market=all');
             if (!res.ok) {
-                container.innerHTML = '<div style="color:var(--danger); padding:16px;">РћС€РёР±РєР° Р·Р°РіСЂСѓР·РєРё РјР°СЃС‚РµСЂ-Р»РёСЃС‚Р°</div>';
+                container.innerHTML = '<div style="color:var(--danger); padding:16px;">Ошибка загрузки мастер-листа</div>';
                 return;
             }
             const data = await res.json();
             window._masterData = data;
             showTab('futures');
         } catch (e) {
-            container.innerHTML = '<div style="color:var(--danger); padding:16px;">РћС€РёР±РєР° СЃРµС‚Рё РїСЂРё Р·Р°РіСЂСѓР·РєРµ РјР°СЃС‚РµСЂ-Р»РёСЃС‚Р°</div>';
+            container.innerHTML = '<div style="color:var(--danger); padding:16px;">Ошибка сети при загрузке мастер-листа</div>';
             console.error(e);
         }
     }
@@ -305,7 +316,7 @@ document.addEventListener('DOMContentLoaded', function() {
     function updateAuthToggleButton(visible) {
         const btn = document.getElementById('authToggleButton');
         if (!btn) return;
-        btn.textContent = 'РљРЅРѕРїРєР° Р°РІС‚РѕСЂРёР·Р°С†РёРё: ' + (visible ? 'Р’РљР›' : 'Р’Р«РљР›');
+        btn.textContent = 'Кнопка авторизации: ' + (visible ? 'ВКЛ' : 'ВЫКЛ');
         btn.style.color = visible ? 'var(--success)' : 'var(--danger)';
         btn.onclick = async () => {
             try {
@@ -326,12 +337,25 @@ document.addEventListener('DOMContentLoaded', function() {
         };
     }
 
+    (function() {
+        const mb = document.getElementById('masterToggleButton');
+        if (!mb) return;
+        let masterVisible = false;
+        mb.onclick = () => {
+            masterVisible = !masterVisible;
+            const sec = document.getElementById('masterSection');
+            if (sec) sec.style.display = masterVisible ? 'flex' : 'none';
+            mb.textContent = 'Мастер-лист: ' + (masterVisible ? 'скрыть' : 'показать');
+            if (masterVisible) fetchMasterList();
+        };
+    })();
+
     function renderMarket(market) {
         const data = window._masterData;
         if (!data) return;
         const marketData = data.markets[market];
         if (!marketData) {
-            container.innerHTML = `<div style="color:var(--text-muted); padding:16px;">РќРµС‚ РґР°РЅРЅС‹С… РґР»СЏ ${market}</div>`;
+            container.innerHTML = `<div style="color:var(--text-muted); padding:16px;">Нет данных для ${market}</div>`;
             return;
         }
 
@@ -349,7 +373,7 @@ document.addEventListener('DOMContentLoaded', function() {
 
         const thead = document.createElement('thead');
         const trHead = document.createElement('tr');
-        ['#', 'РЎРёРјРІРѕР»'].forEach(h => {
+        ['#', 'Символ'].forEach(h => {
             const th = document.createElement('th');
             th.textContent = h;
             th.style.textAlign = 'left';
@@ -392,7 +416,7 @@ document.addEventListener('DOMContentLoaded', function() {
         info.style.marginTop = '12px';
         info.style.color = 'var(--text-muted)';
         info.style.fontSize = '11px';
-        info.textContent = `Р’СЃРµРіРѕ: ${marketData.count} | РЎРµСЂРІРµСЂ: ${new Date(data.server_time * 1000).toLocaleString()}`;
+        info.textContent = `Всего: ${marketData.count} | Сервер: ${new Date(data.server_time * 1000).toLocaleString()}`;
 
         container.innerHTML = '';
         container.appendChild(tableWrap);
@@ -400,9 +424,7 @@ document.addEventListener('DOMContentLoaded', function() {
         container.appendChild(info);
     }
 
-    // РџРѕ СѓРјРѕР»С‡Р°РЅРёСЋ РѕС‚РєСЂС‹РІР°РµРј futures
+    // По умолчанию открываем futures
     showTab('futures');
 });
 </script>
-
-

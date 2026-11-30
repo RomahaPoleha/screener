@@ -34,7 +34,7 @@ from urllib3.util.retry import Retry
 
 
 class RegisterForm(UserCreationForm):
-    """Р В¤Р С•РЎР‚Р СР В° РЎР‚Р ВµР С–Р С‘РЎРѓРЎвЂљРЎР‚Р В°РЎвЂ Р С‘Р С‘ РЎРѓ email"""
+    """Р¤РѕСЂРјР° СЂРµРіРёСЃС‚СЂР°С†РёРё СЃ email"""
     email = forms.EmailField(
         required=True,
         label='Email',
@@ -42,9 +42,9 @@ class RegisterForm(UserCreationForm):
     )
     agree_terms = forms.BooleanField(
         required=True,
-        label='РЎРѕРіР»Р°СЃРµРЅ СЃ РїРѕР»СЊР·РѕРІР°С‚РµР»СЊСЃРєРёРј СЃРѕРіР»Р°С€РµРЅРёРµРј',
+        label='Согласен с пользовательским соглашением',
         widget=forms.CheckboxInput(attrs={'class': 'form-check-input'}),
-        error_messages={'required': 'РќРµРѕР±С…РѕРґРёРјРѕ РїСЂРёРЅСЏС‚СЊ РїРѕР»СЊР·РѕРІР°С‚РµР»СЊСЃРєРѕРµ СЃРѕРіР»Р°С€РµРЅРёРµ'},
+        error_messages={'required': 'Необходимо принять пользовательское соглашение'},
     )
 
     class Meta:
@@ -56,31 +56,31 @@ class RegisterForm(UserCreationForm):
         for field in self.fields.values():
             field.widget.attrs.setdefault('class', 'form-input')
 
-        self.fields['username'].label = 'Р›РѕРіРёРЅ'
-        self.fields['username'].help_text = 'РўРѕР»СЊРєРѕ Р±СѓРєРІС‹, С†РёС„СЂС‹ Рё СЃРёРјРІРѕР»С‹ @/./+/-/_'
+        self.fields['username'].label = 'Логин'
+        self.fields['username'].help_text = 'Только буквы, цифры и символы @/./+/-/_'
         self.fields['username'].error_messages.update({
-            'required': 'Р’РІРµРґРёС‚Рµ Р»РѕРіРёРЅ',
-            'invalid': 'РќРµРґРѕРїСѓСЃС‚РёРјС‹Рµ СЃРёРјРІРѕР»С‹ РІ Р»РѕРіРёРЅРµ',
-            'unique': 'РџРѕР»СЊР·РѕРІР°С‚РµР»СЊ СЃ С‚Р°РєРёРј Р»РѕРіРёРЅРѕРј СѓР¶Рµ СЃСѓС‰РµСЃС‚РІСѓРµС‚',
+            'required': 'Введите логин',
+            'invalid': 'Недопустимые символы в логине',
+            'unique': 'Пользователь с таким логином уже существует',
         })
 
         self.fields['email'].label = 'Email'
-        self.fields['email'].help_text = 'РќР° СЌС‚РѕС‚ Р°РґСЂРµСЃ РїСЂРёРґС‘С‚ СЃСЃС‹Р»РєР° РґР»СЏ РїРѕРґС‚РІРµСЂР¶РґРµРЅРёСЏ'
+        self.fields['email'].help_text = 'На этот адрес придёт ссылка для подтверждения'
         self.fields['email'].error_messages.update({
-            'required': 'Р’РІРµРґРёС‚Рµ email',
-            'invalid': 'Р’РІРµРґРёС‚Рµ РєРѕСЂСЂРµРєС‚РЅС‹Р№ email',
+            'required': 'Введите email',
+            'invalid': 'Введите корректный email',
         })
 
-        self.fields['password1'].label = 'РџР°СЂРѕР»СЊ'
-        self.fields['password1'].help_text = 'РќРµ РјРµРЅРµРµ 8 СЃРёРјРІРѕР»РѕРІ, РЅРµ СЃР»РёС€РєРѕРј РїСЂРѕСЃС‚РѕР№ Рё РЅРµ РїРѕС…РѕР¶РёР№ РЅР° Р»РѕРіРёРЅ'
+        self.fields['password1'].label = 'Пароль'
+        self.fields['password1'].help_text = 'Не менее 8 символов, не слишком простой и не похожий на логин'
         self.fields['password1'].error_messages.update({
-            'required': 'Р’РІРµРґРёС‚Рµ РїР°СЂРѕР»СЊ',
+            'required': 'Введите пароль',
         })
 
-        self.fields['password2'].label = 'РџРѕРґС‚РІРµСЂР¶РґРµРЅРёРµ РїР°СЂРѕР»СЏ'
-        self.fields['password2'].help_text = 'РџРѕРІС‚РѕСЂРёС‚Рµ РїР°СЂРѕР»СЊ'
+        self.fields['password2'].label = 'Подтверждение пароля'
+        self.fields['password2'].help_text = 'Повторите пароль'
         self.fields['password2'].error_messages.update({
-            'required': 'РџРѕРІС‚РѕСЂРёС‚Рµ РїР°СЂРѕР»СЊ',
+            'required': 'Повторите пароль',
         })
 
         self.fields['password1'].widget.render_value = True
@@ -96,13 +96,13 @@ class RegisterForm(UserCreationForm):
                 for message in error.messages:
                     low = str(message).lower()
                     if 'too short' in low:
-                        translated.append('РџР°СЂРѕР»СЊ СЃР»РёС€РєРѕРј РєРѕСЂРѕС‚РєРёР№.')
+                        translated.append('Пароль слишком короткий.')
                     elif 'too common' in low:
-                        translated.append('РџР°СЂРѕР»СЊ СЃР»РёС€РєРѕРј РїСЂРѕСЃС‚РѕР№.')
+                        translated.append('Пароль слишком простой.')
                     elif 'too similar' in low or 'too close' in low:
-                        translated.append('РџР°СЂРѕР»СЊ СЃР»РёС€РєРѕРј РїРѕС…РѕР¶ РЅР° Р»РѕРіРёРЅ РёР»Рё email.')
+                        translated.append('Пароль слишком похож на логин или email.')
                     elif 'entirely numeric' in low or 'only numeric' in low:
-                        translated.append('РџР°СЂРѕР»СЊ РЅРµ РјРѕР¶РµС‚ СЃРѕСЃС‚РѕСЏС‚СЊ С‚РѕР»СЊРєРѕ РёР· С†РёС„СЂ.')
+                        translated.append('Пароль не может состоять только из цифр.')
                     else:
                         translated.append(str(message))
                 self.add_error(password_field_name, forms.ValidationError(translated))
@@ -114,25 +114,25 @@ class RegisterForm(UserCreationForm):
             user.save()
         return user
 
-# Р“Р»РѕР±Р°Р»СЊРЅР°СЏ СЃРµСЃСЃРёСЏ РґР»СЏ РїРµСЂРµРёСЃРїРѕР»СЊР·РѕРІР°РЅРёСЏ TCP-СЃРѕРµРґРёРЅРµРЅРёР№ (Keep-Alive)
-# Р­С‚Рѕ РіР»Р°РІРЅС‹Р№ СЃРµРєСЂРµС‚ СѓСЃРєРѕСЂРµРЅРёСЏ РїРѕРІС‚РѕСЂРЅС‹С… Р·Р°РїСЂРѕСЃРѕРІ Рє РѕРґРЅРёРј Рё С‚РµРј Р¶Рµ Р±РёСЂР¶Р°Рј
+# Глобальная сессия для переиспользования TCP-соединений (Keep-Alive)
+# Это главный секрет ускорения повторных запросов к одним и тем же биржам
 _http_session = None
 
 
 def register(request):
-    """Р РµРіРёСЃС‚СЂР°С†РёСЏ РЅРѕРІРѕРіРѕ РїРѕР»СЊР·РѕРІР°С‚РµР»СЏ СЃ РїРѕРґС‚РІРµСЂР¶РґРµРЅРёРµРј email"""
+    """Регистрация нового пользователя с подтверждением email"""
     if request.method == 'POST':
         form = RegisterForm(request.POST)
         if form.is_valid():
             user = form.save(commit=False)
-            user.is_active = False  # РќРµ Р°РєС‚РёРІРёСЂСѓРµРј РґРѕ РїРѕРґС‚РІРµСЂР¶РґРµРЅРёСЏ email
+            user.is_active = False  # Не активируем до подтверждения email
             user.save()
 
-            # РЎРѕР·РґР°С‘Рј РїСЂРѕС„РёР»СЊ Рё РіРµРЅРµСЂРёСЂСѓРµРј С‚РѕРєРµРЅ
+            # Создаём профиль и генерируем токен
             profile = UserProfile.objects.create(user=user)
             token = profile.generate_verification_token()
 
-            # Р¤РѕСЂРјРёСЂСѓРµРј СЃСЃС‹Р»РєСѓ РґР»СЏ РїРѕРґС‚РІРµСЂР¶РґРµРЅРёСЏ
+            # Формируем ссылку для подтверждения
             verify_url = request.build_absolute_uri(f'/accounts/verify/{token}/')
 
             try:
@@ -149,7 +149,7 @@ def register(request):
 
 
 def verify_email(request, token):
-    """Р СџР С•Р Т‘РЎвЂљР Р†Р ВµРЎР‚Р В¶Р Т‘Р ВµР Р…Р С‘Р Вµ email Р С—Р С• РЎвЂљР С•Р С”Р ВµР Р…РЎС“"""
+    """РџРѕРґС‚РІРµСЂР¶РґРµРЅРёРµ email РїРѕ С‚РѕРєРµРЅСѓ"""
     user = UserProfile.verify_token(token)
     if user:
         user.is_active = True
@@ -190,12 +190,12 @@ def privacy_policy(request):
 
 def terms_of_service(request):
     return render(request, 'screener/terms.html')
-    """РџРѕРІС‚РѕСЂРЅР°СЏ РѕС‚РїСЂР°РІРєР° РїРёСЃСЊРјР° РїРѕРґС‚РІРµСЂР¶РґРµРЅРёСЏ"""
+    """Повторная отправка письма подтверждения"""
     email = request.POST.get('email')
     try:
         users = User.objects.filter(email=email)
         if not users.exists():
-            pass  # РќРµ СЃРѕРѕР±С‰Р°РµРј, СЃСѓС‰РµСЃС‚РІСѓРµС‚ Р»Рё email (Р±РµР·РѕРїР°СЃРЅРѕСЃС‚СЊ)
+            pass  # Не сообщаем, существует ли email (безопасность)
         else:
             user = users.first()
             if user.is_active:
@@ -213,8 +213,8 @@ def terms_of_service(request):
                 'verify_url': verify_url,
             })
             send_mail(
-                subject='РџРѕРґС‚РІРµСЂР¶РґРµРЅРёРµ email вЂ” ReconAve',
-                message=f'РџСЂРёРІРµС‚, {user.username}!\n\nРџРѕРґС‚РІРµСЂРґРё email: {verify_url}\n\nРЎСЃС‹Р»РєР° РґРµР№СЃС‚РІРёС‚РµР»СЊРЅР° 24 С‡Р°СЃР°.',
+                subject='Подтверждение email — ReconAve',
+                message=f'Привет, {user.username}!\n\nПодтверди email: {verify_url}\n\nСсылка действительна 24 часа.',
                 from_email=settings.DEFAULT_FROM_EMAIL,
                 recipient_list=[user.email],
                 html_message=html_message,
@@ -230,7 +230,7 @@ def get_http_session():
     global _http_session
     if _http_session is None:
         _http_session = requests.Session()
-        # РќР°СЃС‚СЂРѕР№РєР° РїСѓР»Р° СЃРѕРµРґРёРЅРµРЅРёР№ Рё Р±С‹СЃС‚СЂС‹С… РїРѕРІС‚РѕСЂРЅС‹С… РїРѕРїС‹С‚РѕРє РїСЂРё СЃР±РѕСЏС…
+        # Настройка пула соединений и быстрых повторных попыток при сбоях
         retry = Retry(total=1, backoff_factor=0.1, status_forcelist=[500, 502, 503, 504])
         adapter = HTTPAdapter(pool_connections=20, pool_maxsize=40, max_retries=retry)
         _http_session.mount('http://', adapter)
@@ -240,14 +240,14 @@ def get_http_session():
 
 
 
-# Р“Р»РѕР±Р°Р»СЊРЅС‹Р№ exchange РѕР±СЉРµРєС‚ вЂ” СЃРѕР·РґР°С‘С‚СЃСЏ РѕРґРёРЅ СЂР°Р·
+# Глобальный exchange объект — создаётся один раз
 _binance_exchange_future = None
 _volume_poller_started = False
 
 
 
 def get_binance_exchange():
-    """Р›РµРЅРёРІР°СЏ РёРЅРёС†РёР°Р»РёР·Р°С†РёСЏ exchange (СЌРєРѕРЅРѕРјРёС‚ 50-100РјСЃ РЅР° Р·Р°РїСЂРѕСЃ)"""
+    """Ленивая инициализация exchange (экономит 50-100мс на запрос)"""
     global _binance_exchange_future
     if _binance_exchange_future is None:
         _binance_exchange_future = ccxt.binance({
@@ -258,36 +258,36 @@ def get_binance_exchange():
     return _binance_exchange_future
 
 
-# РњР°РєСЃРёРјР°Р»СЊРЅС‹Р№ РІРѕР·СЂР°СЃС‚ РєСЌС€Р° РїРѕ С‚Р°Р№РјС„СЂРµР№РјР°Рј (РІ СЃРµРєСѓРЅРґР°С…)
+# Максимальный возраст кэша по таймфреймам (в секундах)
 MAX_CACHE_AGE = {
-    '1m':  120,     # 2 РјРёРЅСѓС‚С‹
-    '5m':  360,     # 6 РјРёРЅСѓС‚
-    '15m': 1080,    # 18 РјРёРЅСѓС‚
-    '30m': 2160,    # 36 РјРёРЅСѓС‚
-    '1h':  4320,    # 72 РјРёРЅСѓС‚С‹
-    '4h':  17280,   # 4.8 С‡Р°СЃР°
-    '1d':  86400,   # 24 С‡Р°СЃР°
+    '1m':  120,     # 2 минуты
+    '5m':  360,     # 6 минут
+    '15m': 1080,    # 18 минут
+    '30m': 2160,    # 36 минут
+    '1h':  4320,    # 72 минуты
+    '4h':  17280,   # 4.8 часа
+    '1d':  86400,   # 24 часа
 }
 
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
-# РњРёРЅРёРјР°Р»СЊРЅС‹Р№ РѕР±СЉС‘Рј РґР»СЏ С„РёР»СЊС‚СЂР°С†РёРё
+# Минимальный объём для фильтрации
 MIN_VOLUME = 100_000
 
 
 def get_symbols_from_tickers():
-    """РџРѕР»СѓС‡Р°РµС‚ СЃРїРёСЃРѕРє РјРѕРЅРµС‚ СЃ Binance Futures + RVOL Рё С†РµРЅР° РґР»СЏ Р°Р»РµСЂС‚РѕРІ"""
+    """Получает список монет с Binance Futures + RVOL и цена для алертов"""
     try:
         exchange = get_binance_exchange()
 
-        # вњ… РЇР’РќРћ Р·Р°РїСЂР°С€РёРІР°РµРј С‚РѕР»СЊРєРѕ С„СЊСЋС‡РµСЂСЃС‹ (USDT-M).
-        # Р­С‚Рѕ РїСЂРµРґРѕС‚РІСЂР°С‰Р°РµС‚ РІРѕР·РІСЂР°С‚ СЃРїРѕС‚РѕРІС‹С… С‚РёРєРµСЂРѕРІ РІ РЅРµРєРѕС‚РѕСЂС‹С… РІРµСЂСЃРёСЏС… CCXT.
+        # ✅ ЯВНО запрашиваем только фьючерсы (USDT-M).
+        # Это предотвращает возврат спотовых тикеров в некоторых версиях CCXT.
         tickers = exchange.fetch_tickers(params={'type': 'future'})
 
         symbols_with_volume = []
         for symbol, data in tickers.items():
-            # вњ… Р–РµСЃС‚РєР°СЏ С„РёР»СЊС‚СЂР°С†РёСЏ: РѕСЃС‚Р°РІР»СЏРµРј С‚РѕР»СЊРєРѕ СЃС‚СЂРѕРєРё, Р·Р°РєР°РЅС‡РёРІР°СЋС‰РёРµСЃСЏ РЅР° ':USDT'
+            # ✅ Жесткая фильтрация: оставляем только строки, заканчивающиеся на ':USDT'
             if not symbol.endswith(':USDT'):
                 continue
 
@@ -295,10 +295,10 @@ def get_symbols_from_tickers():
             if volume < MIN_VOLUME:
                 continue
 
-            # вњ… Р‘РѕР»РµРµ РЅР°РґРµР¶РЅР°СЏ РѕС‡РёСЃС‚РєР°: "BTC/USDT:USDT" -> "BTC/USDT" -> "BTC"
+            # ✅ Более надежная очистка: "BTC/USDT:USDT" -> "BTC/USDT" -> "BTC"
             clean_symbol = symbol.split(':')[0].replace('/USDT', '')
 
-            # Р’Р°С€Рё СЃСѓС‰РµСЃС‚РІСѓСЋС‰РёРµ С„РёР»СЊС‚СЂС‹
+            # Ваши существующие фильтры
             if '-' in clean_symbol:
                 continue
             if len(clean_symbol) < 1 or len(clean_symbol) > 15:
@@ -312,9 +312,9 @@ def get_symbols_from_tickers():
                 rvol = 0.0
 
             price = float(data.get('last') or data.get('close') or 0)
-            # вњ… РќРћР’РћР•: РћС†РµРЅРєР° РєРѕР»РёС‡РµСЃС‚РІР° СЃРґРµР»РѕРє Р·Р° 24С‡
-            # РџСЂРёР±Р»РёР·РёС‚РµР»СЊРЅРѕ: deals в‰€ volume / (price * 10)
-            # РџСЂРµРґРїРѕР»Р°РіР°РµРј СЃСЂРµРґРЅРёР№ СЂР°Р·РјРµСЂ СЃРґРµР»РєРё ~10 USDT
+            # ✅ НОВОЕ: Оценка количества сделок за 24ч
+            # Приблизительно: deals ≈ volume / (price * 10)
+            # Предполагаем средний размер сделки ~10 USDT
             estimated_deals = int(volume / max(price, 1) / 10) if price > 0 else 0
 
             symbols_with_volume.append({
@@ -323,7 +323,7 @@ def get_symbols_from_tickers():
                 'change': round(data.get('percentage') or 0, 2),
                 'rvol': round(rvol, 2),
                 'price': price,
-                'deals': estimated_deals  # рџ’Ў РљРѕР»РёС‡РµСЃС‚РІРѕ СЃРґРµР»РѕРє Р·Р° 24С‡ (РѕС†РµРЅРєР°)
+                'deals': estimated_deals  # 💡 Количество сделок за 24ч (оценка)
             })
 
         symbols_with_volume.sort(key=lambda x: x['volume'], reverse=True)
@@ -338,16 +338,16 @@ def get_symbols_from_tickers():
 @login_required
 @require_http_methods(["GET"])
 def api_data(request):
-    """API: СЃРїРёСЃРѕРє РјРѕРЅРµС‚ (С‚РѕР»СЊРєРѕ Futures) + Р»РµРЅРёРІС‹Р№ СЃС‚Р°СЂС‚ RVOL РїРѕР»Р»РµСЂР°"""
+    """API: список монет (только Futures) + ленивый старт RVOL поллера"""
     global _volume_poller_started
 
-    # Р›РµРЅРёРІС‹Р№ СЃС‚Р°СЂС‚ РїРѕР»Р»РµСЂР° РїСЂРё РїРµСЂРІРѕРј Р·Р°РїСЂРѕСЃРµ
+    # Ленивый старт поллера при первом запросе
     if not _volume_poller_started:
         _volume_poller_started = True
 
         def fetch_fn():
             exchange = get_binance_exchange()
-            # вњ… РЇРІРЅРѕ СѓРєР°Р·С‹РІР°РµРј С‚РёРї СЂС‹РЅРєР° Рё Р·РґРµСЃСЊ
+            # ✅ Явно указываем тип рынка и здесь
             return exchange.fetch_tickers(params={'type': 'future'})
 
         coin_selection.start_volume_poller('binance_future', fetch_fn, coin_selection.clean_swap)
@@ -367,17 +367,17 @@ def api_data(request):
 @login_required
 @require_http_methods(["GET"])
 def api_trades_count(request):
-    """API: С‚РѕС‡РЅС‹Р№ count СЃРґРµР»РѕРє Р·Р° 24С‡ РґР»СЏ С‚РѕРї РјРѕРЅРµС‚"""
+    """API: точный count сделок за 24ч для топ монет"""
     global _volume_poller_started
     
-    # Р›РµРЅРёРІС‹Р№ СЃС‚Р°СЂС‚ - Р·Р°РїСѓСЃРєР°РµРј РѕРґРёРЅ СЂР°Р·
+    # Ленивый старт - запускаем один раз
     if not _volume_poller_started:
         _volume_poller_started = True
     
     exchange = get_binance_exchange()
     
-    # Р‘РµСЂРµРј С‚РѕР»СЊРєРѕ С‚РѕРї РјРѕРЅРµС‚ РґР»СЏ СЌРєРѕРЅРѕРјРёРё Р·Р°РїСЂРѕСЃРѕРІ
-    # РџРѕР»СѓС‡Р°РµРј С‚РёРєРµСЂС‹
+    # Берем только топ монет для экономии запросов
+    # Получаем тикеры
     tickers = exchange.fetch_tickers(params={'type': 'future'})
     
     trades_data = {}
@@ -385,12 +385,12 @@ def api_trades_count(request):
         if not symbol.endswith(':USDT'):
             continue
         
-        # РџРѕР»СѓС‡Р°РµРј count СЃРґРµР»РѕРє РёР· ticker info
-        # Сѓ Binance РµСЃС‚СЊ РїРѕР»Рµ 'count' РІ РґРѕРїРѕР»РЅРёС‚РµР»СЊРЅС‹С… РґР°РЅРЅС‹С… (РєРѕР»РёС‡РµСЃС‚РІРѕ СЃРґРµР»РѕРє Р·Р° 24С‡)
+        # Получаем count сделок из ticker info
+        # у Binance есть поле 'count' в дополнительных данных (количество сделок за 24ч)
         info = data.get('info', {})
         trade_count = info.get('count', 0) if info else 0
         
-        # РўР°РєР¶Рµ РјРѕР¶РЅРѕ РёСЃРїРѕР»СЊР·РѕРІР°С‚СЊ len(ticker['trades']) РЅРѕ СЌС‚Рѕ РґРѕСЂРѕРіРѕ
+        # Также можно использовать len(ticker['trades']) но это дорого
         # trade_count = len(data.get('trades', []))  # Too expensive
         
         if trade_count > 0:
@@ -403,18 +403,18 @@ def api_trades_count(request):
 
 
 # ==========================================
-# API Р¤РЈРќРљР¦РРЇ
+# API ФУНКЦИЯ
 # ==========================================
 @csrf_exempt
 @login_required
 @require_http_methods(["GET"])
 def api_candles(request, symbol):
-    """API: РёСЃС‚РѕСЂРёСЏ СЃРІРµС‡РµР№ СЃ СѓРјРЅС‹Рј РєСЌС€РёСЂРѕРІР°РЅРёРµРј РїРѕ С‚Р°Р№РјС„СЂРµР№РјСѓ"""
+    """API: история свечей с умным кэшированием по таймфрейму"""
     tf = request.GET.get('tf', '1m')
     cache_key = f"candles_{symbol}_{tf}_future"
     cached = cache.get(cache_key)
 
-    # РЈРњРќР«Р™ РљР­РЁ: РїСЂРѕРІРµСЂСЏРµРј РЅРµ С‚РѕР»СЊРєРѕ РЅР°Р»РёС‡РёРµ, РЅРѕ Рё СЃРІРµР¶РµСЃС‚СЊ РїРѕСЃР»РµРґРЅРµР№ СЃРІРµС‡Рё
+    # УМНЫЙ КЭШ: проверяем не только наличие, но и свежесть последней свечи
     if cached:
         try:
             now_ts = int(time.time())
@@ -422,14 +422,14 @@ def api_candles(request, symbol):
             age = now_ts - last_candle_ts
             max_age = MAX_CACHE_AGE.get(tf, 120)
 
-            # age < 0 = СЃРІРµС‡Р° РёР· Р±СѓРґСѓС‰РµРіРѕ (СЂР°СЃСЃРёРЅС…СЂРѕРЅРёР·Р°С†РёСЏ С‡Р°СЃРѕРІ) вЂ” СЃС‡РёС‚Р°РµРј СЃРІРµР¶РµР№
+            # age < 0 = свеча из будущего (рассинхронизация часов) — считаем свежей
             if age < max_age:
                 return JsonResponse(cached, safe=False)
-            # РРЅР°С‡Рµ РєСЌС€ СѓСЃС‚Р°СЂРµР» вЂ” РёРґС‘Рј Р·Р° РЅРѕРІС‹РјРё РґР°РЅРЅС‹РјРё
+            # Иначе кэш устарел — идём за новыми данными
         except (KeyError, IndexError, TypeError):
-            pass  # РљСЌС€ РїРѕРІСЂРµР¶РґС‘РЅ вЂ” РёРґС‘Рј Р·Р° РЅРѕРІС‹РјРё РґР°РЅРЅС‹РјРё
+            pass  # Кэш повреждён — идём за новыми данными
 
-    # FETCH РЎ Р‘РР Р–Р
+    # FETCH С БИРЖИ
     try:
         exchange = get_binance_exchange()
         pair = f"{symbol}/USDT:USDT"
@@ -452,10 +452,10 @@ def api_candles(request, symbol):
 
     except ccxt.BadSymbol as e:
         print(f"Warning {symbol} not found: {e}")
-        return JsonResponse({'error': f'{symbol} РЅРµРґРѕСЃС‚СѓРїРµРЅ'}, status=404)
+        return JsonResponse({'error': f'{symbol} недоступен'}, status=404)
     except Exception as e:
         print(f"Error api_candles {symbol}: {e}")
-        # Р•СЃР»Рё РµСЃС‚СЊ СЃС‚Р°СЂС‹Р№ РєСЌС€ вЂ” РѕС‚РґР°С‘Рј РµРіРѕ РґР°Р¶Рµ СѓСЃС‚Р°СЂРµРІС€РёР№ (Р»СѓС‡С€Рµ С‡РµРј 500)
+        # Если есть старый кэш — отдаём его даже устаревший (лучше чем 500)
         if cached:
             return JsonResponse(cached, safe=False)
         return JsonResponse({'error': str(e)}, status=500)
@@ -465,8 +465,8 @@ def api_candles(request, symbol):
 @login_required
 @require_http_methods(["GET"])
 def api_natr(request):
-    """API: NATR РґР°РЅРЅС‹Рµ (С‚РѕР»СЊРєРѕ Futures)"""
-    # РљСЌС€ РїРѕСЃР»РµРґРЅРµРіРѕ СѓСЃРїРµС€РЅРѕРіРѕ РѕС‚РІРµС‚Р° (Р·Р°С‰РёС‚Р° РѕС‚ РІСЂРµРјРµРЅРЅС‹С… РїСѓСЃС‚С‹С… СЂРµР·СѓР»СЊС‚Р°С‚РѕРІ)
+    """API: NATR данные (только Futures)"""
+    # Кэш последнего успешного ответа (защита от временных пустых результатов)
     api_cache_key = 'natr:api:response'
     cached_api = cache.get(api_cache_key)
     if cached_api is not None:
@@ -475,16 +475,16 @@ def api_natr(request):
     natr_data = {}
     last_update_times = cache.get("natr_last_update_times_future", {})
 
-    # РџРѕР»СѓС‡Р°РµРј РІСЃРµ РєР»СЋС‡Рё NATR РёР· РєСЌС€Р° (batch read)
-    # РџР°С‚С‚РµСЂРЅ: natr_{symbol}_future
-    # РСЃРїРѕР»СЊР·СѓРµРј get_many РµСЃР»Рё РґРѕСЃС‚СѓРїРЅРѕ, РёРЅР°С‡Рµ fallback
+    # Получаем все ключи NATR из кэша (batch read)
+    # Паттерн: natr_{symbol}_future
+    # Используем get_many если доступно, иначе fallback
     try:
-        # РџС‹С‚Р°РµРјСЃСЏ РїРѕР»СѓС‡РёС‚СЊ СЃРїРёСЃРѕРє СЃРёРјРІРѕР»РѕРІ РёР· volume_history РєСЌС€Р° poller'Р°
-        # Р•СЃР»Рё РЅРµС‚ вЂ” С‡РёС‚Р°РµРј РєР»СЋС‡Рё NATR
+        # Пытаемся получить список символов из volume_history кэша poller'а
+        # Если нет — читаем ключи NATR
         from django.core.cache import caches
         cache_backend = caches['default']
         
-        # Р‘С‹СЃС‚СЂС‹Р№ РїСѓС‚СЊ: РµСЃР»Рё РµСЃС‚СЊ РґРѕСЃС‚СѓРї Рє РєР»РёРµРЅС‚Сѓ Redis, СЃРєР°РЅРёСЂСѓРµРј РєР»СЋС‡Рё
+        # Быстрый путь: если есть доступ к клиенту Redis, сканируем ключи
         symbols = set()
         if hasattr(cache_backend, 'client'):
             client = cache_backend.client
@@ -495,20 +495,20 @@ def api_natr(request):
                     if len(parts) >= 2:
                         symbols.add(parts[1])
         
-        # Fallback: РµСЃР»Рё scan РЅРµ РґРѕСЃС‚СѓРїРµРЅ, С‡РёС‚Р°РµРј РёР· РёР·РІРµСЃС‚РЅРѕРіРѕ РєСЌС€Р°
+        # Fallback: если scan не доступен, читаем из известного кэша
         if not symbols:
             coins = cache.get("coins_future")
             if coins:
                 symbols = {c['symbol'] for c in coins}
     except Exception:
-        # РќР° РєСЂР°Р№РЅРёР№ СЃР»СѓС‡Р°Р№ вЂ” С‡РёС‚Р°РµРј coins_future
+        # На крайний случай — читаем coins_future
         coins = cache.get("coins_future")
         if coins:
             symbols = {c['symbol'] for c in coins}
         else:
             symbols = set()
 
-    # Batch read NATR data РґР»СЏ РЅР°Р№РґРµРЅРЅС‹С… СЃРёРјРІРѕР»РѕРІ
+    # Batch read NATR data для найденных символов
     if symbols:
         natr_keys = [f"natr_{sym}_future" for sym in symbols]
         try:
@@ -519,7 +519,7 @@ def api_natr(request):
                     symbol = key.split('_')[1]
                     natr_data[symbol] = data
         except Exception:
-            # Fallback: РїРѕ РѕРґРЅРѕРјСѓ
+            # Fallback: по одному
             for sym in symbols:
                 data = cache.get(f"natr_{sym}_future")
                 if data:
@@ -540,7 +540,7 @@ def api_natr(request):
 @login_required
 @require_http_methods(["GET"])
 def api_scalp(request, symbol):
-    """API: РїР»РѕС‚РЅРѕСЃС‚Рё РёР· Redis (Binance + Bybit + OKX)"""
+    """API: плотности из Redis (Binance + Bybit + OKX)"""
     import time
 
     try:
@@ -562,20 +562,20 @@ def api_scalp(request, symbol):
     now = time.time()
     symbol_upper = symbol.upper()
 
-    # РќРѕСЂРјР°Р»РёР·СѓРµРј СЃРёРјРІРѕР»: СѓР±РёСЂР°РµРј СЃСѓС„С„РёРєСЃ USDT РґР»СЏ РµРґРёРЅРѕРѕР±СЂР°Р·РёСЏ
-    # (РІРЅСѓС‚СЂРё С…СЂР°РЅРёС‚СЃСЏ РєР°Рє BTCUSDT РґР»СЏ Alpha, BTC РґР»СЏ РѕСЃС‚Р°Р»СЊРЅС‹С…)
+    # Нормализуем символ: убираем суффикс USDT для единообразия
+    # (внутри хранится как BTCUSDT для Alpha, BTC для остальных)
     symbol_base = symbol_upper.replace('USDT', '') if symbol_upper.endswith('USDT') else symbol_upper
 
     EXCHANGES = ['binance', 'bybit', 'okx', 'gate', 'mexc', 'bitget', 'binance_alpha']
     result_by_exchange = {ex: [] for ex in EXCHANGES}
 
     for exchange in EXCHANGES:
-        # Binance Alpha С…СЂР°РЅРёС‚ РєР»СЋС‡Рё РЎ USDT (BTCUSDT), РѕСЃС‚Р°Р»СЊРЅС‹Рµ Р‘Р•Р— USDT (BTC)
+        # Binance Alpha хранит ключи С USDT (BTCUSDT), остальные БЕЗ USDT (BTC)
         if exchange == 'binance_alpha' and market == 'spot':
             cache_key_symbol = symbol_base + 'USDT'
         else:
             cache_key_symbol = symbol_base
-        # Р•РґРёРЅС‹Р№ С„РѕСЂРјР°С‚ РєР»СЋС‡РµР№ РґР»СЏ Р’РЎР•РҐ Р±РёСЂР¶: scalp:{market}:{exchange}:{symbol}
+        # Единый формат ключей для ВСЕХ бирж: scalp:{market}:{exchange}:{symbol}
         key = f"scalp:{market}:{exchange}:{cache_key_symbol}"
 
         data = cache.get(key)
@@ -627,22 +627,22 @@ def api_scalp(request, symbol):
 
 
 
-# РџСѓС‚СЊ Рє РїР°РїРєРµ СЃРѕ Р·РІСѓРєР°РјРё (СЂСЏРґРѕРј СЃ manage.py)
+# Путь к папке со звуками (рядом с manage.py)
 SOUNDS_DIR = BASE_DIR / 'sounds'
 
 
 @csrf_exempt
 @require_http_methods(["GET"])
 def api_sound(request, filename):
-    """РћС‚РґР°С‘С‚ Р°СѓРґРёРѕС„Р°Р№Р» РёР· РїР°РїРєРё sounds"""
-    # Р—Р°С‰РёС‚Р° РѕС‚ path traversal
+    """Отдаёт аудиофайл из папки sounds"""
+    # Защита от path traversal
     if '..' in filename or '/' in filename or '\\' in filename:
         raise Http404
 
     filepath = SOUNDS_DIR / filename
 
     if not filepath.exists():
-        raise Http404(f'Р—РІСѓРє РЅРµ РЅР°Р№РґРµРЅ: {filename}')
+        raise Http404(f'Звук не найден: {filename}')
 
     return FileResponse(
         open(filepath, 'rb'),
@@ -653,17 +653,17 @@ def api_sound(request, filename):
 @csrf_exempt
 @require_http_methods(["GET"])
 def api_logo(request):
-    """РћС‚РґР°С‘С‚ Р»РѕРіРѕС‚РёРї (PNG)"""
+    """Отдаёт логотип (PNG)"""
     filepath = BASE_DIR / 'logo.png'
     if not filepath.exists():
-        raise Http404('Р›РѕРіРѕС‚РёРї РЅРµ РЅР°Р№РґРµРЅ')
+        raise Http404('Логотип не найден')
     return FileResponse(open(filepath, 'rb'), content_type='image/png')
 
 
 @csrf_exempt
 @require_http_methods(["GET"])
 def api_health_memory(request):
-    """Р­РЅРґРїРѕРёРЅС‚ РїСЂРѕРІРµСЂРєРё РїРѕС‚СЂРµР±Р»РµРЅРёСЏ РїР°РјСЏС‚Рё"""
+    """Эндпоинт проверки потребления памяти"""
     if _PSUTIL_AVAILABLE:
         import os
         process = psutil.Process(os.getpid())
@@ -679,61 +679,61 @@ def api_health_memory(request):
 @csrf_exempt
 @login_required
 def index(request):
-    """Р“Р»Р°РІРЅР°СЏ СЃС‚СЂР°РЅРёС†Р°"""
+    """Главная страница"""
     return render(request, 'screener/index.html')
 
 @csrf_exempt
 @login_required
 @require_http_methods(["GET"])
 def api_candles_history(request, symbol):
-    """API: РіР»СѓР±РѕРєР°СЏ РёСЃС‚РѕСЂРёСЏ СЃРІРµС‡РµР№ (РґРѕ 1500 СЃРІРµС‡РµР№)"""
+    """API: глубокая история свечей (до 1500 свечей)"""
     tf = request.GET.get('tf', '1m')
     
-    # РћРїСЂРµРґРµР»СЏРµРј Р»РёРјРёС‚ РІ Р·Р°РІРёСЃРёРјРѕСЃС‚Рё РѕС‚ С‚Р°Р№РјС„СЂРµР№РјР° (TradingView.РїРѕРґРѕР±РЅС‹Рµ РёРЅС‚РµСЂРІР°Р»С‹)
+    # Определяем лимит в зависимости от таймфрейма (TradingView.подобные интервалы)
     limits = {
-        '1m': 4320,   # 3 РґРЅСЏ (1440 Г— 3)
-        '5m': 2016,   # 1 РЅРµРґРµР»СЏ
-        '15m': 2880,  # 1 РјРµСЃСЏС†
-        '30m': 1440,  # 1 РјРµСЃСЏС†  
-        '1h': 2160,   # 3 РјРµСЃСЏС†Р°
-        '4h': 1080,   # 6 РјРµСЃСЏС†РµРІ
-        '1d': 365,    # 1 РіРѕРґ
-        '1w': 260,    # 5 Р»РµС‚
+        '1m': 4320,   # 3 дня (1440 × 3)
+        '5m': 2016,   # 1 неделя
+        '15m': 2880,  # 1 месяц
+        '30m': 1440,  # 1 месяц  
+        '1h': 2160,   # 3 месяца
+        '4h': 1080,   # 6 месяцев
+        '1d': 365,    # 1 год
+        '1w': 260,    # 5 лет
     }
     limit = limits.get(tf, 1000)
     
-    cache_key = f"candles_hist_v2_{symbol}_{tf}_future"  # v2: РґР»СЏ 1m С‚РµРїРµСЂСЊ 3 РґРЅСЏ (4320 СЃРІРµС‡РµР№)
+    cache_key = f"candles_hist_v2_{symbol}_{tf}_future"  # v2: для 1m теперь 3 дня (4320 свечей)
     cached = cache.get(cache_key)
     
-    # РСЃРїРѕР»СЊР·СѓРµРј РєСЌС€, РµСЃР»Рё РѕРЅ СЃРІРµР¶РёР№ (30 РјРёРЅСѓС‚ РґР»СЏ РёСЃС‚РѕСЂРёРё)
+    # Используем кэш, если он свежий (30 минут для истории)
     if cached:
         try:
-            # РџСЂРѕРІРµСЂСЏРµРј СЃРІРµР¶РµСЃС‚СЊ РїРѕСЃР»РµРґРЅРµР№ СЃРІРµС‡Рё
+            # Проверяем свежесть последней свечи
             now_ts = int(time.time())
             last_candle_ts = cached[-1]['time']
-            if now_ts - last_candle_ts < 1800:  # 30 РјРёРЅСѓС‚
+            if now_ts - last_candle_ts < 1800:  # 30 минут
                 return JsonResponse(cached, safe=False)
         except (KeyError, IndexError, TypeError):
-            pass  # РљСЌС€ РїРѕРІСЂРµР¶РґС‘РЅ
+            pass  # Кэш повреждён
     
     try:
         exchange = get_binance_exchange()
         pair = f"{symbol}/USDT:USDT"
         
-        # Binance РёРјРµРµС‚ РѕРіСЂР°РЅРёС‡РµРЅРёРµ РЅР° РєРѕР»РёС‡РµСЃС‚РІРѕ СЃРІРµС‡РµР№ Р·Р° РѕРґРёРЅ Р·Р°РїСЂРѕСЃ
-        # Р”Р»СЏ futures, РјР°РєСЃРёРјР°Р»СЊРЅС‹Р№ Р»РёРјРёС‚ РѕР±С‹С‡РЅРѕ 1000 СЃРІРµС‡РµР№
-        # Р•СЃР»Рё Р·Р°РїСЂРѕСЃРёР»Рё Р±РѕР»СЊС€Рµ, РґРµР»Р°РµРј РЅРµСЃРєРѕР»СЊРєРѕ Р·Р°РїСЂРѕСЃРѕРІ
+        # Binance имеет ограничение на количество свечей за один запрос
+        # Для futures, максимальный лимит обычно 1000 свечей
+        # Если запросили больше, делаем несколько запросов
         ohlcv = []
         
         if tf == '1m' and limit > 1000:
-            # Р”Р»СЏ 1m РґРµР»Р°РµРј РЅРµСЃРєРѕР»СЊРєРѕ Р·Р°РїСЂРѕСЃРѕРІ С‡С‚РѕР±С‹ РїРѕР»СѓС‡РёС‚СЊ 3 РґРЅСЏ (4320 СЃРІРµС‡РµР№)
-            # Binance Futures РѕРіСЂР°РЅРёС‡РёРІР°РµС‚ 1000 СЃРІРµС‡РµР№ Р·Р° Р·Р°РїСЂРѕСЃ
-            # Р Р°СЃСЃС‡РёС‚С‹РІР°РµРј timestamp РґР»СЏ 3 РґРЅРµР№ РЅР°Р·Р°Рґ (РІ РјРёР»Р»РёСЃРµРєСѓРЅРґР°С…)
+            # Для 1m делаем несколько запросов чтобы получить 3 дня (4320 свечей)
+            # Binance Futures ограничивает 1000 свечей за запрос
+            # Рассчитываем timestamp для 3 дней назад (в миллисекундах)
             import time
             now_ms = int(time.time() * 1000)
-            three_days_ago_ms = now_ms - (3 * 24 * 60 * 60 * 1000)  # 3 РґРЅСЏ РЅР°Р·Р°Рґ
+            three_days_ago_ms = now_ms - (3 * 24 * 60 * 60 * 1000)  # 3 дня назад
             
-            # РџРѕР»СѓС‡Р°РµРј СЃРІРµС‡Рё РїРѕСЂС†РёСЏРјРё РїРѕ 1000
+            # Получаем свечи порциями по 1000
             since = three_days_ago_ms
             batch_size = 1000
             
@@ -745,26 +745,26 @@ def api_candles_history(request, symbol):
                     
                     ohlcv.extend(batch)
                     
-                    # Р•СЃР»Рё РїРѕР»СѓС‡РёР»Рё РјРµРЅСЊС€Рµ С‡РµРј Р·Р°РїСЂРѕСЃРёР»Рё, Р·РЅР°С‡РёС‚ РґР°РЅРЅС‹Рµ Р·Р°РєРѕРЅС‡РёР»РёСЃСЊ
+                    # Если получили меньше чем запросили, значит данные закончились
                     if len(batch) < batch_size:
                         break
                     
-                    # РЈСЃС‚Р°РЅР°РІР»РёРІР°РµРј since РґР»СЏ СЃР»РµРґСѓСЋС‰РµРіРѕ Р±Р°С‚С‡Р° РєР°Рє РІСЂРµРјСЏ РїРѕСЃР»РµРґРЅРµР№ СЃРІРµС‡Рё + 1 РјРёРЅСѓС‚Р°
+                    # Устанавливаем since для следующего батча как время последней свечи + 1 минута
                     since = batch[-1][0] + 60 * 1000
                     
-                    # РќРµ Р·Р°С†РёРєР»РёРІР°С‚СЊСЃСЏ
+                    # Не зацикливаться
                     if len(ohlcv) >= limit or since > now_ms:
                         break
                         
                 except Exception as e:
-                    print(f"РћС€РёР±РєР° РїСЂРё РїРѕР»СѓС‡РµРЅРёРё Р±Р°С‚С‡Р° РґР»СЏ {symbol} {tf}: {e}")
+                    print(f"Ошибка при получении батча для {symbol} {tf}: {e}")
                     break
             
-            # РћРіСЂР°РЅРёС‡РёРІР°РµРј Р»РёРјРёС‚РѕРј Рё СЃРѕСЂС‚РёСЂСѓРµРј РїРѕ РІСЂРµРјРµРЅРё (РѕС‚ СЃС‚Р°СЂС‹С… Рє РЅРѕРІС‹Рј)
+            # Ограничиваем лимитом и сортируем по времени (от старых к новым)
             ohlcv = ohlcv[:limit]
-            ohlcv.sort(key=lambda x: x[0])  # РЎРѕСЂС‚РёСЂРѕРІРєР° РїРѕ timestamp
+            ohlcv.sort(key=lambda x: x[0])  # Сортировка по timestamp
         else:
-            # Р”Р»СЏ РґСЂСѓРіРёС… С‚Р°Р№РјС„СЂРµР№РјРѕРІ РѕРґРёРЅ Р·Р°РїСЂРѕСЃ
+            # Для других таймфреймов один запрос
             ohlcv = exchange.fetch_ohlcv(pair, timeframe=tf, limit=limit)
         
         candles = [
@@ -779,11 +779,11 @@ def api_candles_history(request, symbol):
             for ts, o, h, l, c, v in ohlcv
         ]
         
-        # РљСЌС€РёСЂСѓРµРј РЅР° 1 С‡Р°СЃ РґР»СЏ РёСЃС‚РѕСЂРёРё
+        # Кэшируем на 1 час для истории
         cache.set(cache_key, candles, 3600)
         return JsonResponse(candles, safe=False)
     except Exception as e:
-        # Р’ СЃР»СѓС‡Р°Рµ РѕС€РёР±РєРё РїРѕРїСЂРѕР±СѓРµРј РѕС‚РґР°С‚СЊ СЃС‚Р°СЂС‹Р№ РєСЌС€, РµСЃР»Рё РѕРЅ РµСЃС‚СЊ
+        # В случае ошибки попробуем отдать старый кэш, если он есть
         if cached:
             return JsonResponse(cached, safe=False)
         return JsonResponse({'error': str(e)}, status=500)
@@ -793,19 +793,19 @@ def api_candles_history(request, symbol):
 @login_required
 @require_http_methods(["GET"])
 def api_scalp_active(request):
-    """Р’РѕР·РІСЂР°С‰Р°РµС‚ РјРѕРЅРµС‚С‹, Сѓ РєРѕС‚РѕСЂС‹С… СЃРµР№С‡Р°СЃ РµСЃС‚СЊ РїР»РѕС‚РЅРѕСЃС‚Рё"""
+    """Возвращает монеты, у которых сейчас есть плотности"""
     from . import binance_monitor_async as binance_monitor
     from . import bybit_monitor_async as bybit_monitor
 
     active = {}
 
-    # РЎРѕР±РёСЂР°РµРј РІСЃРµ РјРѕРЅРёС‚РѕСЂРёРјС‹Рµ СЃРёРјРІРѕР»С‹
+    # Собираем все мониторимые символы
     all_symbols = set()
     all_symbols.update(binance_monitor.futures_symbols or [])
     all_symbols.update(binance_monitor.spot_symbols or [])
     all_symbols.update(bybit_monitor.bybit_futures_symbols or [])
     all_symbols.update(bybit_monitor.bybit_spot_symbols or [])
-    # Alpha symbols РёР· alpha_monitor
+    # Alpha symbols из alpha_monitor
     try:
         from . import binance_alpha_monitor_async as alpha_monitor
         all_symbols.update(alpha_monitor.alpha_symbols or [])
@@ -821,7 +821,7 @@ def api_scalp_active(request):
             f"scalp:spot:bybit:{symbol}",
             f"scalp:spot:okx:{symbol}",
         ]
-        # Binance Alpha: РєР»СЋС‡ РЎ USDT
+        # Binance Alpha: ключ С USDT
         if symbol.endswith('USDT'):
             keys.append(f"scalp:spot:binance_alpha:{symbol}")
         else:
@@ -843,7 +843,7 @@ def api_scalp_active(request):
 @login_required
 @require_http_methods(["GET"])
 def api_mexc_depth(request):
-    """РџСЂРѕРєСЃРё РґР»СЏ MEXC СЃС‚Р°РєР°РЅРѕРІ (РѕР±С…РѕРґ CORS) - РћРџРўРРњРР—РР РћР’РђРќРћ"""
+    """Прокси для MEXC стаканов (обход CORS) - ОПТИМИЗИРОВАНО"""
     market = request.GET.get('market', 'futures')
     symbol = request.GET.get('symbol', '').upper()
 
@@ -852,14 +852,14 @@ def api_mexc_depth(request):
 
     cache_key = f"mexc:depth:{market}:{symbol}"
 
-    # вњ… РЈРњР•РќР¬РЁР•РќРќР«Р™ РљР­РЁ: 1 СЃРµРєСѓРЅРґР° РІРјРµСЃС‚Рѕ 2.
-    # Р•СЃР»Рё РґР°РЅРЅС‹Рµ РµСЃС‚СЊ Рё РѕРЅРё СЃРІРµР¶РµРµ 1 СЃРµРє, РѕС‚РґР°РµРј РјРіРЅРѕРІРµРЅРЅРѕ.
+    # ✅ УМЕНЬШЕННЫЙ КЭШ: 1 секунда вместо 2.
+    # Если данные есть и они свежее 1 сек, отдаем мгновенно.
     cached = cache.get(cache_key)
     if cached is not None:
         return JsonResponse(cached)
 
-    # вњ… РЈРњР•РќР¬РЁР•РќРќР«Р™ LIMIT: 50 РІРјРµСЃС‚Рѕ 100. РњРµРЅСЊС€Рµ РґР°РЅРЅС‹С… РїРѕ СЃРµС‚Рё = Р±С‹СЃС‚СЂРµРµ РїР°СЂСЃРёРЅРі.
-    # Р•СЃР»Рё РІР°Рј РЅСѓР¶РЅРѕ С‚РѕР»СЊРєРѕ Р±Р»РёР¶Р°Р№С€РµРµ РѕРєСЂСѓР¶РµРЅРёРµ, РїРѕСЃС‚Р°РІСЊС‚Рµ limit=20
+    # ✅ УМЕНЬШЕННЫЙ LIMIT: 50 вместо 100. Меньше данных по сети = быстрее парсинг.
+    # Если вам нужно только ближайшее окружение, поставьте limit=20
     limit = 50
 
     if market == 'futures':
@@ -868,14 +868,14 @@ def api_mexc_depth(request):
         url = f"https://api.mexc.com/api/v3/depth?symbol={symbol}USDT&limit={limit}"
 
     try:
-        # вњ… РРЎРџРћР›Р¬Р—РЈР•Рњ РЎР•РЎРЎРР® Р Р–Р•РЎРўРљРР™ РўРђР™РњРђРЈРў (3 СЃРµРє РІРјРµСЃС‚Рѕ 8)
+        # ✅ ИСПОЛЬЗУЕМ СЕССИЮ И ЖЕСТКИЙ ТАЙМАУТ (3 сек вместо 8)
         res = get_http_session().get(url, timeout=3, headers={'User-Agent': 'Mozilla/5.0'})
         if not res.ok:
             return JsonResponse({'bids': [], 'asks': []})
         data = res.json()
     except Exception as e:
         print(f"Warning api_mexc_depth({market} {symbol}): {e}")
-        # РџСЂРё РѕС€РёР±РєРµ РјРѕР¶РЅРѕ РІРµСЂРЅСѓС‚СЊ СЃС‚Р°СЂС‹Р№ РєСЌС€, РµСЃР»Рё РѕРЅ РµСЃС‚СЊ (РґР°Р¶Рµ РїСЂРѕС‚СѓС…С€РёР№), С‡С‚РѕР±С‹ РЅРµ Р»РѕРјР°С‚СЊ С„СЂРѕРЅС‚
+        # При ошибке можно вернуть старый кэш, если он есть (даже протухший), чтобы не ломать фронт
         if cached:
             return JsonResponse(cached)
         return JsonResponse({'bids': [], 'asks': []})
@@ -902,7 +902,7 @@ def api_mexc_depth(request):
 
     result = {'bids': norm(raw_bids), 'asks': norm(raw_asks)}
 
-    # вњ… РљСЌС€РёСЂСѓРµРј РЅР° 1 СЃРµРєСѓРЅРґСѓ. Р”Р»СЏ СЃРєР°Р»СЊРїРёРЅРіР° СЌС‚Рѕ РѕРїС‚РёРјР°Р»СЊРЅС‹Р№ Р±Р°Р»Р°РЅСЃ.
+    # ✅ Кэшируем на 1 секунду. Для скальпинга это оптимальный баланс.
     cache.set(cache_key, result, 1)
     return JsonResponse(result)
 
@@ -911,7 +911,7 @@ def api_mexc_depth(request):
 @login_required
 @require_http_methods(["GET"])
 def api_gate_depth(request):
-    """РџСЂРѕРєСЃРё РґР»СЏ Gate.io СЃС‚Р°РєР°РЅРѕРІ (РѕР±С…РѕРґ CORS) - РћРџРўРРњРР—РР РћР’РђРќРћ"""
+    """Прокси для Gate.io стаканов (обход CORS) - ОПТИМИЗИРОВАНО"""
     market = request.GET.get('market', 'futures')
     symbol = request.GET.get('symbol', '').upper()
 
@@ -923,7 +923,7 @@ def api_gate_depth(request):
     if cached is not None:
         return JsonResponse(cached)
 
-    limit = 50  # вњ… РЈРјРµРЅСЊС€РµРЅРѕ СЃ 100 РґР»СЏ СѓСЃРєРѕСЂРµРЅРёСЏ
+    limit = 50  # ✅ Уменьшено с 100 для ускорения
 
     if market == 'futures':
         url = f"https://api.gateio.ws/api/v4/futures/usdt/order_book?contract={symbol}_USDT&limit={limit}"
@@ -931,7 +931,7 @@ def api_gate_depth(request):
         url = f"https://api.gateio.ws/api/v4/spot/order_book?currency_pair={symbol}_USDT&limit={limit}"
 
     try:
-        # вњ… РРЎРџРћР›Р¬Р—РЈР•Рњ РЎР•РЎРЎРР® Р РўРђР™РњРђРЈРў 3 СЃРµРє
+        # ✅ ИСПОЛЬЗУЕМ СЕССИЮ И ТАЙМАУТ 3 сек
         res = get_http_session().get(url, timeout=3, headers={'User-Agent': 'Mozilla/5.0'})
         if not res.ok:
             print(f"Warning api_gate_depth({market} {symbol}): HTTP {res.status_code}")
@@ -968,7 +968,7 @@ def api_gate_depth(request):
 
     result = {'bids': norm(raw_bids), 'asks': norm(raw_asks)}
 
-    # вњ… РљСЌС€РёСЂСѓРµРј РЅР° 1 СЃРµРєСѓРЅРґСѓ
+    # ✅ Кэшируем на 1 секунду
     cache.set(cache_key, result, 1)
     return JsonResponse(result)
 
@@ -977,7 +977,7 @@ def api_gate_depth(request):
 @login_required
 @require_http_methods(["GET"])
 def api_impulse_alerts(request):
-    """API: РїРѕСЃР»РµРґРЅРёРµ РёРјРїСѓР»СЊСЃС‹ РёР· Redis"""
+    """API: последние импульсы из Redis"""
     import time
 
     try:
@@ -1005,7 +1005,7 @@ def api_impulse_alerts(request):
     else:
         alerts = cache.get('impulse:recent') or []
 
-    # Р¤РёР»СЊС‚СЂСѓРµРј С‚РѕР»СЊРєРѕ РЅРѕРІС‹Рµ (РїРѕСЃР»Рµ since)
+    # Фильтруем только новые (после since)
     if since > 0:
         alerts = [a for a in alerts if a.get('timestamp', 0) > since]
 
@@ -1020,10 +1020,10 @@ def api_impulse_alerts(request):
 @login_required
 @require_http_methods(["GET"])
 def api_exchanges(request, symbol):
-    """API: РїСЂРѕРІРµСЂРєР° РґРѕСЃС‚СѓРїРЅРѕСЃС‚Рё СЃРёРјРІРѕР»Р° РЅР° Р±РёСЂР¶Р°С…"""
+    """API: проверка доступности символа на биржах"""
     symbol = symbol.upper().strip()
     
-    # РРјРїРѕСЂС‚РёСЂСѓРµРј СЃРїРёСЃРєРё СЃРёРјРІРѕР»РѕРІ РёР· РІСЃРµС… РјРѕРЅРёС‚РѕСЂРѕРІ
+    # Импортируем списки символов из всех мониторов
     from . import binance_monitor_async as binance_monitor
     from . import bybit_monitor_async as bybit_monitor
     from . import okx_monitor_async as okx_monitor
@@ -1031,7 +1031,7 @@ def api_exchanges(request, symbol):
     from . import mexc_monitor_async as mexc_monitor
     from . import bitget_monitor_async as bitget_monitor
     
-    # РќРѕСЂРјР°Р»РёР·СѓРµРј СЃРїРёСЃРєРё РјРѕРЅРёС‚РѕСЂРѕРІ Рє РІРµСЂС…РЅРµРјСѓ СЂРµРіРёСЃС‚СЂСѓ РґР»СЏ СЃСЂР°РІРЅРµРЅРёСЏ
+    # Нормализуем списки мониторов к верхнему регистру для сравнения
     def normalize_list(lst):
         return set(s.upper().strip() for s in (lst or []))
     
@@ -1079,12 +1079,12 @@ def api_exchanges(request, symbol):
 
 
 # ==========================================
-# РљР­РЁРР РћР’РђРќРќР«Р• РџР РћР’Р•Р РљР РЎРРњР’РћР›РћР’ РќРђ Р’РЎР•РҐ Р‘РР Р–РђРҐ
+# КЭШИРОВАННЫЕ ПРОВЕРКИ СИМВОЛОВ НА ВСЕХ БИРЖАХ
 # ==========================================
-CACHE_TTL = 86400  # 24 С‡Р°СЃР° (СЃРїРёСЃРєРё СЃРёРјРІРѕР»РѕРІ РјРµРЅСЏСЋС‚СЃСЏ СЂРµРґРєРѕ)
+CACHE_TTL = 86400  # 24 часа (списки символов меняются редко)
 
 def _get_cached(key, fetch_func, ttl=CACHE_TTL):
-    """РЈРЅРёРІРµСЂСЃР°Р»СЊРЅС‹Р№ С…РµР»РїРµСЂ: С‡РёС‚Р°РµС‚ РёР· РєСЌС€Р° РёР»Рё РІС‹Р·С‹РІР°РµС‚ fetch_func"""
+    """Универсальный хелпер: читает из кэша или вызывает fetch_func"""
     cached = cache.get(key)
     if cached is not None:
         return cached
@@ -1250,11 +1250,11 @@ def get_bitget_symbols():
 # --- Binance Alpha ---
 ALPHA_TOKEN_LIST_URL = "https://www.binance.com/bapi/defi/v1/public/wallet-direct/buw/wallet/cex/alpha/all/token/list"
 
-# Р“Р»РѕР±Р°Р»СЊРЅС‹Р№ РєСЌС€ РјР°РїРїРёРЅРіР°: base_symbol -> ALPHA_{tokenId}USDT
+# Глобальный кэш маппинга: base_symbol -> ALPHA_{tokenId}USDT
 _alpha_symbol_map = None
 
 def _fetch_alpha_token_list():
-    """РџРѕР»СѓС‡Р°РµС‚ СЃРїРёСЃРѕРє Alpha С‚РѕРєРµРЅРѕРІ: [{symbol: 'CT', alphaId: 'ALPHA_1228', ...}]"""
+    """Получает список Alpha токенов: [{symbol: 'CT', alphaId: 'ALPHA_1228', ...}]"""
     try:
         r = requests.get(ALPHA_TOKEN_LIST_URL, timeout=10)
         if r.status_code != 200:
@@ -1273,7 +1273,7 @@ def _fetch_alpha_token_list():
 
 
 def _build_alpha_map():
-    """РЎС‚СЂРѕРёС‚ РјР°РїРїРёРЅРі base_symbol -> ALPHA_{id}USDT"""
+    """Строит маппинг base_symbol -> ALPHA_{id}USDT"""
     global _alpha_symbol_map
     tokens = _fetch_alpha_token_list()
     mapping = {}
@@ -1281,13 +1281,13 @@ def _build_alpha_map():
         alpha_id = token.get('alphaId')  # e.g., "ALPHA_1228"
         symbol = token.get('symbol', '').upper()
         if alpha_id and symbol:
-            # alpha_id СѓР¶Рµ РІ С„РѕСЂРјР°С‚Рµ ALPHA_1228, РґРѕР±Р°РІР»СЏРµРј USDT РґР»СЏ fullDepth API
+            # alpha_id уже в формате ALPHA_1228, добавляем USDT для fullDepth API
             mapping[symbol] = f"{alpha_id}USDT"
     _alpha_symbol_map = mapping
     return mapping
 
 def get_alpha_symbol_map():
-    """Р’РѕР·РІСЂР°С‰Р°РµС‚ РјР°РїРїРёРЅРі base_symbol -> ALPHA_{tokenId}USDT (РєСЌС€РёСЂРѕРІР°РЅРЅС‹Р№ 24С‡)"""
+    """Возвращает маппинг base_symbol -> ALPHA_{tokenId}USDT (кэшированный 24ч)"""
     global _alpha_symbol_map
     if _alpha_symbol_map is None:
         cached = cache.get('exchange:alpha:map')
@@ -1299,7 +1299,7 @@ def get_alpha_symbol_map():
     return _alpha_symbol_map
 
 def _fetch_alpha_all():
-    """РџРѕР»СѓС‡Р°РµС‚ СЃРµС‚ СЃРёРјРІРѕР»РѕРІ Alpha РІ С„РѕСЂРјР°С‚Рµ ALPHA_{tokenId}USDT"""
+    """Получает сет символов Alpha в формате ALPHA_{tokenId}USDT"""
     try:
         mapping = get_alpha_symbol_map()
         alpha_fut = set(mapping.values())
@@ -1315,9 +1315,9 @@ def get_alpha_symbols():
         return set(), set()
 
 
-# --- РћР±СЉРµРґРёРЅС‘РЅРЅС‹Р№ С‡РµРє ---
+# --- Объединённый чек ---
 def check_symbol_all_exchanges(symbol):
-    """Р’РѕР·РІСЂР°С‰Р°РµС‚ dict {exchange: {futures: bool, spot: bool}} РґР»СЏ СЃРёРјРІРѕР»Р°"""
+    """Возвращает dict {exchange: {futures: bool, spot: bool}} для символа"""
     symbol = symbol.upper().strip()
     
     binance_fut, binance_spot = get_binance_symbols()
@@ -1328,7 +1328,7 @@ def check_symbol_all_exchanges(symbol):
     bitget_fut, bitget_spot = get_bitget_symbols()
     alpha_fut, alpha_spot = get_alpha_symbols()
     
-    # Alpha check С‡РµСЂРµР· РјР°РїРїРёРЅРі: base_symbol (РЅР°РїСЂРёРјРµСЂ BX) -> ALPHA_{tokenId}USDT
+    # Alpha check через маппинг: base_symbol (например BX) -> ALPHA_{tokenId}USDT
     alpha_map = get_alpha_symbol_map()
     alpha_has = symbol in alpha_map
     
@@ -1347,7 +1347,7 @@ def check_symbol_all_exchanges(symbol):
 @login_required
 @require_http_methods(["GET"])
 def api_binance_check_symbol(request, symbol):
-    """API: РїСЂРѕРІРµСЂРєР° СЃРёРјРІРѕР»Р° РЅР° Binance (РєСЌС€РёСЂРѕРІР°РЅРЅР°СЏ)"""
+    """API: проверка символа на Binance (кэшированная)"""
     symbol = symbol.upper().strip()
     binance_fut, binance_spot = get_binance_symbols()
     return JsonResponse({
@@ -1365,7 +1365,7 @@ def api_binance_check_symbol(request, symbol):
 @login_required
 @require_http_methods(["GET"])
 def api_exchanges(request, symbol):
-    """API: РїСЂРѕРІРµСЂРєР° СЃРёРјРІРѕР»Р° РЅР° РІСЃРµС… Р±РёСЂР¶Р°С… (РєСЌС€РёСЂРѕРІР°РЅРЅР°СЏ)"""
+    """API: проверка символа на всех биржах (кэшированная)"""
     symbol = symbol.upper().strip()
     result = check_symbol_all_exchanges(symbol)
     return JsonResponse(result)
@@ -1375,7 +1375,7 @@ def api_exchanges(request, symbol):
 @login_required
 @require_http_methods(["GET"])
 def api_exchange_alpha_map(request):
-    """API: РјР°РїРїРёРЅРі base_symbol -> ALPHA_{tokenId}USDT РґР»СЏ Recon/Scalp"""
+    """API: маппинг base_symbol -> ALPHA_{tokenId}USDT для Recon/Scalp"""
     return JsonResponse({'map': get_alpha_symbol_map()})
 
 
@@ -1383,7 +1383,7 @@ def api_exchange_alpha_map(request):
 @login_required
 @require_http_methods(["GET"])
 def api_densities_table(request):
-    """API: С‚Р°Р±Р»РёС†Р° РїР»РѕС‚РЅРѕСЃС‚РµР№ РґР»СЏ РІСЃРµС… Р°РєС‚РёРІРЅС‹С… СЃРёРјРІРѕР»РѕРІ (РјР°СЃС‚РµСЂ-Р»РёСЃС‚)"""
+    """API: таблица плотностей для всех активных символов (мастер-лист)"""
     import time
     from django.conf import settings
     from django.core.cache import cache
@@ -1422,37 +1422,37 @@ def api_densities_table(request):
     if market not in ['futures', 'spot']:
         market = 'futures'
 
-    # РљСЌС€ РёС‚РѕРіРѕРІРѕРіРѕ РѕС‚РІРµС‚Р° (TTL 5 СЃРµРє)
+    # Кэш итогового ответа (TTL 5 сек)
     cache_key = f"densities:table:{market}:{min_volume}:{limit_per_symbol}"
     cached = cache.get(cache_key)
     if cached is not None:
         return JsonResponse(cached)
 
     # ==========================================
-    # MERGED CACHE: С‡РёС‚Р°РµРј pre-aggregated РґР°РЅРЅС‹Рµ
+    # MERGED CACHE: читаем pre-aggregated данные
     # ==========================================
     if ENABLE_MERGED_CACHE:
         merged_key = f'scalp:densities:merged:{market}'
         merged = cache.get(merged_key)
         if merged and isinstance(merged, dict):
-            # РџСЂРѕРІРµСЂСЏРµРј СЃРІРµР¶РµСЃС‚СЊ (merged РЅРµ СЃС‚Р°СЂС€Рµ MERGED_CACHE_TTL - 5 СЃРµРє)
+            # Проверяем свежесть (merged не старше MERGED_CACHE_TTL - 5 сек)
             merged_age = time.time() - merged.get('server_time', 0)
             if merged_age < (MERGED_CACHE_TTL - 5):
-                # Р¤РёР»СЊС‚СЂСѓРµРј РїРѕ Р·Р°РїСЂРѕС€РµРЅРЅРѕРјСѓ min_volume
+                # Фильтруем по запрошенному min_volume
                 merged_min_vol = merged.get('min_volume', MERGED_MIN_VOLUME)
                 if min_volume >= merged_min_vol:
-                    # merged СЃРѕРґРµСЂР¶РёС‚ РІСЃРµ densities РѕС‚СЃРѕСЂС‚РёСЂРѕРІР°РЅРЅС‹Рµ РїРѕ volume DESC
+                    # merged содержит все densities отсортированные по volume DESC
                     filtered = [d for d in merged['densities'] if d['volume'] >= min_volume]
                     
                     if limit_per_symbol is None:
                         result = list(filtered)
                         result.sort(key=lambda x: x['volume'], reverse=True)
                     else:
-                        # РџСЂРёРјРµРЅСЏРµРј С‚Сѓ Р¶Рµ Р»РѕРіРёРєСѓ СЂР°СЃРїСЂРµРґРµР»РµРЅРёСЏ РїРѕ Р±РёСЂР¶Р°Рј
-                        # Р‘РµСЂС‘Рј СЃ Р·Р°РїР°СЃРѕРј (limit_per_symbol * 5) РґР»СЏ РєРѕСЂСЂРµРєС‚РЅРѕРіРѕ СЂР°СЃРїСЂРµРґРµР»РµРЅРёСЏ
+                        # Применяем ту же логику распределения по биржам
+                        # Берём с запасом (limit_per_symbol * 5) для корректного распределения
                         limited = filtered[:limit_per_symbol * 5]
                         
-                        # Р“СЂСѓРїРїРёСЂСѓРµРј РїРѕ Р±РёСЂР¶Р°Рј Рё СЂР°СЃРїСЂРµРґРµР»СЏРµРј Р»РёРјРёС‚
+                        # Группируем по биржам и распределяем лимит
                         by_exchange = {}
                         for d in limited:
                             by_exchange.setdefault(d['exchange'], []).append(d)
@@ -1475,7 +1475,7 @@ def api_densities_table(request):
                                     d['symbol'] = d.get('symbol', '')
                                 result.extend(items[:take])
                         
-                        # РС‚РѕРіРѕРІР°СЏ СЃРѕСЂС‚РёСЂРѕРІРєР°
+                        # Итоговая сортировка
                         result.sort(key=lambda x: x['volume'], reverse=True)
                     
                     response_data = {
@@ -1487,21 +1487,21 @@ def api_densities_table(request):
                     }
                     cache.set(cache_key, response_data, 2)
                     return JsonResponse(response_data)
-                # Р•СЃР»Рё Р·Р°РїСЂРѕС€РµРЅРЅС‹Р№ min_volume РЅРёР¶Рµ С‡РµРј РІ merged вЂ” С„РѕР»Р»Р±РµРє РЅР° РїРѕР»РЅСѓСЋ Р»РѕРіРёРєСѓ
+                # Если запрошенный min_volume ниже чем в merged — фоллбек на полную логику
 
-    # Р‘РµСЂС‘Рј РјР°СЃС‚РµСЂ-Р»РёСЃС‚ РёР· Redis (РїСѓР±Р»РёРєСѓРµС‚СЃСЏ binance_monitor_async)
+    # Берём мастер-лист из Redis (публикуется binance_monitor_async)
     master_key = f'scalp:master:{market}'
     symbols = cache.get(master_key) or []
 
-    # Fallback: РµСЃР»Рё РјР°СЃС‚РµСЂ-Р»РёСЃС‚ РїСѓСЃС‚, РїСЂРѕР±СѓРµРј СЃРѕР±СЂР°С‚СЊ РёР· Р°РєС‚РёРІРЅС‹С… РєР»СЋС‡РµР№ scalp:*:market:*
+    # Fallback: если мастер-лист пуст, пробуем собрать из активных ключей scalp:*:market:*
     if not symbols:
-        # Р­С‚Рѕ Р·Р°РїР°СЃРЅРѕР№ РІР°СЂРёР°РЅС‚, РЅРѕСЂРјР°Р»СЊРЅРѕ РЅРµ РґРѕР»Р¶РµРЅ СЃСЂР°Р±Р°С‚С‹РІР°С‚СЊ
+        # Это запасной вариант, нормально не должен срабатывать
         from . import binance_monitor_async as binance_monitor
         symbols = (binance_monitor.futures_symbols or []) if market == 'futures' else (binance_monitor.spot_symbols or [])
 
-    # рџ”Ґ Р”РѕР±Р°РІР»СЏРµРј Alpha-СЃРёРјРІРѕР»С‹ РёР· alpha_map (РёСЃС‚РѕС‡РЅРёРє РёСЃС‚РёРЅС‹ РґР»СЏ Binance Alpha)
+    # 🔥 Добавляем Alpha-символы из alpha_map (источник истины для Binance Alpha)
     # alpha_map: base_symbol (BTC) -> ALPHA_{tokenId}USDT
-    # Р”Р»СЏ С‚Р°Р±Р»РёС†С‹ РїР»РѕС‚РЅРѕСЃС‚РµР№ РёСЃРїРѕР»СЊР·СѓРµРј РїРѕР»РЅС‹Рµ СЃРёРјРІРѕР»С‹ СЃ USDT (BTCUSDT)
+    # Для таблицы плотностей используем полные символы с USDT (BTCUSDT)
     if market == 'spot':
         alpha_map = cache.get('exchange:alpha:map') or {}
         if alpha_map:
@@ -1511,7 +1511,7 @@ def api_densities_table(request):
     now = time.time()
     EXCHANGES = ['binance', 'bybit', 'okx', 'gate', 'mexc', 'bitget', 'binance_alpha']
 
-    # Р‘РµР»С‹Р№ СЃРїРёСЃРѕРє (С‚СЏР¶РµР»РѕРІРµСЃС‹) вЂ” СЃС‚Р°Р±РёР»СЊРЅС‹Рµ РјРѕРЅРµС‚С‹ Binance
+    # Белый список (тяжеловесы) — стабильные монеты Binance
     try:
         from . import binance_monitor_async as _bm
         _stable = _bm.stable_futures_symbols if market == 'futures' else _bm.stable_spot_symbols
@@ -1519,11 +1519,11 @@ def api_densities_table(request):
     except Exception:
         stable_set = set()
 
-    # рџ”Ґ BATCH READ: СЃРѕР±РёСЂР°РµРј РІСЃРµ РєР»СЋС‡Рё РґР»СЏ РѕРґРЅРѕРіРѕ cache.get_many() РІС‹Р·РѕРІР°
-    # РІРјРµСЃС‚Рѕ 350+ РѕС‚РґРµР»СЊРЅС‹С… cache.get()
+    # 🔥 BATCH READ: собираем все ключи для одного cache.get_many() вызова
+    # вместо 350+ отдельных cache.get()
     all_keys = []
     key_to_exchange = {}  # key -> (symbol_upper, exchange)
-    key_to_symbol_base = {}  # key -> cache_key_symbol (РґР»СЏ РЅРѕСЂРјР°Р»РёР·Р°С†РёРё)
+    key_to_symbol_base = {}  # key -> cache_key_symbol (для нормализации)
 
     for symbol in symbols:
         symbol_upper = symbol.upper()
@@ -1539,12 +1539,12 @@ def api_densities_table(request):
             key_to_exchange[key] = (symbol_upper, exchange)
             key_to_symbol_base[key] = cache_key_symbol
 
-    # РћРґРёРЅ batch-Р·Р°РїСЂРѕСЃ Рє Redis РІРјРµСЃС‚Рѕ СЃРѕС‚РµРЅ РѕС‚РґРµР»СЊРЅС‹С…
+    # Один batch-запрос к Redis вместо сотен отдельных
     all_cached_data = cache.get_many(all_keys)
 
     result = []
 
-    # Р“СЂСѓРїРїРёСЂСѓРµРј РґР°РЅРЅС‹Рµ РїРѕ СЃРёРјРІРѕР»Р°Рј
+    # Группируем данные по символам
     symbol_data_map = {}  # symbol_upper -> {exchange: [densities]}
     for key, data in all_cached_data.items():
         if not data:
@@ -1576,7 +1576,7 @@ def api_densities_table(request):
                 'is_whitelist': symbol_upper in stable_set,
             })
 
-    # РћР±СЂР°Р±Р°С‚С‹РІР°РµРј РєР°Р¶РґС‹Р№ СЃРёРјРІРѕР»
+    # Обрабатываем каждый символ
     for symbol_upper, exchange_densities in symbol_data_map.items():
         symbol_densities = []
         for exchange, densities in exchange_densities.items():
@@ -1588,7 +1588,7 @@ def api_densities_table(request):
             result.extend(symbol_densities)
             continue
 
-        # Р›РёРјРёС‚ РґРµР»РёРј РїРѕСЂРѕРІРЅСѓ РјРµР¶РґСѓ Р±РёСЂР¶Р°РјРё
+        # Лимит делим поровну между биржами
         by_exchange = {}
         for d in symbol_densities:
             by_exchange.setdefault(d['exchange'], []).append(d)
@@ -1610,7 +1610,7 @@ def api_densities_table(request):
                     d['symbol'] = symbol_upper
                 result.extend(items[:take])
 
-    # РС‚РѕРіРѕРІР°СЏ СЃРѕСЂС‚РёСЂРѕРІРєР°: РѕР±СЉС‘Рј DESC
+    # Итоговая сортировка: объём DESC
     result.sort(key=lambda x: x['volume'], reverse=True)
 
     response_data = {
@@ -1620,7 +1620,7 @@ def api_densities_table(request):
         'symbols_count': len(symbols),
         'densities': result,
     }
-    # РЎРѕС…СЂР°РЅСЏРµРј РІ РєСЌС€ РЅР° 2 СЃРµРєСѓРЅРґС‹
+    # Сохраняем в кэш на 2 секунды
     cache.set(cache_key, response_data, 2)
 
     return JsonResponse(response_data)
@@ -1630,7 +1630,7 @@ def api_densities_table(request):
 @login_required
 @require_http_methods(["GET"])
 def api_binance_master(request):
-    """API: РјР°СЃС‚РµСЂ-Р»РёСЃС‚ Binance вЂ” РјРѕРЅРµС‚С‹, РєРѕС‚РѕСЂС‹Рµ СЃРµР№С‡Р°СЃ РјРѕРЅРёС‚РѕСЂСЏС‚СЃСЏ (С‚РѕР»СЊРєРѕ РґР»СЏ РїРµСЂСЃРѕРЅР°Р»Р°)"""
+    """API: мастер-лист Binance — монеты, которые сейчас мониторятся (только для персонала)"""
     profile = getattr(request.user, 'profile', None)
     if not (request.user.is_staff or (profile and profile.can_view_stats)):
         return JsonResponse({'error': 'forbidden'}, status=403)
@@ -1653,7 +1653,7 @@ def api_binance_master(request):
         if not isinstance(symbols, list):
             symbols = []
 
-        # РЎРєРѕР»СЊРєРѕ РїР»РѕС‚РЅРѕСЃС‚РµР№ Сѓ РєР°Р¶РґРѕРіРѕ СЃРёРјРІРѕР»Р° РІ Redis РїСЂСЏРјРѕ СЃРµР№С‡Р°СЃ
+        # Сколько плотностей у каждого символа в Redis прямо сейчас
         check_keys = [f"scalp:{m}:binance:{s}" for s in symbols]
         cached_data = cache.get_many(check_keys) if check_keys else {}
         density_counts = {}
@@ -1688,12 +1688,12 @@ def api_binance_master(request):
 @login_required
 @require_http_methods(["GET"])
 def api_admin_stats(request):
-    """РЎС‚Р°С‚РёСЃС‚РёРєР° РґР»СЏ Р°РґРјРёРЅР°: РІСЃРµРіРѕ РїРѕР»СЊР·РѕРІР°С‚РµР»РµР№ Рё РѕРЅР»Р°Р№РЅ (РёР· РєСЌС€Р°, Р±РµР· Р‘Р”)"""
+    """Статистика для админа: всего пользователей и онлайн (из кэша, без БД)"""
     profile = getattr(request.user, 'profile', None)
     if not (request.user.is_staff or (profile and profile.can_view_stats)):
         return JsonResponse({'error': 'forbidden'}, status=403)
 
-    # Р’СЃРµ Р·РЅР°С‡РµРЅРёСЏ РёР· РєСЌС€Р° вЂ” Р±РµР· РѕР±СЂР°С‰РµРЅРёР№ Рє PostgreSQL
+    # Все значения из кэша — без обращений к PostgreSQL
     try:
         total = cache.get('admin_stats:total_users')
         if total is None:
@@ -1702,7 +1702,7 @@ def api_admin_stats(request):
 
         now = time.time()
         online_dict = cache.get('online_users', {})
-        # Р¤РёР»СЊС‚СЂСѓРµРј СѓСЃС‚Р°СЂРµРІС€РёРµ (СЃС‚Р°СЂС€Рµ 5 РјРёРЅСѓС‚)
+        # Фильтруем устаревшие (старше 5 минут)
         online_dict = {uid: ts for uid, ts in online_dict.items() if now - ts < 300}
         online = len(online_dict)
     except Exception:
@@ -1744,8 +1744,8 @@ def api_auth_button(request):
     cache.set('site:auth_button_visible', visible, None)
     return JsonResponse({'visible': visible})
 
-from django.contrib.auth.views import LoginView as DjangoLoginView
 
+from django.contrib.auth.views import LoginView as DjangoLoginView
 
 class CustomLoginView(DjangoLoginView):
     template_name = 'screener/login.html'
@@ -1763,4 +1763,3 @@ class CustomLoginView(DjangoLoginView):
             form.add_error(None, 'Login temporarily disabled')
             return self.form_invalid(form)
         return super().form_valid(form)
-
