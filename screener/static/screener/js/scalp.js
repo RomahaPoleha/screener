@@ -49,9 +49,10 @@ async function loadScalpDensities(symbol) {
 const requestSymbol = symbol;
 if (!candleSeries || isScalpLoading) return;
 if (!scalpEnabled) {
-if (scalpLines.length > 0) clearScalpLines();
-previousScalpData = {};
-return;
+    if (scalpLines.length > 0) clearScalpLines();
+    previousScalpData = {};
+    drawScalpOverlay();
+    return;
 }
 // Отменяем предыдущий in-flight запрос
 if (scalpAbortController) {
@@ -282,7 +283,14 @@ let scalpCtx = null;
 function ensureScalpCanvas() {
     const wrap = (typeof els !== 'undefined' && els.chartWrapper) ? els.chartWrapper : document.getElementById('chart-container');
     if (!wrap) return;
-    if (scalpCanvas && scalpCanvas.parentNode === wrap) return;
+    if (scalpCanvas && scalpCanvas.parentNode === wrap) {
+        if (!wrap._scalpMouseBound) {
+            wrap._scalpMouseBound = true;
+            wrap.addEventListener('mousemove', () => { requestAnimationFrame(drawScalpOverlay); });
+            wrap.addEventListener('mouseup', () => { requestAnimationFrame(drawScalpOverlay); });
+        }
+        return;
+    }
     if (scalpCanvas && scalpCanvas.parentNode) scalpCanvas.parentNode.removeChild(scalpCanvas);
     const c = document.createElement('canvas');
     c.style.position = 'absolute';
