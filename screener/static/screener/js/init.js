@@ -93,9 +93,10 @@ els.change.addEventListener('input', (e) => {
                 width: els.chartWrapper.clientWidth,
                 height: els.chartWrapper.clientHeight
             });
-            setTimeout(() => {
-                if (typeof initPencilCanvas === 'function') initPencilCanvas();
-            }, 200);
+             setTimeout(() => {
+                 if (typeof initPencilCanvas === 'function') initPencilCanvas();
+                 if (typeof drawReconOverlay === 'function') drawReconOverlay();
+             }, 200);
         }
     }, 150)); // Задержка 150мс
 
@@ -106,9 +107,10 @@ els.change.addEventListener('input', (e) => {
                 width: els.chartWrapper.clientWidth,
                 height: els.chartWrapper.clientHeight
             });
-            setTimeout(() => {
-                if (typeof initPencilCanvas === 'function') initPencilCanvas();
-            }, 220);
+             setTimeout(() => {
+                 if (typeof initPencilCanvas === 'function') initPencilCanvas();
+                 if (typeof drawReconOverlay === 'function') drawReconOverlay();
+             }, 220);
         }
     });
 
