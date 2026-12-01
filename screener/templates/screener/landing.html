@@ -393,23 +393,59 @@
     {% if user.is_authenticated %}
       <a class="btn-login" style="display:inline-flex; width:auto; padding:14px 40px;" href="{% url 'index' %}">Перейти в приложение →</a>
     {% else %}
-    <div class="login-card" style="width:340px;">
-      <h2 class="login-title">Recon<span>Ave</span></h2>
-      <p class="login-subtitle">Войдите в аккаунт</p>
-      <form method="post" action="{% url 'login' %}" novalidate>
-        {% csrf_token %}
-        <div class="form-group">
-          <label class="form-label" for="id_username">Логин</label>
-          <input class="form-input" type="text" name="username" id="id_username" required style="padding-left:16px;">
-        </div>
-        <div class="form-group">
-          <label class="form-label" for="id_password">Пароль</label>
-          <input class="form-input" type="password" name="password" id="id_password" required style="padding-left:16px;">
-        </div>
-        <button type="submit" class="btn-login">Войти</button>
-      </form>
-      <p class="login-footer">Нет аккаунта? <a href="{% url 'register' %}">Зарегистрироваться</a></p>
+    <div id="authContainer" style="width:380px;">
+      <div id="loginCard" class="login-card" style="width:100%;">
+        <h2 class="login-title">Recon<span>Ave</span></h2>
+        <p class="login-subtitle">Войдите в аккаунт</p>
+        <form method="post" action="{% url 'login' %}" novalidate>
+          {% csrf_token %}
+          <div class="form-group">
+            <label class="form-label" for="id_username">Логин</label>
+            <input class="form-input" type="text" name="username" id="id_username" required style="padding-left:16px;">
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="id_password">Пароль</label>
+            <input class="form-input" type="password" name="password" id="id_password" required style="padding-left:16px;">
+          </div>
+          <button type="submit" class="btn-login">Войти</button>
+        </form>
+        <p class="login-footer">Нет аккаунта? <a href="#" onclick="showRegister(); return false;">Зарегистрироваться</a></p>
+      </div>
+
+      <div id="registerCard" class="login-card" style="width:100%; display:none;">
+        <h2 class="login-title">Recon<span>Ave</span></h2>
+        <p class="login-subtitle">Регистрация</p>
+        <form method="post" action="{% url 'register' %}" novalidate>
+          {% csrf_token %}
+          <div class="form-group">
+            <label class="form-label">Логин</label>
+            <input class="form-input" type="text" name="username" required style="padding-left:16px;">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Email</label>
+            <input class="form-input" type="email" name="email" required style="padding-left:16px;">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Пароль</label>
+            <input class="form-input" type="password" name="password1" required style="padding-left:16px;">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Повторите пароль</label>
+            <input class="form-input" type="password" name="password2" required style="padding-left:16px;">
+          </div>
+          <div class="form-group" style="display:flex; align-items:center; gap:8px;">
+            <input type="checkbox" name="agree_terms" required id="agree_terms" style="accent-color:#ff8c00;">
+            <label for="agree_terms" style="font-size:12px; color:#ccc;">Согласен с пользовательским соглашением</label>
+          </div>
+          <button type="submit" class="btn-login">Зарегистрироваться</button>
+        </form>
+        <p class="login-footer">Уже есть аккаунт? <a href="#" onclick="showLogin(); return false;">Войти</a></p>
+      </div>
     </div>
+    <script>
+      function showRegister(){ document.getElementById('loginCard').style.display='none'; document.getElementById('registerCard').style.display='block'; }
+      function showLogin(){ document.getElementById('registerCard').style.display='none'; document.getElementById('loginCard').style.display='block'; }
+    </script>
     {% endif %}
   </div>
 </div>
