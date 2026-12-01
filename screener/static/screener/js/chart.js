@@ -149,7 +149,8 @@ async function openChart(symbol) {
             rightPriceScale: { borderColor: '#333333', scaleMargins: { top: 0.1, bottom: 0.25 }, autoScale: true },
             crosshair: { mode: LightweightCharts.CrosshairMode.Normal },
         });
-        candleSeries = chart.addCandlestickSeries({ upColor: '#22c55e', downColor: '#ef4444', borderVisible: false, wickUpColor: '#22c55e', wickDownColor: '#ef4444' });
+         candleSeries = chart.addCandlestickSeries({ upColor: '#22c55e', downColor: '#ef4444', borderVisible: false, wickUpColor: '#22c55e', wickDownColor: '#ef4444' });
+         if (typeof hookReconOverlayToChart === 'function') hookReconOverlayToChart();
         volumeSeries = chart.addHistogramSeries({ priceFormat: { type: 'volume' }, priceScaleId: 'volume', scaleMargins: { top: 0.85, bottom: 0 } });
         chart.priceScale('volume').applyOptions({ visible: false, scaleMargins: { top: 0.85, bottom: 0 } });
         if (volumeSeries) volumeSeries.applyOptions({ visible: volumeHistogramEnabled });
@@ -207,7 +208,7 @@ async function openChart(symbol) {
         });
 
         chart.subscribeClick(handleChartClick);
-        chart.timeScale().subscribeVisibleTimeRangeChange(redrawAllPersistentDrawings);
+        chart.timeScale().subscribeVisibleLogicalRangeChange(redrawAllPersistentDrawings);
         chart.timeScale().subscribeVisibleTimeRangeChange(() => {
             requestAnimationFrame(() => {
                 if (typeof updateAllDensityLines === 'function') updateAllDensityLines();
