@@ -135,13 +135,17 @@
     min-height: calc(100vh - 160px);
     align-items: flex-start;
     padding-top: 0;
-    margin-top: -200px;
+    margin-top: 0;
   }
 
   .features {
     display: flex;
     flex-direction: column;
     gap: 32px;
+    position: absolute;
+    top: 150px;
+    left: 60px;
+    z-index: 6;
     margin-top: 0;
   }
   .feature {
