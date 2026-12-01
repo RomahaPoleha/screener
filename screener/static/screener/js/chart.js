@@ -208,6 +208,11 @@ async function openChart(symbol) {
 
         chart.subscribeClick(handleChartClick);
         chart.timeScale().subscribeVisibleTimeRangeChange(redrawAllPersistentDrawings);
+        chart.timeScale().subscribeVisibleTimeRangeChange(() => {
+            requestAnimationFrame(() => {
+                if (typeof updateAllDensityLines === 'function') updateAllDensityLines();
+            });
+        });
         chart.timeScale().subscribeVisibleLogicalRangeChange(redrawAllPersistentDrawings);
         chart.timeScale().subscribeVisibleLogicalRangeChange(() => {
             if (!chart || historyAutoLoading || historyLoaded) return;

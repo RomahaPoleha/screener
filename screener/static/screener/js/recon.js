@@ -141,21 +141,34 @@ if (currentSymbol !== requestSymbol) return;
 clearDensityLines();
 for (const market of marketsToLoad) {
 const data = previousDensities[market] || [];
-data.forEach(d => {
-const line = candleSeries.createPriceLine({
-price: d.price, color: 'rgba(255, 255, 255, 0.5)', lineWidth: 1,
-lineStyle: LightweightCharts.LineStyle.Solid, axisLabelVisible: true,
-axisLabelColor: '#ffffff', axisLabelBackgroundColor: 'rgba(100, 100, 100, 0.7)',
-title: (market === 'future' ? 'BI-F' : 'BI-S') + ' ' + (d.volume >= 1000 ? (d.volume/1000).toFixed(1)+'K' : d.volume)
-});
-densityLines.push(line);
-});
+    data.forEach(d => {
+        const priceLine = candleSeries.createPriceLine({
+            price: d.price, color: 'rgba(255, 255, 255, 0.5)', lineWidth: 1,
+            lineStyle: LightweightCharts.LineStyle.Solid, axisLabelVisible: true,
+            axisLabelColor: '#ffffff', axisLabelBackgroundColor: 'rgba(100, 100, 100, 0.7)',
+            title: (market === 'future' ? 'BI-F' : 'BI-S') + ' ' + (d.volume >= 1000 ? (d.volume/1000).toFixed(1)+'K' : d.volume),
+            lineVisible: false
+        });
+        let series = null;
+        const range = getReconLineRange();
+        if (range && chart) {
+            series = chart.addLineSeries({
+                color: 'rgba(255, 255, 255, 0.5)', lineWidth: 1, lineStyle: LightweightCharts.LineStyle.Solid,
+                priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false
+            });
+            series.setData([{ time: range.from, value: d.price }, { time: range.to, value: d.price }]);
+        }
+        densityLines.push({ priceLine, series, price: d.price });
+    });
 }
 }
 
 function clearDensityLines() {
     if (!candleSeries) return;
-    densityLines.forEach(l => { try { candleSeries.removePriceLine(l); } catch(e){} });
+    densityLines.forEach(item => {
+        try { if (item.priceLine) candleSeries.removePriceLine(item.priceLine); } catch (e) {}
+        try { if (item.series && chart) chart.removeSeries(item.series); } catch (e) {}
+    });
     densityLines = [];
 }
 
@@ -356,13 +369,23 @@ async function loadSingleRecon(exId, market, symbol) {
     const suffix = (exId === 'binance_alpha') ? 'A' : (market === 'futures' ? 'F' : 'S');
     const top = data.slice().sort((a, b) => b.volume - a.volume).slice(0, 20);
     top.forEach(d => {
-        const line = candleSeries.createPriceLine({
+        const priceLine = candleSeries.createPriceLine({
             price: d.price, color: 'rgba(255, 255, 255, 0.5)', lineWidth: 1,
             lineStyle: LightweightCharts.LineStyle.Solid, axisLabelVisible: true,
             axisLabelColor: '#ffffff', axisLabelBackgroundColor: 'rgba(100, 100, 100, 0.7)',
-            title: `${ex.label}-${suffix} ${formatVolumeText(d.volume)}`
+            title: `${ex.label}-${suffix} ${formatVolumeText(d.volume)}`,
+            lineVisible: false
         });
-        reconLines.push({ line, ex: exId, market });
+        let series = null;
+        const range = getReconLineRange();
+        if (range && chart) {
+            series = chart.addLineSeries({
+                color: 'rgba(255, 255, 255, 0.5)', lineWidth: 1, lineStyle: LightweightCharts.LineStyle.Solid,
+                priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false
+            });
+            series.setData([{ time: range.from, value: d.price }, { time: range.to, value: d.price }]);
+        }
+        reconLines.push({ line: priceLine, series, ex: exId, market, price: d.price });
     });
 }
 
@@ -389,13 +412,23 @@ async function loadReconDensities(symbol) {
             const suffix = isAlpha ? 'A' : (r.market === 'futures' ? 'F' : 'S');
             const top = r.data.slice().sort((a, b) => b.volume - a.volume).slice(0, 20);
             top.forEach(d => {
-                const line = candleSeries.createPriceLine({
+                const priceLine = candleSeries.createPriceLine({
                     price: d.price, color: 'rgba(255, 255, 255, 0.5)', lineWidth: 1,
                     lineStyle: LightweightCharts.LineStyle.Solid, axisLabelVisible: true,
                     axisLabelColor: '#ffffff', axisLabelBackgroundColor: 'rgba(100, 100, 100, 0.7)',
-                    title: `${ex.label}-${suffix} ${formatVolumeText(d.volume)}`
+                    title: `${ex.label}-${suffix} ${formatVolumeText(d.volume)}`,
+                    lineVisible: false
                 });
-                newLines.push({ line, ex: r.ex, market: r.market });
+                let series = null;
+                const range = getReconLineRange();
+                if (range && chart) {
+                    series = chart.addLineSeries({
+                        color: 'rgba(255, 255, 255, 0.5)', lineWidth: 1, lineStyle: LightweightCharts.LineStyle.Solid,
+                        priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false
+                    });
+                    series.setData([{ time: range.from, value: d.price }, { time: range.to, value: d.price }]);
+                }
+                newLines.push({ line: priceLine, series, ex: r.ex, market: r.market, price: d.price });
             });
         }
         clearReconLines();
@@ -403,16 +436,66 @@ async function loadReconDensities(symbol) {
     } finally { isReconLoading = false; if (reconReloadPending) { reconReloadPending = false; if (currentSymbol && reconEnabled && reconAllEnabled) loadReconDensities(currentSymbol); } }
 }
 
+function getReconLineRange() {
+    const vr = getDensityVisibleRange();
+    if (vr) return vr;
+    const data = window.candleData || (candleSeries ? candleSeries.data() : []);
+    if (!data || data.length < 2) return null;
+    const last = data[data.length - 1].time;
+    const prev = data[data.length - 2].time;
+    const bar = Math.max(1, last - prev);
+    return { from: last - 2 * bar, to: last + bar };
+}
+    if (!candleSeries) return;
+    reconLines.forEach(item => {
+        try { if (item.line) candleSeries.removePriceLine(item.line); } catch (e) {}
+        try { if (item.series && chart) chart.removeSeries(item.series); } catch (e) {}
+    });
+    reconLines = [];
+}
+
+function getDensityVisibleRange() {
+    if (!chart) return null;
+    const vr = chart.timeScale().getVisibleRange();
+    if (!vr) return null;
+    const from = typeof vr.from === 'number' ? vr.from : null;
+    const to = typeof vr.to === 'number' ? vr.to : null;
+    if (from === null || to === null) return null;
+    const bar = Math.max(1, (to - from) / 20);
+    return { from: Math.round(to - 2 * bar), to: Math.round(to + bar) };
+}
+
+function updateReconLinePositions() {
+    const range = getDensityVisibleRange();
+    if (!range) return;
+    reconLines.forEach(item => {
+        if (!item.series) return;
+        const price = item.price;
+        if (price === undefined) return;
+        item.series.setData([{ time: range.from, value: price }, { time: range.to, value: price }]);
+    });
+}
+
+function updateAllDensityLines() {
+    updateReconLinePositions();
+}
+
 function clearReconLines() {
     if (!candleSeries) return;
-    reconLines.forEach(item => { try { candleSeries.removePriceLine(item.line); } catch(e){} });
+    reconLines.forEach(item => {
+        try { if (item.line) candleSeries.removePriceLine(item.line); } catch (e) {}
+        try { if (item.series && chart) chart.removeSeries(item.series); } catch (e) {}
+    });
     reconLines = [];
 }
 
 function removeReconLinesFor(exId, market) {
     if (!candleSeries) return;
     const toRemove = reconLines.filter(x => x.ex === exId && x.market === market);
-    toRemove.forEach(item => { try { candleSeries.removePriceLine(item.line); } catch(e){} });
+    toRemove.forEach(item => {
+        try { if (item.line) candleSeries.removePriceLine(item.line); } catch (e) {}
+        try { if (item.series && chart) chart.removeSeries(item.series); } catch (e) {}
+    });
     reconLines = reconLines.filter(x => !(x.ex === exId && x.market === market));
 }
 
