@@ -216,6 +216,11 @@ async function openChart(symbol) {
                 loadChartHistory(true);
             }
         });
+        chart.timeScale().subscribeVisibleTimeRangeChange(() => {
+            requestAnimationFrame(() => {
+                if (typeof updateAllDensityLines === 'function') updateAllDensityLines();
+            });
+        });
         chart.timeScale().subscribeSizeChange(() => { setTimeout(() => { initPencilCanvas(); }, 150); });
 
         let isRedrawScheduled = false;

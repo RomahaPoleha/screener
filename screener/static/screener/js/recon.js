@@ -164,6 +164,51 @@ function getDensityLineRange() {
     return { from: last - 2 * bar, to: last + bar };
 }
 
+function getDensityVisibleRange() {
+    if (!chart) return null;
+    const vr = chart.timeScale().getVisibleRange();
+    if (!vr) return null;
+    const from = typeof vr.from === 'number' ? vr.from : null;
+    const to = typeof vr.to === 'number' ? vr.to : null;
+    if (from === null || to === null) return null;
+    const bar = Math.max(1, (to - from) / 20);
+    return { from: Math.round(to - 2 * bar), to: Math.round(to + bar) };
+}
+
+function updateReconLinePositions() {
+    const range = getDensityVisibleRange();
+    if (!range) return;
+    reconLines.forEach(item => {
+        if (!item.series) return;
+        const price = item.price;
+        const rgb = item.rgb || '255, 255, 255';
+        const baseAlpha = item.baseAlpha !== undefined ? item.baseAlpha : 0.5;
+        const steps = 16;
+        const pts = [];
+        for (let i = 0; i <= steps; i++) {
+            const t = Math.round(range.from + (range.to - range.from) * (i / steps));
+            const frac = i / steps;
+            const fadeEnd = 0.35;
+            let a = 1;
+            if (frac < fadeEnd) a = frac / fadeEnd;
+            pts.push({ time: t, value: price, color: `rgba(${rgb}, ${baseAlpha * a})` });
+        }
+        const uniq = [];
+        const seen = new Set();
+        for (const p of pts) {
+            if (seen.has(p.time)) continue;
+            seen.add(p.time);
+            uniq.push(p);
+        }
+        item.series.setData(uniq);
+    });
+}
+
+function updateAllDensityLines() {
+    if (typeof updateScalpLinePositions === 'function') updateScalpLinePositions();
+    updateReconLinePositions();
+}
+
 function createDensityPriceLine(price, opts) {
     const color = opts.color || 'rgba(255, 255, 255, 0.5)';
     const rgb = opts.rgb || '255, 255, 255';
@@ -428,7 +473,7 @@ async function loadSingleRecon(exId, market, symbol) {
             axisLabelBackgroundColor: 'rgba(100, 100, 100, 0.7)',
             title: `${ex.label}-${suffix} ${formatVolumeText(d.volume)}`
         });
-        reconLines.push({ line: obj.priceLine, series: obj.series, ex: exId, market });
+        reconLines.push({ line: obj.priceLine, series: obj.series, ex: exId, market, price: d.price, rgb: '255, 255, 255', baseAlpha: 0.5 });
     });
 }
 
@@ -463,7 +508,7 @@ async function loadReconDensities(symbol) {
                     axisLabelBackgroundColor: 'rgba(100, 100, 100, 0.7)',
                     title: `${ex.label}-${suffix} ${formatVolumeText(d.volume)}`
                 });
-                newLines.push({ line: obj.priceLine, series: obj.series, ex: r.ex, market: r.market });
+                newLines.push({ line: obj.priceLine, series: obj.series, ex: r.ex, market: r.market, price: d.price, rgb: '255, 255, 255', baseAlpha: 0.5 });
             });
         }
         clearReconLines();

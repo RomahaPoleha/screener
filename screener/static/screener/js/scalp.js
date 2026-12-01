@@ -13,6 +13,46 @@ function getDensityLineRange() {
     const bar = Math.max(1, last - prev);
     return { from: last - 2 * bar, to: last + bar };
 }
+
+function getDensityVisibleRange() {
+    if (!chart) return null;
+    const vr = chart.timeScale().getVisibleRange();
+    if (!vr) return null;
+    const from = typeof vr.from === 'number' ? vr.from : null;
+    const to = typeof vr.to === 'number' ? vr.to : null;
+    if (from === null || to === null) return null;
+    const bar = Math.max(1, (to - from) / 20);
+    return { from: Math.round(to - 2 * bar), to: Math.round(to + bar) };
+}
+
+function updateScalpLinePositions() {
+    const range = getDensityVisibleRange();
+    if (!range) return;
+    scalpLines.forEach(item => {
+        if (!item.series) return;
+        const rgb = item.rgb;
+        const baseAlpha = item.baseAlpha;
+        const price = item.price;
+        const steps = 16;
+        const pts = [];
+        for (let i = 0; i <= steps; i++) {
+            const t = Math.round(range.from + (range.to - range.from) * (i / steps));
+            const frac = i / steps;
+            const fadeEnd = 0.35;
+            let a = 1;
+            if (frac < fadeEnd) a = frac / fadeEnd;
+            pts.push({ time: t, value: price, color: `rgba(${rgb}, ${baseAlpha * a})` });
+        }
+        const uniq = [];
+        const seen = new Set();
+        for (const p of pts) {
+            if (seen.has(p.time)) continue;
+            seen.add(p.time);
+            uniq.push(p);
+        }
+        item.series.setData(uniq);
+    });
+}
 let scalpEnabled = false;
 let scalpUpdateTimer = null;
 let previousScalpData = {};
@@ -183,7 +223,7 @@ if (range && chart) {
     });
     series.setData(uniq);
 }
-scalpLines.push({ priceLine, series });
+scalpLines.push({ priceLine, series, price: d.price, rgb, baseAlpha });
 });
 }
 } catch (err) {
