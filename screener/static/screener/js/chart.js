@@ -7,6 +7,10 @@
 const candlesCache = new Map();
 const CACHE_TTL = 60000;
 
+// --- Автоподгрузка истории при прокрутке влево ---
+let historyAutoLoading = false;
+let historyLoaded = false;
+
 // ==========================================
 // ВОДЯНОЙ ЗНАК
 // ==========================================
@@ -120,6 +124,8 @@ async function openChart(symbol) {
     const resetBtn = document.querySelector('.chart-reset-btn');
     if (resetBtn && !window.collageOverlayMode) { resetBtn.style.display = ''; resetBtn.textContent = '✕ Сброс'; resetBtn.onclick = function() { closeChart(); }; }
     tradeBuffer = []; lastCandlePrice = null;
+    historyLoaded = false;
+    historyAutoLoading = false;
     // Сбрасываем текст кнопки истории при открытии новой монеты
     const historyBtn = document.getElementById('loadHistoryBtn');
     if (historyBtn) {
@@ -203,6 +209,13 @@ async function openChart(symbol) {
         chart.subscribeClick(handleChartClick);
         chart.timeScale().subscribeVisibleTimeRangeChange(redrawAllPersistentDrawings);
         chart.timeScale().subscribeVisibleLogicalRangeChange(redrawAllPersistentDrawings);
+        chart.timeScale().subscribeVisibleLogicalRangeChange(() => {
+            if (!chart || historyAutoLoading || historyLoaded) return;
+            const range = chart.timeScale().getVisibleLogicalRange();
+            if (range && range.from < -2) {
+                loadChartHistory(true);
+            }
+        });
         chart.timeScale().subscribeSizeChange(() => { setTimeout(() => { initPencilCanvas(); }, 150); });
 
         let isRedrawScheduled = false;
@@ -441,7 +454,7 @@ async function loadChartData(symbol, tf) {
 // ==========================================
 // ПРИМЕНЕНИЕ СВЕЧЕЙ К ГРАФИКУ
 // ==========================================
-function applyCandlesToChart(history) {
+function applyCandlesToChart(history, fitContentFlag = true) {
     const firstPrice = history[0].close;
     currentPrecision = firstPrice < 1 ? (firstPrice < 0.01 ? 8 : 5) : 2;
     const minMove = firstPrice < 1 ? (firstPrice < 0.01 ? 0.00000001 : 0.00001) : 0.01;
@@ -458,18 +471,21 @@ function applyCandlesToChart(history) {
         })));
     }
     requestAnimationFrame(() => {
-        if (chart) chart.timeScale().fitContent();
+        if (chart && fitContentFlag) chart.timeScale().fitContent();
     });
 }
 // ==========================================
 // ЗАГРУЗКА ГЛУБОКОЙ ИСТОРИИ
 // ==========================================
 
-async function loadChartHistory() {
+async function loadChartHistory(preserveView = false) {
     if (!currentSymbol || !currentTF) {
         console.warn('Нет активного символа или таймфрейма для загрузки истории');
         return;
     }
+    if (historyAutoLoading) return;
+    // Ручная перезагрузка разрешена даже после загрузки; автоподгрузка — только один раз
+    if (preserveView && historyLoaded) return;
     
     const btn = document.getElementById('loadHistoryBtn');
     if (btn) {
@@ -479,6 +495,8 @@ async function loadChartHistory() {
         btn.title = 'Загрузка истории...';
     }
     
+    const prevVisibleRange = preserveView && chart ? chart.timeScale().getVisibleRange() : null;
+    historyAutoLoading = true;
     try {
         const url = `/api/candles-history/${currentSymbol}/?tf=${currentTF}`;
         const response = await fetch(url);
@@ -510,7 +528,13 @@ async function loadChartHistory() {
                 .sort((a, b) => a.time - b.time);
             
             // Применяем к графику
-            applyCandlesToChart(mergedData);
+            applyCandlesToChart(mergedData, !preserveView);
+            
+            if (preserveView && prevVisibleRange && chart) {
+                requestAnimationFrame(() => {
+                    try { chart.timeScale().setVisibleRange(prevVisibleRange); } catch(e) {}
+                });
+            }
             
             // Обновляем кэш
             const cacheKey = `${currentSymbol}_${currentTF}`;
@@ -518,6 +542,8 @@ async function loadChartHistory() {
                 data: mergedData,
                 timestamp: Date.now()
             });
+            
+            historyLoaded = true;
             
             // Уведомление
             const oldCount = currentData.length;
@@ -556,6 +582,7 @@ async function loadChartHistory() {
             btn.title = 'Загрузить глубокую историю свечей';
         }
     } finally {
+        historyAutoLoading = false;
         if (btn) {
             btn.disabled = false;
             btn.classList.remove('loading');
