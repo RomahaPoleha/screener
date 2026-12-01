@@ -446,14 +446,6 @@ function getReconLineRange() {
     const bar = Math.max(1, last - prev);
     return { from: last - 2 * bar, to: last + bar };
 }
-    if (!candleSeries) return;
-    reconLines.forEach(item => {
-        try { if (item.line) candleSeries.removePriceLine(item.line); } catch (e) {}
-        try { if (item.series && chart) chart.removeSeries(item.series); } catch (e) {}
-    });
-    reconLines = [];
-}
-
 function getDensityVisibleRange() {
     if (!chart) return null;
     const vr = chart.timeScale().getVisibleRange();
