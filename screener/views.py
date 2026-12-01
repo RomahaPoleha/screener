@@ -7,7 +7,7 @@ from django.shortcuts import render, redirect
 from django.http import FileResponse, Http404
 from django.contrib.auth import login
 from django.contrib.auth import password_validation
-from django.contrib.auth.forms import UserCreationForm
+from django.contrib.auth.forms import AuthenticationForm, UserCreationForm
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.models import User
 from django import forms
@@ -686,6 +686,40 @@ def index(request):
 
 def landing(request):
     """Лендинг ReconAve"""
+    if request.method == 'POST':
+        # Регистрация
+        if 'password1' in request.POST or 'agree_terms' in request.POST:
+            form = RegisterForm(request.POST)
+            if form.is_valid():
+                user = form.save(commit=False)
+                user.is_active = False
+                user.save()
+                profile = UserProfile.objects.create(user=user)
+                token = profile.generate_verification_token()
+                verify_url = request.build_absolute_uri(f'/accounts/verify/{token}/')
+                try:
+                    send_verification(user, verify_url)
+                except DeliveryError as error:
+                    return render(request, 'screener/check_email.html', {
+                        'email': user.email, 'send_failed': True,
+                        'error_id': error.reference,
+                    }, status=503)
+                return render(request, 'screener/check_email.html', {'email': user.email})
+            return render(request, 'screener/landing.html', {
+                'register_errors': form.errors,
+                'register_data': request.POST,
+                'show_register': True,
+            })
+        # Вход
+        form = AuthenticationForm(request, data=request.POST)
+        if form.is_valid():
+            login(request, form.get_user())
+            return redirect('index')
+        return render(request, 'screener/landing.html', {
+            'login_errors': form.errors,
+            'login_data': request.POST,
+            'show_register': False,
+        })
     return render(request, 'screener/landing.html')
 
 @csrf_exempt

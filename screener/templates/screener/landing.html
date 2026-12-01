@@ -398,14 +398,20 @@
       <a class="btn-login" style="display:inline-flex; width:auto; padding:14px 40px;" href="{% url 'index' %}">Перейти в приложение →</a>
     {% else %}
     <div id="authContainer" style="width:380px;">
-      <div id="loginCard" class="login-card" style="width:100%;">
+      <div id="loginCard" class="login-card" style="width:100%; {% if show_register %}display:none;{% endif %}">
         <h2 class="login-title">Recon<span>Ave</span></h2>
         <p class="login-subtitle">Войдите в аккаунт</p>
-        <form method="post" action="{% url 'login' %}" novalidate>
+        {% if login_errors %}
+          <div style="background:rgba(239,68,68,0.1); border:1px solid rgba(239,68,68,0.3); color:#fca5a5; padding:8px 12px; border-radius:6px; font-size:12px; margin-bottom:16px; text-align:left;">
+            {{ login_errors }}
+          </div>
+        {% endif %}
+        <form method="post" action="{% url 'login' %}">
+
           {% csrf_token %}
           <div class="form-group">
             <label class="form-label" for="id_username">Логин</label>
-            <input class="form-input" type="text" name="username" id="id_username" required style="padding-left:16px;">
+            <input class="form-input" type="text" name="username" id="id_username" required style="padding-left:16px;" value="{{ login_data.username|default:'' }}">
           </div>
           <div class="form-group">
             <label class="form-label" for="id_password">Пароль</label>
@@ -416,18 +422,24 @@
         <p class="login-footer">Нет аккаунта? <a href="#" onclick="showRegister(); return false;">Зарегистрироваться</a></p>
       </div>
 
-      <div id="registerCard" class="login-card" style="width:100%; display:none;">
+      <div id="registerCard" class="login-card" style="width:100%; {% if not show_register %}display:none;{% endif %}">
         <h2 class="login-title">Recon<span>Ave</span></h2>
         <p class="login-subtitle">Регистрация</p>
-        <form method="post" action="{% url 'register' %}" novalidate>
+        {% if register_errors %}
+          <div style="background:rgba(239,68,68,0.1); border:1px solid rgba(239,68,68,0.3); color:#fca5a5; padding:8px 12px; border-radius:6px; font-size:12px; margin-bottom:16px; text-align:left;">
+            {{ register_errors }}
+          </div>
+        {% endif %}
+        <form method="post" action="{% url 'register' %}">
+
           {% csrf_token %}
           <div class="form-group">
             <label class="form-label">Логин</label>
-            <input class="form-input" type="text" name="username" required style="padding-left:16px;">
+            <input class="form-input" type="text" name="username" required style="padding-left:16px;" value="{{ register_data.username|default:'' }}">
           </div>
           <div class="form-group">
             <label class="form-label">Email</label>
-            <input class="form-input" type="email" name="email" required style="padding-left:16px;">
+            <input class="form-input" type="email" name="email" required style="padding-left:16px;" value="{{ register_data.email|default:'' }}">
           </div>
           <div class="form-group">
             <label class="form-label">Пароль</label>
