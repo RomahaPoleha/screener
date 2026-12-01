@@ -158,7 +158,10 @@ const data = previousDensities[market] || [];
 function getDensityLineRange() {
     const data = window.candleData || (candleSeries ? candleSeries.data() : []);
     if (!data || data.length < 2) return null;
-    return { from: data[0].time, to: data[data.length - 2].time };
+    const last = data[data.length - 1].time;
+    const prev = data[data.length - 2].time;
+    const bar = Math.max(1, last - prev);
+    return { from: last - 2 * bar, to: last + bar };
 }
 
 function createDensityPriceLine(price, opts) {
@@ -184,10 +187,10 @@ function createDensityPriceLine(price, opts) {
         for (let i = 0; i <= steps; i++) {
             const t = Math.round(range.from + (range.to - range.from) * (i / steps));
             const frac = i / steps;
-            const fadeStart = 0.65;
+            const fadeEnd = 0.35;
             let a = 1;
-            if (frac > fadeStart) {
-                a = 1 - (frac - fadeStart) / (1 - fadeStart);
+            if (frac < fadeEnd) {
+                a = frac / fadeEnd;
             }
             pts.push({ time: t, value: price, color: `rgba(${rgb}, ${baseAlpha * a})` });
         }
