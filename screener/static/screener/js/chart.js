@@ -151,6 +151,7 @@ async function openChart(symbol) {
         });
          candleSeries = chart.addCandlestickSeries({ upColor: '#22c55e', downColor: '#ef4444', borderVisible: false, wickUpColor: '#22c55e', wickDownColor: '#ef4444' });
          if (typeof hookReconOverlayToChart === 'function') hookReconOverlayToChart();
+         if (typeof hookScalpOverlayToChart === 'function') hookScalpOverlayToChart();
         volumeSeries = chart.addHistogramSeries({ priceFormat: { type: 'volume' }, priceScaleId: 'volume', scaleMargins: { top: 0.85, bottom: 0 } });
         chart.priceScale('volume').applyOptions({ visible: false, scaleMargins: { top: 0.85, bottom: 0 } });
         if (volumeSeries) volumeSeries.applyOptions({ visible: volumeHistogramEnabled });

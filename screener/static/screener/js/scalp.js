@@ -139,11 +139,12 @@ const volumeText = formatVolumeText(d.volume);
 const volumeNum = parseFloat(d.volume) || 0;
 const lineColor = volumeNum < 500000 ? 'rgba(251, 191, 36, 0.9)' : 'rgba(186, 85, 211, 0.9)';
 const line = candleSeries.createPriceLine({
-price: d.price, color: lineColor, lineWidth: 1, lineStyle: LightweightCharts.LineStyle.Solid,
-axisLabelVisible: true, axisLabelColor: '#000000', axisLabelBackgroundColor: lineColor,
-title: `${prefix} ${volumeText} ${ageText}`
+    price: d.price, color: lineColor, lineWidth: 1, lineStyle: LightweightCharts.LineStyle.Solid,
+    axisLabelVisible: true, axisLabelColor: '#000000', axisLabelBackgroundColor: lineColor,
+    title: `${prefix} ${volumeText} ${ageText}`,
+    lineVisible: false
 });
-scalpLines.push(line);
+scalpLines.push({ line, price: d.price, color: lineColor });
 });
 }
 } catch (err) {
@@ -155,8 +156,8 @@ isScalpLoading = false;
 }
 
 function clearScalpLines() {
-scalpLines.forEach(l => { try { candleSeries.removePriceLine(l); } catch(e){} });
-scalpLines = [];
+    scalpLines.forEach(item => { try { candleSeries.removePriceLine(item.line); } catch (e) {} });
+    scalpLines = [];
 }
 function startScalpUpdates(symbol) {
 if (scalpUpdateTimer) clearInterval(scalpUpdateTimer);
@@ -272,3 +273,102 @@ if (scalpUpdateTimer) { clearInterval(scalpUpdateTimer); scalpUpdateTimer = null
     const modal = bootstrap.Modal.getInstance(document.getElementById('settingsModal'));
     if (modal) modal.hide();
 }
+// ==========================================
+// CANVAS OVERLAY — короткие линии скальпа с градиентом
+// ==========================================
+let scalpCanvas = null;
+let scalpCtx = null;
+
+function ensureScalpCanvas() {
+    const wrap = (typeof els !== 'undefined' && els.chartWrapper) ? els.chartWrapper : document.getElementById('chart-container');
+    if (!wrap) return;
+    if (scalpCanvas && scalpCanvas.parentNode === wrap) return;
+    if (scalpCanvas && scalpCanvas.parentNode) scalpCanvas.parentNode.removeChild(scalpCanvas);
+    const c = document.createElement('canvas');
+    c.style.position = 'absolute';
+    c.style.top = '0';
+    c.style.left = '0';
+    c.style.width = '100%';
+    c.style.height = '100%';
+    c.style.pointerEvents = 'none';
+    c.style.zIndex = '6';
+    wrap.style.position = 'relative';
+    wrap.appendChild(c);
+    scalpCanvas = c;
+    scalpCtx = c.getContext('2d');
+    resizeScalpCanvas();
+}
+
+function resizeScalpCanvas() {
+    if (!scalpCanvas || (typeof els === 'undefined') || !els.chartWrapper) return;
+    const w = els.chartWrapper.clientWidth;
+    const h = els.chartWrapper.clientHeight;
+    const dpr = window.devicePixelRatio || 1;
+    scalpCanvas.width = Math.max(1, w * dpr);
+    scalpCanvas.height = Math.max(1, h * dpr);
+    scalpCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+
+function drawScalpOverlay() {
+    if (!scalpCtx || !chart || !candleSeries || (typeof els === 'undefined') || !els.chartWrapper) return;
+    ensureScalpCanvas();
+    resizeScalpCanvas();
+    const ctx = scalpCtx;
+    const w = els.chartWrapper.clientWidth;
+    const h = els.chartWrapper.clientHeight;
+    ctx.clearRect(0, 0, w, h);
+
+    const ts = chart.timeScale();
+    const data = candleSeries.data();
+    if (!data || data.length < 2) return;
+    const last = data[data.length - 1];
+    const prev = data[data.length - 2];
+    const bar = Math.max(1, last.time - prev.time);
+    const xStart = ts.timeToCoordinate(last.time - 2 * bar);
+    const xEnd = w;
+    if (xStart === null || xStart >= xEnd) return;
+
+    scalpLines.forEach(item => {
+        const price = item.price;
+        const color = item.color || 'rgba(251, 191, 36, 0.9)';
+        if (price === undefined) return;
+        const y = candleSeries.priceToCoordinate(price);
+        if (y === null) return;
+        // parse rgb from color
+        const m = color.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/);
+        const rgb = m ? `${m[1]}, ${m[2]}, ${m[3]}` : '251, 191, 36';
+        const grad = ctx.createLinearGradient(xStart, y, xEnd, y);
+        grad.addColorStop(0, `rgba(${rgb}, 0)`);
+        grad.addColorStop(0.3, color);
+        grad.addColorStop(1, color);
+        ctx.strokeStyle = grad;
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(xStart, y);
+        ctx.lineTo(xEnd, y);
+        ctx.stroke();
+    });
+}
+
+window.addEventListener('resize', () => { resizeScalpCanvas(); drawScalpOverlay(); });
+
+const _origStartScalpUpdates = startScalpUpdates;
+startScalpUpdates = function(symbol) {
+    _origStartScalpUpdates(symbol);
+    setTimeout(() => { ensureScalpCanvas(); drawScalpOverlay(); }, 100);
+};
+
+const _origLoadScalpDensities = loadScalpDensities;
+loadScalpDensities = async function(symbol) {
+    await _origLoadScalpDensities(symbol);
+    setTimeout(() => { drawScalpOverlay(); }, 50);
+};
+
+function hookScalpOverlayToChart() {
+    if (!chart || !chart.timeScale) return;
+    try {
+        chart.timeScale().subscribeVisibleTimeRangeChange(() => { drawScalpOverlay(); });
+        chart.timeScale().subscribeVisibleLogicalRangeChange(() => { drawScalpOverlay(); });
+    } catch (e) {}
+}
+PY
