@@ -387,7 +387,7 @@
     <div class="nav-logo-icon"><img src="{% url 'api_logo' %}" alt="R" style="width:24px; height:24px; object-fit:cover; border-radius:4px;"></div>
     <div>Recon<span>Ave</span></div>
   </div>
-  <a class="btn-support" href="https://t.me/+1jL7QhsDDaRmZTEy" target="_blank" rel="noopener">✈ Поддержка</a>
+  <a class="btn-support" href="https://t.me/+1jL7QhsDDaRmZTEy" target="_blank" rel="noopener">✈ Наш телеграмм</a>
 </nav>
 
 <div class="hero" style="position:relative; z-index:20; text-align:center; padding:120px 20px 0;">
@@ -406,7 +406,7 @@
             {{ login_errors }}
           </div>
         {% endif %}
-        <form method="post" action="{% url 'login' %}">
+        <form method="post" action="">
 
           {% csrf_token %}
           <div class="form-group">
@@ -430,7 +430,7 @@
             {{ register_errors }}
           </div>
         {% endif %}
-        <form method="post" action="{% url 'register' %}">
+        <form method="post" action="">
 
           {% csrf_token %}
           <div class="form-group">
