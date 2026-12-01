@@ -89,10 +89,11 @@ els.change.addEventListener('input', (e) => {
             return;
         }
         if (chart && els.chartWrapper && els.chartWrapper.classList.contains('active')) {
-            chart.applyOptions({
-                width: els.chartWrapper.clientWidth,
-                height: els.chartWrapper.clientHeight
-            });
+             chart.applyOptions({
+                 width: els.chartWrapper.clientWidth,
+                 height: els.chartWrapper.clientHeight
+             });
+             if (typeof drawReconOverlay === 'function') drawReconOverlay();
              setTimeout(() => {
                  if (typeof initPencilCanvas === 'function') initPencilCanvas();
                  if (typeof drawReconOverlay === 'function') drawReconOverlay();
@@ -103,10 +104,11 @@ els.change.addEventListener('input', (e) => {
     // 7b. Реакция на изменение ширины правой панели (скрытие/показ столбцов)
     window.addEventListener('panelWidthChanged', () => {
         if (chart && els.chartWrapper && els.chartWrapper.classList.contains('active')) {
-            chart.applyOptions({
-                width: els.chartWrapper.clientWidth,
-                height: els.chartWrapper.clientHeight
-            });
+             chart.applyOptions({
+                 width: els.chartWrapper.clientWidth,
+                 height: els.chartWrapper.clientHeight
+             });
+             if (typeof drawReconOverlay === 'function') drawReconOverlay();
              setTimeout(() => {
                  if (typeof initPencilCanvas === 'function') initPencilCanvas();
                  if (typeof drawReconOverlay === 'function') drawReconOverlay();

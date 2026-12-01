@@ -658,7 +658,7 @@ function hookReconOverlayToChart() {
     if (!chart || !chart.timeScale) return;
     try {
         chart.timeScale().subscribeVisibleTimeRangeChange(() => {
-            requestAnimationFrame(drawReconOverlay);
+            drawReconOverlay();
         });
     } catch (e) {}
 }
