@@ -127,7 +127,7 @@
     position: relative;
     z-index: 5;
     display: grid;
-    grid-template-columns: 220px 1fr 1fr;
+    grid-template-columns: 220px 1fr;
     gap: 40px;
     padding: 60px;
     min-height: calc(100vh - 160px);
@@ -381,6 +381,11 @@
   <a class="btn-support" href="https://t.me/+1jL7QhsDDaRmZTEy" target="_blank" rel="noopener">✈ Поддержка</a>
 </nav>
 
+<div class="hero" style="position:relative; z-index:5; text-align:center; padding:40px 20px 0;">
+  <h1 class="hero-title">Recon<span>Ave</span></h1>
+  <p class="hero-subtitle">Твоё преимущество на рынке</p>
+</div>
+
 <main>
   <aside class="features">
     <div class="feature">
@@ -410,24 +415,6 @@
       <div class="feature-text">Надёжный инструмент для трейдера</div>
     </div>
   </aside>
-
-  <div class="login-card">
-    <div class="login-logo"><img src="{% url 'api_logo' %}" alt="Logo" style="width:96px; height:96px; object-fit:cover; filter:drop-shadow(0 0 8px rgba(255,140,0,0.6));"></div>
-    <h1 class="login-title">Recon<span>Ave</span></h1>
-    <p class="login-subtitle">Войдите в аккаунт</p>
-    <div style="display:flex; flex-direction:column; gap:10px;">
-      {% if user.is_authenticated %}
-        <a class="btn-login" href="{% url 'index' %}">Начать →</a>
-      {% else %}
-        <a class="btn-login" href="{% url 'login' %}">Начать →</a>
-      {% endif %}
-    </div>
-  </div>
-
-  <div class="hero">
-    <h1 class="hero-title">Recon<span>Ave</span></h1>
-    <p class="hero-subtitle">Твоё преимущество на рынке</p>
-  </div>
 </main>
 
 <footer>
