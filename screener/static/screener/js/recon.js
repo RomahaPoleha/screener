@@ -574,7 +574,14 @@ let reconCtx = null;
 function ensureReconCanvas() {
     const wrap = (typeof els !== 'undefined' && els.chartWrapper) ? els.chartWrapper : document.getElementById('chart-container');
     if (!wrap) return;
-    if (reconCanvas && reconCanvas.parentNode === wrap) return;
+    if (reconCanvas && reconCanvas.parentNode === wrap) {
+        if (!wrap._reconMouseBound) {
+            wrap._reconMouseBound = true;
+            wrap.addEventListener('mousemove', () => { requestAnimationFrame(drawReconOverlay); });
+            wrap.addEventListener('mouseup', () => { requestAnimationFrame(drawReconOverlay); });
+        }
+        return;
+    }
     if (reconCanvas && reconCanvas.parentNode) reconCanvas.parentNode.removeChild(reconCanvas);
     const c = document.createElement('canvas');
     c.style.position = 'absolute';
@@ -658,6 +665,9 @@ function hookReconOverlayToChart() {
     if (!chart || !chart.timeScale) return;
     try {
         chart.timeScale().subscribeVisibleTimeRangeChange(() => {
+            drawReconOverlay();
+        });
+        chart.timeScale().subscribeVisibleLogicalRangeChange(() => {
             drawReconOverlay();
         });
     } catch (e) {}
