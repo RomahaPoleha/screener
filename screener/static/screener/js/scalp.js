@@ -4,6 +4,12 @@
 // ==========================================
 // --- Переменные состояния ---
 let scalpLines = [];
+
+function getDensityLineRange() {
+    const data = window.candleData || (candleSeries ? candleSeries.data() : []);
+    if (!data || data.length < 2) return null;
+    return { from: data[0].time, to: data[data.length - 2].time };
+}
 let scalpEnabled = false;
 let scalpUpdateTimer = null;
 let previousScalpData = {};
@@ -138,12 +144,43 @@ const ageText = formatAge(ageSeconds);
 const volumeText = formatVolumeText(d.volume);
 const volumeNum = parseFloat(d.volume) || 0;
 const lineColor = volumeNum < 500000 ? 'rgba(251, 191, 36, 0.9)' : 'rgba(186, 85, 211, 0.9)';
-const line = candleSeries.createPriceLine({
-price: d.price, color: lineColor, lineWidth: 1, lineStyle: LightweightCharts.LineStyle.Solid,
-axisLabelVisible: true, axisLabelColor: '#000000', axisLabelBackgroundColor: lineColor,
-title: `${prefix} ${volumeText} ${ageText}`
+const priceLine = candleSeries.createPriceLine({
+    price: d.price, color: lineColor, lineWidth: 1, lineStyle: LightweightCharts.LineStyle.Solid,
+    axisLabelVisible: true, axisLabelColor: '#000000', axisLabelBackgroundColor: lineColor,
+    title: `${prefix} ${volumeText} ${ageText}`,
+    lineVisible: false
 });
-scalpLines.push(line);
+let series = null;
+const range = getDensityLineRange();
+if (range && chart) {
+    const rgb = volumeNum < 500000 ? '251, 191, 36' : '186, 85, 211';
+    const baseAlpha = 0.9;
+    const steps = 16;
+    const pts = [];
+    for (let i = 0; i <= steps; i++) {
+        const t = Math.round(range.from + (range.to - range.from) * (i / steps));
+        const frac = i / steps;
+        const fadeStart = 0.65;
+        let a = 1;
+        if (frac > fadeStart) {
+            a = 1 - (frac - fadeStart) / (1 - fadeStart);
+        }
+        pts.push({ time: t, value: d.price, color: `rgba(${rgb}, ${baseAlpha * a})` });
+    }
+    const uniq = [];
+    const seen = new Set();
+    for (const p of pts) {
+        if (seen.has(p.time)) continue;
+        seen.add(p.time);
+        uniq.push(p);
+    }
+    series = chart.addLineSeries({
+        color: lineColor, lineWidth: 1, lineStyle: LightweightCharts.LineStyle.Solid,
+        priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false
+    });
+    series.setData(uniq);
+}
+scalpLines.push({ priceLine, series });
 });
 }
 } catch (err) {
@@ -155,8 +192,11 @@ isScalpLoading = false;
 }
 
 function clearScalpLines() {
-scalpLines.forEach(l => { try { candleSeries.removePriceLine(l); } catch(e){} });
-scalpLines = [];
+    scalpLines.forEach(item => {
+        try { if (item.priceLine) candleSeries.removePriceLine(item.priceLine); } catch (e) {}
+        try { if (item.series && chart) chart.removeSeries(item.series); } catch (e) {}
+    });
+    scalpLines = [];
 }
 function startScalpUpdates(symbol) {
 if (scalpUpdateTimer) clearInterval(scalpUpdateTimer);
