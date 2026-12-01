@@ -141,130 +141,21 @@ if (currentSymbol !== requestSymbol) return;
 clearDensityLines();
 for (const market of marketsToLoad) {
 const data = previousDensities[market] || [];
-    data.forEach(d => {
-        const obj = createDensityPriceLine(d.price, {
-            color: 'rgba(255, 255, 255, 0.5)',
-            rgb: '255, 255, 255',
-            baseAlpha: 0.5,
-            axisLabelColor: '#ffffff',
-            axisLabelBackgroundColor: 'rgba(100, 100, 100, 0.7)',
-            title: (market === 'future' ? 'BI-F' : 'BI-S') + ' ' + (d.volume >= 1000 ? (d.volume/1000).toFixed(1)+'K' : d.volume)
-        });
-        densityLines.push(obj);
-    });
+data.forEach(d => {
+const line = candleSeries.createPriceLine({
+price: d.price, color: 'rgba(255, 255, 255, 0.5)', lineWidth: 1,
+lineStyle: LightweightCharts.LineStyle.Solid, axisLabelVisible: true,
+axisLabelColor: '#ffffff', axisLabelBackgroundColor: 'rgba(100, 100, 100, 0.7)',
+title: (market === 'future' ? 'BI-F' : 'BI-S') + ' ' + (d.volume >= 1000 ? (d.volume/1000).toFixed(1)+'K' : d.volume)
+});
+densityLines.push(line);
+});
 }
 }
 
-function getDensityLineRange() {
-    const data = window.candleData || (candleSeries ? candleSeries.data() : []);
-    if (!data || data.length < 2) return null;
-    const last = data[data.length - 1].time;
-    const prev = data[data.length - 2].time;
-    const bar = Math.max(1, last - prev);
-    return { from: last - 2 * bar, to: last + bar };
-}
-
-function getDensityVisibleRange() {
-    if (!chart) return null;
-    const vr = chart.timeScale().getVisibleRange();
-    if (!vr) return null;
-    const from = typeof vr.from === 'number' ? vr.from : null;
-    const to = typeof vr.to === 'number' ? vr.to : null;
-    if (from === null || to === null) return null;
-    const bar = Math.max(1, (to - from) / 20);
-    return { from: Math.round(to - 2 * bar), to: Math.round(to + bar) };
-}
-
-function updateReconLinePositions() {
-    const range = getDensityVisibleRange();
-    if (!range) return;
-    reconLines.forEach(item => {
-        if (!item.series) return;
-        const price = item.price;
-        const rgb = item.rgb || '255, 255, 255';
-        const baseAlpha = item.baseAlpha !== undefined ? item.baseAlpha : 0.5;
-        const steps = 16;
-        const pts = [];
-        for (let i = 0; i <= steps; i++) {
-            const t = Math.round(range.from + (range.to - range.from) * (i / steps));
-            const frac = i / steps;
-            const fadeEnd = 0.35;
-            let a = 1;
-            if (frac < fadeEnd) a = frac / fadeEnd;
-            pts.push({ time: t, value: price, color: `rgba(${rgb}, ${baseAlpha * a})` });
-        }
-        const uniq = [];
-        const seen = new Set();
-        for (const p of pts) {
-            if (seen.has(p.time)) continue;
-            seen.add(p.time);
-            uniq.push(p);
-        }
-        item.series.setData(uniq);
-    });
-}
-
-function updateAllDensityLines() {
-    if (typeof updateScalpLinePositions === 'function') updateScalpLinePositions();
-    updateReconLinePositions();
-}
-
-function createDensityPriceLine(price, opts) {
-    const color = opts.color || 'rgba(255, 255, 255, 0.5)';
-    const rgb = opts.rgb || '255, 255, 255';
-    const baseAlpha = (opts.baseAlpha !== undefined) ? opts.baseAlpha : 0.5;
-    const priceLine = candleSeries.createPriceLine({
-        price: price,
-        color: color,
-        lineWidth: 1,
-        lineStyle: LightweightCharts.LineStyle.Solid,
-        axisLabelVisible: true,
-        axisLabelColor: opts.axisLabelColor || '#ffffff',
-        axisLabelBackgroundColor: opts.axisLabelBackgroundColor || 'rgba(100, 100, 100, 0.7)',
-        title: opts.title || '',
-        lineVisible: false
-    });
-    let series = null;
-    const range = getDensityLineRange();
-    if (range && chart) {
-        const steps = 16;
-        const pts = [];
-        for (let i = 0; i <= steps; i++) {
-            const t = Math.round(range.from + (range.to - range.from) * (i / steps));
-            const frac = i / steps;
-            const fadeEnd = 0.35;
-            let a = 1;
-            if (frac < fadeEnd) {
-                a = frac / fadeEnd;
-            }
-            pts.push({ time: t, value: price, color: `rgba(${rgb}, ${baseAlpha * a})` });
-        }
-        // dedupe times
-        const uniq = [];
-        const seen = new Set();
-        for (const p of pts) {
-            if (seen.has(p.time)) continue;
-            seen.add(p.time);
-            uniq.push(p);
-        }
-        series = chart.addLineSeries({
-            color: color,
-            lineWidth: 1,
-            lineStyle: LightweightCharts.LineStyle.Solid,
-            priceLineVisible: false,
-            lastValueVisible: false,
-            crosshairMarkerVisible: false
-        });
-        series.setData(uniq);
-    }
-    return { priceLine, series };
-}
 function clearDensityLines() {
     if (!candleSeries) return;
-    densityLines.forEach(item => {
-        try { if (item.priceLine) candleSeries.removePriceLine(item.priceLine); } catch (e) {}
-        try { if (item.series && chart) chart.removeSeries(item.series); } catch (e) {}
-    });
+    densityLines.forEach(l => { try { candleSeries.removePriceLine(l); } catch(e){} });
     densityLines = [];
 }
 
@@ -465,15 +356,13 @@ async function loadSingleRecon(exId, market, symbol) {
     const suffix = (exId === 'binance_alpha') ? 'A' : (market === 'futures' ? 'F' : 'S');
     const top = data.slice().sort((a, b) => b.volume - a.volume).slice(0, 20);
     top.forEach(d => {
-        const obj = createDensityPriceLine(d.price, {
-            color: 'rgba(255, 255, 255, 0.5)',
-            rgb: '255, 255, 255',
-            baseAlpha: 0.5,
-            axisLabelColor: '#ffffff',
-            axisLabelBackgroundColor: 'rgba(100, 100, 100, 0.7)',
+        const line = candleSeries.createPriceLine({
+            price: d.price, color: 'rgba(255, 255, 255, 0.5)', lineWidth: 1,
+            lineStyle: LightweightCharts.LineStyle.Solid, axisLabelVisible: true,
+            axisLabelColor: '#ffffff', axisLabelBackgroundColor: 'rgba(100, 100, 100, 0.7)',
             title: `${ex.label}-${suffix} ${formatVolumeText(d.volume)}`
         });
-        reconLines.push({ line: obj.priceLine, series: obj.series, ex: exId, market, price: d.price, rgb: '255, 255, 255', baseAlpha: 0.5 });
+        reconLines.push({ line, ex: exId, market });
     });
 }
 
@@ -500,15 +389,13 @@ async function loadReconDensities(symbol) {
             const suffix = isAlpha ? 'A' : (r.market === 'futures' ? 'F' : 'S');
             const top = r.data.slice().sort((a, b) => b.volume - a.volume).slice(0, 20);
             top.forEach(d => {
-                const obj = createDensityPriceLine(d.price, {
-                    color: 'rgba(255, 255, 255, 0.5)',
-                    rgb: '255, 255, 255',
-                    baseAlpha: 0.5,
-                    axisLabelColor: '#ffffff',
-                    axisLabelBackgroundColor: 'rgba(100, 100, 100, 0.7)',
+                const line = candleSeries.createPriceLine({
+                    price: d.price, color: 'rgba(255, 255, 255, 0.5)', lineWidth: 1,
+                    lineStyle: LightweightCharts.LineStyle.Solid, axisLabelVisible: true,
+                    axisLabelColor: '#ffffff', axisLabelBackgroundColor: 'rgba(100, 100, 100, 0.7)',
                     title: `${ex.label}-${suffix} ${formatVolumeText(d.volume)}`
                 });
-                newLines.push({ line: obj.priceLine, series: obj.series, ex: r.ex, market: r.market, price: d.price, rgb: '255, 255, 255', baseAlpha: 0.5 });
+                newLines.push({ line, ex: r.ex, market: r.market });
             });
         }
         clearReconLines();
@@ -518,20 +405,14 @@ async function loadReconDensities(symbol) {
 
 function clearReconLines() {
     if (!candleSeries) return;
-    reconLines.forEach(item => {
-        try { if (item.line) candleSeries.removePriceLine(item.line); } catch (e) {}
-        try { if (item.series && chart) chart.removeSeries(item.series); } catch (e) {}
-    });
+    reconLines.forEach(item => { try { candleSeries.removePriceLine(item.line); } catch(e){} });
     reconLines = [];
 }
 
 function removeReconLinesFor(exId, market) {
     if (!candleSeries) return;
     const toRemove = reconLines.filter(x => x.ex === exId && x.market === market);
-    toRemove.forEach(item => {
-        try { if (item.line) candleSeries.removePriceLine(item.line); } catch (e) {}
-        try { if (item.series && chart) chart.removeSeries(item.series); } catch (e) {}
-    });
+    toRemove.forEach(item => { try { candleSeries.removePriceLine(item.line); } catch(e){} });
     reconLines = reconLines.filter(x => !(x.ex === exId && x.market === market));
 }
 

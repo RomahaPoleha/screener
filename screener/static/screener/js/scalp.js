@@ -4,55 +4,6 @@
 // ==========================================
 // --- Переменные состояния ---
 let scalpLines = [];
-
-function getDensityLineRange() {
-    const data = window.candleData || (candleSeries ? candleSeries.data() : []);
-    if (!data || data.length < 2) return null;
-    const last = data[data.length - 1].time;
-    const prev = data[data.length - 2].time;
-    const bar = Math.max(1, last - prev);
-    return { from: last - 2 * bar, to: last + bar };
-}
-
-function getDensityVisibleRange() {
-    if (!chart) return null;
-    const vr = chart.timeScale().getVisibleRange();
-    if (!vr) return null;
-    const from = typeof vr.from === 'number' ? vr.from : null;
-    const to = typeof vr.to === 'number' ? vr.to : null;
-    if (from === null || to === null) return null;
-    const bar = Math.max(1, (to - from) / 20);
-    return { from: Math.round(to - 2 * bar), to: Math.round(to + bar) };
-}
-
-function updateScalpLinePositions() {
-    const range = getDensityVisibleRange();
-    if (!range) return;
-    scalpLines.forEach(item => {
-        if (!item.series) return;
-        const rgb = item.rgb;
-        const baseAlpha = item.baseAlpha;
-        const price = item.price;
-        const steps = 16;
-        const pts = [];
-        for (let i = 0; i <= steps; i++) {
-            const t = Math.round(range.from + (range.to - range.from) * (i / steps));
-            const frac = i / steps;
-            const fadeEnd = 0.35;
-            let a = 1;
-            if (frac < fadeEnd) a = frac / fadeEnd;
-            pts.push({ time: t, value: price, color: `rgba(${rgb}, ${baseAlpha * a})` });
-        }
-        const uniq = [];
-        const seen = new Set();
-        for (const p of pts) {
-            if (seen.has(p.time)) continue;
-            seen.add(p.time);
-            uniq.push(p);
-        }
-        item.series.setData(uniq);
-    });
-}
 let scalpEnabled = false;
 let scalpUpdateTimer = null;
 let previousScalpData = {};
@@ -187,43 +138,12 @@ const ageText = formatAge(ageSeconds);
 const volumeText = formatVolumeText(d.volume);
 const volumeNum = parseFloat(d.volume) || 0;
 const lineColor = volumeNum < 500000 ? 'rgba(251, 191, 36, 0.9)' : 'rgba(186, 85, 211, 0.9)';
-const priceLine = candleSeries.createPriceLine({
-    price: d.price, color: lineColor, lineWidth: 1, lineStyle: LightweightCharts.LineStyle.Solid,
-    axisLabelVisible: true, axisLabelColor: '#000000', axisLabelBackgroundColor: lineColor,
-    title: `${prefix} ${volumeText} ${ageText}`,
-    lineVisible: false
+const line = candleSeries.createPriceLine({
+price: d.price, color: lineColor, lineWidth: 1, lineStyle: LightweightCharts.LineStyle.Solid,
+axisLabelVisible: true, axisLabelColor: '#000000', axisLabelBackgroundColor: lineColor,
+title: `${prefix} ${volumeText} ${ageText}`
 });
-let series = null;
-const range = getDensityLineRange();
-if (range && chart) {
-    const rgb = volumeNum < 500000 ? '251, 191, 36' : '186, 85, 211';
-    const baseAlpha = 0.9;
-    const steps = 16;
-    const pts = [];
-    for (let i = 0; i <= steps; i++) {
-        const t = Math.round(range.from + (range.to - range.from) * (i / steps));
-        const frac = i / steps;
-        const fadeEnd = 0.35;
-        let a = 1;
-        if (frac < fadeEnd) {
-            a = frac / fadeEnd;
-        }
-        pts.push({ time: t, value: d.price, color: `rgba(${rgb}, ${baseAlpha * a})` });
-    }
-    const uniq = [];
-    const seen = new Set();
-    for (const p of pts) {
-        if (seen.has(p.time)) continue;
-        seen.add(p.time);
-        uniq.push(p);
-    }
-    series = chart.addLineSeries({
-        color: lineColor, lineWidth: 1, lineStyle: LightweightCharts.LineStyle.Solid,
-        priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false
-    });
-    series.setData(uniq);
-}
-scalpLines.push({ priceLine, series, price: d.price, rgb, baseAlpha });
+scalpLines.push(line);
 });
 }
 } catch (err) {
@@ -235,11 +155,8 @@ isScalpLoading = false;
 }
 
 function clearScalpLines() {
-    scalpLines.forEach(item => {
-        try { if (item.priceLine) candleSeries.removePriceLine(item.priceLine); } catch (e) {}
-        try { if (item.series && chart) chart.removeSeries(item.series); } catch (e) {}
-    });
-    scalpLines = [];
+scalpLines.forEach(l => { try { candleSeries.removePriceLine(l); } catch(e){} });
+scalpLines = [];
 }
 function startScalpUpdates(symbol) {
 if (scalpUpdateTimer) clearInterval(scalpUpdateTimer);
