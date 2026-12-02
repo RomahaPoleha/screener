@@ -672,4 +672,3 @@ function hookReconOverlayToChart() {
         });
     } catch (e) {}
 }
-PY

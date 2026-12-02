@@ -441,4 +441,3 @@ setInterval(() => {
     scalpLines.forEach(it => { it.age = (it.age || 0) + 5; });
     drawScalpOverlay();
 }, 5000);
-PY
