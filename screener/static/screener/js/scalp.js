@@ -363,20 +363,24 @@ function drawScalpOverlay() {
         const vol = item.volume || 0;
         const lineW = minW + (vol / maxVol) * (maxW - minW);
 
+        // line color by volume: yellow up to 600k, purple after
+        const gradColor = vol < 600000 ? '#fbbf24' : '#ba55d3';
+        const gradRgb = vol < 600000 ? '251, 191, 36' : '186, 85, 211';
+
         // line ends at the axis, length scales with volume
         const xStart = Math.max(0, xEnd - lineW);
         if (xStart >= xEnd) return;
 
         ctx.save();
-        ctx.shadowColor = color;
+        ctx.shadowColor = gradColor;
         ctx.shadowBlur = 8;
         const grad = ctx.createLinearGradient(xStart, y, xEnd, y);
-        grad.addColorStop(0, `rgba(${rgb}, 0)`);
-        grad.addColorStop(0.1, `rgba(${rgb}, 0)`);
-        grad.addColorStop(0.6, color);
-        grad.addColorStop(1, color);
+        grad.addColorStop(0, `rgba(${gradRgb}, 0)`);
+        grad.addColorStop(0.1, `rgba(${gradRgb}, 0)`);
+        grad.addColorStop(0.6, gradColor);
+        grad.addColorStop(1, gradColor);
         ctx.strokeStyle = grad;
-        ctx.lineWidth = 2;
+        ctx.lineWidth = 1;
         ctx.beginPath();
         ctx.moveTo(xStart, y);
         ctx.lineTo(xEnd, y);
@@ -402,7 +406,7 @@ function drawScalpOverlay() {
         if (icon && icon.complete && icon.naturalWidth > 0) {
             ctx.drawImage(icon, bx, by, iconSize, iconSize);
         }
-        ctx.fillStyle = color;
+        ctx.fillStyle = gradColor;
         ctx.textAlign = 'left';
         ctx.textBaseline = 'middle';
         ctx.fillText(label, bx + iconSize + gap, by + iconSize / 2);
