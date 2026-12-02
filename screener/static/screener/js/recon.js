@@ -143,7 +143,7 @@ for (const market of marketsToLoad) {
 const data = previousDensities[market] || [];
 data.forEach(d => {
 const line = candleSeries.createPriceLine({
-price: d.price, color: 'rgba(255, 255, 255, 0.5)', lineWidth: 1,
+price: d.price, color: 'rgba(255, 255, 255, 1)', lineWidth: 1,
 lineStyle: LightweightCharts.LineStyle.Solid, axisLabelVisible: true,
 axisLabelColor: '#ffffff', axisLabelBackgroundColor: 'rgba(100, 100, 100, 0.7)',
             title: (market === 'future' ? 'BI-F' : 'BI-S') + ' ' + (d.volume >= 1000 ? (d.volume/1000).toFixed(1)+'K' : d.volume),
@@ -358,7 +358,7 @@ async function loadSingleRecon(exId, market, symbol) {
     const top = data.slice().sort((a, b) => b.volume - a.volume).slice(0, 20);
     top.forEach(d => {
         const line = candleSeries.createPriceLine({
-            price: d.price, color: 'rgba(255, 255, 255, 0.5)', lineWidth: 1,
+            price: d.price, color: 'rgba(255, 255, 255, 1)', lineWidth: 1,
             lineStyle: LightweightCharts.LineStyle.Solid, axisLabelVisible: true,
             axisLabelColor: '#ffffff', axisLabelBackgroundColor: 'rgba(100, 100, 100, 0.7)',
             title: `${ex.label}-${suffix} ${formatVolumeText(d.volume)}`,
@@ -392,7 +392,7 @@ async function loadReconDensities(symbol) {
             const top = r.data.slice().sort((a, b) => b.volume - a.volume).slice(0, 20);
             top.forEach(d => {
                 const line = candleSeries.createPriceLine({
-                    price: d.price, color: 'rgba(255, 255, 255, 0.5)', lineWidth: 1,
+                    price: d.price, color: 'rgba(255, 255, 255, 1)', lineWidth: 1,
                     lineStyle: LightweightCharts.LineStyle.Solid, axisLabelVisible: true,
                     axisLabelColor: '#ffffff', axisLabelBackgroundColor: 'rgba(100, 100, 100, 0.7)',
                 title: `${ex.label}-${suffix} ${formatVolumeText(d.volume)}`,
@@ -634,8 +634,8 @@ function drawReconOverlay() {
         if (y === null) return;
         const grad = ctx.createLinearGradient(xStart, y, xEnd, y);
         grad.addColorStop(0, 'rgba(255, 255, 255, 0)');
-        grad.addColorStop(0.3, 'rgba(255, 255, 255, 0.5)');
-        grad.addColorStop(1, 'rgba(255, 255, 255, 0.5)');
+        grad.addColorStop(0.3, 'rgba(255, 255, 255, 1)');
+        grad.addColorStop(1, 'rgba(255, 255, 255, 1)');
         ctx.strokeStyle = grad;
         ctx.lineWidth = 1;
         ctx.beginPath();
