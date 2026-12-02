@@ -144,7 +144,7 @@ const data = previousDensities[market] || [];
 data.forEach(d => {
 const line = candleSeries.createPriceLine({
 price: d.price, color: 'rgba(255, 255, 255, 1)', lineWidth: 1,
-lineStyle: LightweightCharts.LineStyle.Solid, axisLabelVisible: true,
+lineStyle: LightweightCharts.LineStyle.Solid, axisLabelVisible: false,
 axisLabelColor: '#ffffff', axisLabelBackgroundColor: 'rgba(100, 100, 100, 0.7)',
             title: (market === 'future' ? 'BI-F' : 'BI-S') + ' ' + (d.volume >= 1000 ? (d.volume/1000).toFixed(1)+'K' : d.volume),
             lineVisible: false
@@ -359,12 +359,12 @@ async function loadSingleRecon(exId, market, symbol) {
     top.forEach(d => {
         const line = candleSeries.createPriceLine({
             price: d.price, color: 'rgba(255, 255, 255, 1)', lineWidth: 1,
-            lineStyle: LightweightCharts.LineStyle.Solid, axisLabelVisible: true,
+            lineStyle: LightweightCharts.LineStyle.Solid, axisLabelVisible: false,
             axisLabelColor: '#ffffff', axisLabelBackgroundColor: 'rgba(100, 100, 100, 0.7)',
             title: `${ex.label}-${suffix} ${formatVolumeText(d.volume)}`,
             lineVisible: false
         });
-        reconLines.push({ line, ex: exId, market, price: d.price });
+        reconLines.push({ line, ex: exId, market, price: d.price, volume: d.volume });
     });
 }
 
@@ -393,12 +393,12 @@ async function loadReconDensities(symbol) {
             top.forEach(d => {
                 const line = candleSeries.createPriceLine({
                     price: d.price, color: 'rgba(255, 255, 255, 1)', lineWidth: 1,
-                    lineStyle: LightweightCharts.LineStyle.Solid, axisLabelVisible: true,
+                    lineStyle: LightweightCharts.LineStyle.Solid, axisLabelVisible: false,
                     axisLabelColor: '#ffffff', axisLabelBackgroundColor: 'rgba(100, 100, 100, 0.7)',
                 title: `${ex.label}-${suffix} ${formatVolumeText(d.volume)}`,
                 lineVisible: false
             });
-            newLines.push({ line, ex: r.ex, market: r.market, price: d.price });
+            newLines.push({ line, ex: r.ex, market: r.market, price: d.price, volume: d.volume });
             });
         }
         clearReconLines();
@@ -608,6 +608,18 @@ function resizeReconCanvas() {
     reconCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
 }
 
+const reconExIcons = {};
+function getReconExIcon(exId) {
+    if (reconExIcons[exId] !== undefined) return reconExIcons[exId];
+    const ex = RECON_EXCHANGES.find(e => e.id === exId);
+    if (!ex || !ex.domain) { reconExIcons[exId] = null; return null; }
+    const img = new Image();
+    img.onload = () => { requestAnimationFrame(drawReconOverlay); };
+    img.src = `https://www.google.com/s2/favicons?domain=${ex.domain}&sz=64`;
+    reconExIcons[exId] = img;
+    return img;
+}
+
 function drawReconOverlay() {
     if (!reconCtx || !chart || !candleSeries || (typeof els === 'undefined') || !els.chartWrapper) return;
     ensureReconCanvas();
@@ -642,6 +654,29 @@ function drawReconOverlay() {
         ctx.moveTo(xStart, y);
         ctx.lineTo(xEnd, y);
         ctx.stroke();
+
+        // label above the line (white): [icon] NAME F/S VOLUME
+        const exCfg = RECON_EXCHANGES.find(e => e.id === item.ex);
+        const exLabel = exCfg ? (exCfg.label || exCfg.id) : (item.ex || '').slice(0, 2).toUpperCase();
+        const mSuffix = item.market === 'futures' ? 'F' : 'S';
+        const label = `${exLabel} ${mSuffix} ${formatVolumeText(item.volume || 0)}`;
+
+        ctx.font = '12px Segoe UI, Arial';
+        const tw = ctx.measureText(label).width;
+        const iconSize = 14;
+        const gap = 4;
+        const totalW = iconSize + gap + tw;
+        const bx = (w - 84) - totalW;
+        const by = y - 22;
+
+        const icon = getReconExIcon(item.ex);
+        if (icon && icon.complete && icon.naturalWidth > 0) {
+            ctx.drawImage(icon, bx, by, iconSize, iconSize);
+        }
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.9)';
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(label, bx + iconSize + gap, by + iconSize / 2);
     });
 }
 
