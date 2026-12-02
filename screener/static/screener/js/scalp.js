@@ -145,7 +145,7 @@ const line = candleSeries.createPriceLine({
     title: '',
     lineVisible: false
 });
-scalpLines.push({ line, price: d.price, color: lineColor, volume: d.volume, side: d.side });
+scalpLines.push({ line, price: d.price, color: lineColor, volume: d.volume, side: d.side, exchange, market, age: d.age_seconds });
 });
 }
 } catch (err) {
@@ -368,13 +368,18 @@ function drawScalpOverlay() {
         ctx.stroke();
         ctx.restore();
 
-        // volume badge at right end
-        const label = formatVolumeText(vol);
+        // volume badge left of price axis
+        const PREFIX = { binance: 'BI', bybit: 'BY', okx: 'OK', gate: 'G', mexc: 'MX', bitget: 'BG', binance_alpha: 'S' };
+        const exPrefix = PREFIX[item.exchange] || (item.exchange || '').slice(0, 2).toUpperCase();
+        const mSuffix = item.exchange === 'binance_alpha' ? 'A' : (item.market === 'futures' ? 'F' : 'S');
+        const ageText = formatAge(item.age || 0);
+        const label = `${exPrefix} - ${mSuffix} ${formatVolumeText(vol)} - ${ageText}`;
         ctx.font = 'bold 12px Segoe UI, Arial';
         const tw = ctx.measureText(label).width;
-        const padX = 8, padY = 3;
+        const padX = 8;
         const bw = tw + padX * 2;
-        const bx = xEnd - bw - 4;
+        const axisW = 80;
+        const bx = w - axisW - bw - 6;
         const by = y - 10;
         ctx.fillStyle = isSupport ? 'rgba(0,255,102,0.1)' : 'rgba(255,68,68,0.1)';
         ctx.strokeStyle = color;
@@ -391,7 +396,7 @@ function drawScalpOverlay() {
         ctx.fillStyle = '#aaa';
         ctx.font = '12px Segoe UI, Arial';
         ctx.textAlign = 'right';
-        ctx.fillText(price.toFixed(5), xEnd - 4, y - 12);
+        ctx.fillText(price.toFixed(5), w - axisW - 4, y - 12);
     });
 }
 
@@ -428,4 +433,10 @@ function hookScalpOverlayToChart() {
         chart.timeScale().subscribeVisibleLogicalRangeChange(() => { drawScalpOverlay(); });
     } catch (e) {}
 }
+
+setInterval(() => {
+    if (!scalpEnabled || !scalpLines.length || !chart || !candleSeries) return;
+    scalpLines.forEach(it => { it.age = (it.age || 0) + 5; });
+    drawScalpOverlay();
+}, 5000);
 PY
