@@ -363,9 +363,9 @@ function drawScalpOverlay() {
         const vol = item.volume || 0;
         const lineW = minW + (vol / maxVol) * (maxW - minW);
 
-        // line color by volume: yellow up to 600k, purple after
-        const gradColor = vol < 600000 ? '#fbbf24' : '#ba55d3';
-        const gradRgb = vol < 600000 ? '251, 191, 36' : '186, 85, 211';
+        // line color by volume: soft gold up to 600k, muted violet after
+        const gradColor = vol < 600000 ? '#c9a24b' : '#9a7bb0';
+        const gradRgb = vol < 600000 ? '201, 162, 75' : '154, 123, 176';
 
         // line ends at the axis, length scales with volume
         const xStart = Math.max(0, xEnd - lineW);
@@ -373,7 +373,7 @@ function drawScalpOverlay() {
 
         ctx.save();
         ctx.shadowColor = gradColor;
-        ctx.shadowBlur = 8;
+        ctx.shadowBlur = 4;
         const grad = ctx.createLinearGradient(xStart, y, xEnd, y);
         grad.addColorStop(0, `rgba(${gradRgb}, 0)`);
         grad.addColorStop(0.1, `rgba(${gradRgb}, 0)`);
@@ -394,7 +394,7 @@ function drawScalpOverlay() {
         const ageText = formatAge(item.age || 0);
         const label = `${exLabel} ${mSuffix} ${formatVolumeText(vol)} ${ageText}`;
 
-        ctx.font = 'bold 12px Segoe UI, Arial';
+        ctx.font = '12px Segoe UI, Arial';
         const tw = ctx.measureText(label).width;
         const iconSize = 14;
         const gap = 4;
