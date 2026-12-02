@@ -364,8 +364,8 @@ function drawScalpOverlay() {
         const bx = xEnd - bw - 6;
         const by = y - 10;
 
-        // line starts right of badge, ends before axis
-        const xStart = Math.max(bx + bw + 4, xEnd - lineW);
+        // line ends at the axis, length scales with volume; badge sits on top near the axis
+        const xStart = Math.max(0, xEnd - lineW);
         if (xStart >= xEnd) return;
 
         ctx.save();
