@@ -333,9 +333,10 @@ function drawScalpOverlay() {
     scalpLines.forEach(it => { if (it.volume > maxVol) maxVol = it.volume; });
     if (maxVol <= 0) maxVol = 1;
 
-    const xEnd = w;
-    const minW = w * 0.15;
-    const maxW = w * 0.75;
+    const axisW = 80;
+    const xEnd = w - axisW - 4;
+    const minW = (xEnd) * 0.15;
+    const maxW = (xEnd) * 0.75;
 
     scalpLines.forEach(item => {
         const price = item.price;
@@ -349,9 +350,24 @@ function drawScalpOverlay() {
 
         const vol = item.volume || 0;
         const lineW = minW + (vol / maxVol) * (maxW - minW);
-        const xStart = xEnd - lineW;
 
-        // glow line with gradient
+        // badge left of line
+        const PREFIX = { binance: 'BI', bybit: 'BY', okx: 'OK', gate: 'G', mexc: 'MX', bitget: 'BG', binance_alpha: 'S' };
+        const exPrefix = PREFIX[item.exchange] || (item.exchange || '').slice(0, 2).toUpperCase();
+        const mSuffix = item.exchange === 'binance_alpha' ? 'A' : (item.market === 'futures' ? 'F' : 'S');
+        const ageText = formatAge(item.age || 0);
+        const label = `${exPrefix} - ${mSuffix} ${formatVolumeText(vol)} - ${ageText}`;
+        ctx.font = 'bold 12px Segoe UI, Arial';
+        const tw = ctx.measureText(label).width;
+        const padX = 8;
+        const bw = tw + padX * 2;
+        const bx = xEnd - bw - 6;
+        const by = y - 10;
+
+        // line starts right of badge, ends before axis
+        const xStart = Math.max(bx + bw + 4, xEnd - lineW);
+        if (xStart >= xEnd) return;
+
         ctx.save();
         ctx.shadowColor = color;
         ctx.shadowBlur = 8;
@@ -367,20 +383,6 @@ function drawScalpOverlay() {
         ctx.lineTo(xEnd, y);
         ctx.stroke();
         ctx.restore();
-
-        // volume badge left of price axis
-        const PREFIX = { binance: 'BI', bybit: 'BY', okx: 'OK', gate: 'G', mexc: 'MX', bitget: 'BG', binance_alpha: 'S' };
-        const exPrefix = PREFIX[item.exchange] || (item.exchange || '').slice(0, 2).toUpperCase();
-        const mSuffix = item.exchange === 'binance_alpha' ? 'A' : (item.market === 'futures' ? 'F' : 'S');
-        const ageText = formatAge(item.age || 0);
-        const label = `${exPrefix} - ${mSuffix} ${formatVolumeText(vol)} - ${ageText}`;
-        ctx.font = 'bold 12px Segoe UI, Arial';
-        const tw = ctx.measureText(label).width;
-        const padX = 8;
-        const bw = tw + padX * 2;
-        const axisW = 80;
-        const bx = w - axisW - bw - 6;
-        const by = y - 10;
         ctx.fillStyle = isSupport ? 'rgba(0,255,102,0.1)' : 'rgba(255,68,68,0.1)';
         ctx.strokeStyle = color;
         ctx.lineWidth = 1.5;
