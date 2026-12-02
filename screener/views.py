@@ -769,7 +769,6 @@ def api_candles_history(request, symbol):
             # Для 1m делаем несколько запросов чтобы получить 3 дня (4320 свечей)
             # Binance Futures ограничивает 1000 свечей за запрос
             # Рассчитываем timestamp для 3 дней назад (в миллисекундах)
-            import time
             now_ms = int(time.time() * 1000)
             three_days_ago_ms = now_ms - (3 * 24 * 60 * 60 * 1000)  # 3 дня назад
             

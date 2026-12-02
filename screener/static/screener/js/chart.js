@@ -513,7 +513,9 @@ async function loadChartHistory(preserveView = false) {
         const response = await fetch(url);
         
         if (!response.ok) {
-            throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+            let body = '';
+            try { body = await response.text(); } catch (e) {}
+            throw new Error(`HTTP ${response.status}: ${(body || response.statusText || '').slice(0, 300)}`);
         }
         
         const history = await response.json();
