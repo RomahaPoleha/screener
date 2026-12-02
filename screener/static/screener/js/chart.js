@@ -427,6 +427,10 @@ async function openChart(symbol) {
     updateChartStats();
     if (els.tradesOverlay.classList.contains('active')) startTradesStream(symbol);
     if (reconEnabled) startReconUpdates(symbol);
+    // Фоновая загрузка глубокой истории без блокировки UI (с сохранением вида)
+    setTimeout(() => {
+        if (currentSymbol === symbol && !historyLoaded) loadChartHistory(true);
+    }, 400);
 }
 
 // ==========================================

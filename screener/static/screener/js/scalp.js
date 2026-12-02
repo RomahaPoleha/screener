@@ -361,7 +361,8 @@ function drawScalpOverlay() {
         const rgb = isSupport ? '0, 255, 102' : '255, 68, 68';
 
         const vol = item.volume || 0;
-        const lineW = minW + (vol / maxVol) * (maxW - minW);
+        // fixed length (half of available width), independent of volume
+        const lineW = xEnd * 0.5;
 
         // line color by volume: soft gold up to 600k, muted violet after
         const gradColor = vol < 600000 ? '#c9a24b' : '#9a7bb0';
