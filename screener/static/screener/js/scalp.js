@@ -141,8 +141,8 @@ const volumeNum = parseFloat(d.volume) || 0;
 const lineColor = volumeNum < 500000 ? 'rgba(251, 191, 36, 0.9)' : 'rgba(186, 85, 211, 0.9)';
 const line = candleSeries.createPriceLine({
     price: d.price, color: lineColor, lineWidth: 1, lineStyle: LightweightCharts.LineStyle.Solid,
-    axisLabelVisible: true, axisLabelColor: '#000000', axisLabelBackgroundColor: lineColor,
-    title: `${prefix} ${volumeText} ${ageText}`,
+    axisLabelVisible: false, axisLabelColor: '#000000', axisLabelBackgroundColor: lineColor,
+    title: '',
     lineVisible: false
 });
 scalpLines.push({ line, price: d.price, color: lineColor, volume: d.volume, side: d.side });
@@ -368,12 +368,13 @@ function drawScalpOverlay() {
         ctx.stroke();
         ctx.restore();
 
-        // volume badge at left end
+        // volume badge at right end
         const label = formatVolumeText(vol);
         ctx.font = 'bold 12px Segoe UI, Arial';
         const tw = ctx.measureText(label).width;
         const padX = 8, padY = 3;
-        const bx = xStart - tw - padX * 2;
+        const bw = tw + padX * 2;
+        const bx = xEnd - bw - 4;
         const by = y - 10;
         ctx.fillStyle = isSupport ? 'rgba(0,255,102,0.1)' : 'rgba(255,68,68,0.1)';
         ctx.strokeStyle = color;
