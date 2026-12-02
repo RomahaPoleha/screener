@@ -145,7 +145,7 @@ const line = candleSeries.createPriceLine({
     title: `${prefix} ${volumeText} ${ageText}`,
     lineVisible: false
 });
-scalpLines.push({ line, price: d.price, color: lineColor });
+scalpLines.push({ line, price: d.price, color: lineColor, volume: d.volume, side: d.side });
 });
 }
 } catch (err) {
@@ -326,36 +326,84 @@ function drawScalpOverlay() {
     const h = els.chartWrapper.clientHeight;
     ctx.clearRect(0, 0, w, h);
 
-    const ts = chart.timeScale();
-    const data = candleSeries.data();
-    if (!data || data.length < 2) return;
-    const last = data[data.length - 1];
-    const prev = data[data.length - 2];
-    const bar = Math.max(1, last.time - prev.time);
-    const xStart = ts.timeToCoordinate(last.time - 2 * bar);
+    if (!scalpLines.length) return;
+
+    // max volume for width scaling
+    let maxVol = 0;
+    scalpLines.forEach(it => { if (it.volume > maxVol) maxVol = it.volume; });
+    if (maxVol <= 0) maxVol = 1;
+
     const xEnd = w;
-    if (xStart === null || xStart >= xEnd) return;
+    const minW = w * 0.15;
+    const maxW = w * 0.75;
 
     scalpLines.forEach(item => {
         const price = item.price;
-        const color = item.color || 'rgba(251, 191, 36, 0.9)';
         if (price === undefined) return;
         const y = candleSeries.priceToCoordinate(price);
         if (y === null) return;
-        // parse rgb from color
-        const m = color.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/);
-        const rgb = m ? `${m[1]}, ${m[2]}, ${m[3]}` : '251, 191, 36';
+
+        const isSupport = item.side === 'buy';
+        const color = isSupport ? '#00ff66' : '#ff4444';
+        const rgb = isSupport ? '0, 255, 102' : '255, 68, 68';
+
+        const vol = item.volume || 0;
+        const lineW = minW + (vol / maxVol) * (maxW - minW);
+        const xStart = xEnd - lineW;
+
+        // glow line with gradient
+        ctx.save();
+        ctx.shadowColor = color;
+        ctx.shadowBlur = 8;
         const grad = ctx.createLinearGradient(xStart, y, xEnd, y);
         grad.addColorStop(0, `rgba(${rgb}, 0)`);
-        grad.addColorStop(0.3, color);
+        grad.addColorStop(0.1, `rgba(${rgb}, 0)`);
+        grad.addColorStop(0.6, color);
         grad.addColorStop(1, color);
         ctx.strokeStyle = grad;
-        ctx.lineWidth = 1;
+        ctx.lineWidth = 2;
         ctx.beginPath();
         ctx.moveTo(xStart, y);
         ctx.lineTo(xEnd, y);
         ctx.stroke();
+        ctx.restore();
+
+        // volume badge at left end
+        const label = formatVolumeText(vol);
+        ctx.font = 'bold 12px Segoe UI, Arial';
+        const tw = ctx.measureText(label).width;
+        const padX = 8, padY = 3;
+        const bx = xStart - tw - padX * 2;
+        const by = y - 10;
+        ctx.fillStyle = isSupport ? 'rgba(0,255,102,0.1)' : 'rgba(255,68,68,0.1)';
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 1.5;
+        roundRect(ctx, bx, by, tw + padX * 2, 20, 10);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = color;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(label, bx + (tw + padX * 2) / 2, by + 10);
+
+        // price label near right
+        ctx.fillStyle = '#aaa';
+        ctx.font = '12px Segoe UI, Arial';
+        ctx.textAlign = 'right';
+        ctx.fillText(price.toFixed(5), xEnd - 4, y - 12);
     });
+}
+
+function roundRect(ctx, x, y, w, h, r) {
+    if (w < 2 * r) r = w / 2;
+    if (h < 2 * r) r = h / 2;
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
 }
 
 window.addEventListener('resize', () => { resizeScalpCanvas(); drawScalpOverlay(); });
