@@ -138,7 +138,7 @@ const ageSeconds = d.age_seconds || 0;
 const ageText = formatAge(ageSeconds);
 const volumeText = formatVolumeText(d.volume);
 const volumeNum = parseFloat(d.volume) || 0;
-const lineColor = volumeNum < 500000 ? 'rgba(251, 191, 36, 0.9)' : 'rgba(186, 85, 211, 0.9)';
+                const lineColor = volumeNum < 600000 ? 'rgba(251, 191, 36, 0.9)' : 'rgba(186, 85, 211, 0.9)';
 const line = candleSeries.createPriceLine({
     price: d.price, color: lineColor, lineWidth: 1, lineStyle: LightweightCharts.LineStyle.Solid,
     axisLabelVisible: false, axisLabelColor: '#000000', axisLabelBackgroundColor: lineColor,
@@ -317,6 +317,18 @@ function resizeScalpCanvas() {
     scalpCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
 }
 
+const scalpExIcons = {};
+function getScalpExIcon(exchangeId) {
+    if (scalpExIcons[exchangeId] !== undefined) return scalpExIcons[exchangeId];
+    const ex = EXCHANGES_CONFIG.find(e => e.id === exchangeId);
+    if (!ex || !ex.domain) { scalpExIcons[exchangeId] = null; return null; }
+    const img = new Image();
+    img.onload = () => { requestAnimationFrame(drawScalpOverlay); };
+    img.src = `https://www.google.com/s2/favicons?domain=${ex.domain}&sz=64`;
+    scalpExIcons[exchangeId] = img;
+    return img;
+}
+
 function drawScalpOverlay() {
     if (!scalpCtx || !chart || !candleSeries || (typeof els === 'undefined') || !els.chartWrapper) return;
     ensureScalpCanvas();
@@ -351,20 +363,7 @@ function drawScalpOverlay() {
         const vol = item.volume || 0;
         const lineW = minW + (vol / maxVol) * (maxW - minW);
 
-        // badge left of line
-        const PREFIX = { binance: 'BI', bybit: 'BY', okx: 'OK', gate: 'G', mexc: 'MX', bitget: 'BG', binance_alpha: 'S' };
-        const exPrefix = PREFIX[item.exchange] || (item.exchange || '').slice(0, 2).toUpperCase();
-        const mSuffix = item.exchange === 'binance_alpha' ? 'A' : (item.market === 'futures' ? 'F' : 'S');
-        const ageText = formatAge(item.age || 0);
-        const label = `${exPrefix} - ${mSuffix} ${formatVolumeText(vol)} - ${ageText}`;
-        ctx.font = 'bold 12px Segoe UI, Arial';
-        const tw = ctx.measureText(label).width;
-        const padX = 8;
-        const bw = tw + padX * 2;
-        const bx = xEnd - bw - 6;
-        const by = y - 10;
-
-        // line ends at the axis, length scales with volume; badge sits on top near the axis
+        // line ends at the axis, length scales with volume
         const xStart = Math.max(0, xEnd - lineW);
         if (xStart >= xEnd) return;
 
@@ -383,22 +382,30 @@ function drawScalpOverlay() {
         ctx.lineTo(xEnd, y);
         ctx.stroke();
         ctx.restore();
-        ctx.fillStyle = isSupport ? 'rgba(0,255,102,0.1)' : 'rgba(255,68,68,0.1)';
-        ctx.strokeStyle = color;
-        ctx.lineWidth = 1.5;
-        roundRect(ctx, bx, by, tw + padX * 2, 20, 10);
-        ctx.fill();
-        ctx.stroke();
-        ctx.fillStyle = color;
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        ctx.fillText(label, bx + (tw + padX * 2) / 2, by + 10);
 
-        // price label near right
-        ctx.fillStyle = '#aaa';
-        ctx.font = '12px Segoe UI, Arial';
-        ctx.textAlign = 'right';
-        ctx.fillText(price.toFixed(5), w - axisW - 4, y - 12);
+        // label above the line: [icon] NAME F/S VOLUME AGE
+        const exCfg = EXCHANGES_CONFIG.find(e => e.id === item.exchange);
+        const exLabel = exCfg ? (exCfg.label || exCfg.name) : (item.exchange || '').slice(0, 2).toUpperCase();
+        const mSuffix = item.market === 'futures' ? 'F' : 'S';
+        const ageText = formatAge(item.age || 0);
+        const label = `${exLabel} ${mSuffix} ${formatVolumeText(vol)} ${ageText}`;
+
+        ctx.font = 'bold 12px Segoe UI, Arial';
+        const tw = ctx.measureText(label).width;
+        const iconSize = 14;
+        const gap = 4;
+        const totalW = iconSize + gap + tw;
+        const bx = xEnd - totalW - 6;
+        const by = y - 22;
+
+        const icon = getScalpExIcon(item.exchange);
+        if (icon && icon.complete && icon.naturalWidth > 0) {
+            ctx.drawImage(icon, bx, by, iconSize, iconSize);
+        }
+        ctx.fillStyle = color;
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(label, bx + iconSize + gap, by + iconSize / 2);
     });
 }
 
