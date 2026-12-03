@@ -247,18 +247,19 @@ function renderScalpCards() {
 const container = document.getElementById('scalpExchangesContainer');
 if (!container) return;
 container.innerHTML = EXCHANGES_CONFIG.map(ex => {
-const cfg = scalpExchanges[ex.id] || { enabled: false, markets: { futures: false, spot: false }, minVolumeFutures: 50000, minVolumeSpot: 10000 };
-const isEnabled = cfg.enabled !== false;
 const isAlpha = ex.id === 'binance_alpha';
+const cfg = scalpExchanges[ex.id] || { enabled: false, markets: { futures: false, spot: false }, minVolumeFutures: SCALP_THRESHOLDS.futures, minVolumeSpot: isAlpha ? SCALP_THRESHOLDS.alpha : SCALP_THRESHOLDS.spot };
+const isEnabled = cfg.enabled !== false;
 const fEnabled = cfg.markets && cfg.markets.futures;
 const sEnabled = cfg.markets && cfg.markets.spot;
-const fVol = cfg.minVolumeFutures || (isAlpha ? 1000 : 50000);
-const sVol = cfg.minVolumeSpot || (isAlpha ? 1000 : 10000);
+const fVol = cfg.minVolumeFutures || SCALP_THRESHOLDS.futures;
+const sVol = cfg.minVolumeSpot || (isAlpha ? SCALP_THRESHOLDS.alpha : SCALP_THRESHOLDS.spot);
 
 // Alpha — только один рынок (Spot), остальные — S + F (как в Recon)
 const controlsHtml = isAlpha
   ? `<span style="font-size:11px;color:#94a3b8;min-width:10px;">S:</span>
-      <input type="number" id="scalp-${ex.id}-sv" value="${sVol}" min="1000" step="1000"
+      <input type="number" id="scalp-${ex.id}-sv" value="${sVol}" min="${SCALP_THRESHOLDS.alpha}" step="1000"
+        onchange="this.value=Math.max(parseInt(this.min)||0, parseInt(this.value)||parseInt(this.min)||0)"
         style="width:70px;background:#1e293b;border:1px solid #475569;color:#fff;padding:4px 6px;border-radius:3px;font-size:12px;"
         ${!sEnabled ? 'disabled' : ''}>
       <label style="display:flex;align-items:center;gap:6px;cursor:pointer;font-size:12px;color:#e2e8f0;">
@@ -269,7 +270,8 @@ const controlsHtml = isAlpha
       </label>
       <span style="width:121px;display:inline-block;"></span>`
   : `<span style="font-size:11px;color:#94a3b8;min-width:10px;">S:</span>
-      <input type="number" id="scalp-${ex.id}-sv" value="${sVol}" min="10000" step="10000"
+      <input type="number" id="scalp-${ex.id}-sv" value="${sVol}" min="${SCALP_THRESHOLDS.spot}" step="10000"
+        onchange="this.value=Math.max(parseInt(this.min)||0, parseInt(this.value)||parseInt(this.min)||0)"
         style="width:70px;background:#1e293b;border:1px solid #475569;color:#fff;padding:4px 6px;border-radius:3px;font-size:12px;"
         ${!sEnabled ? 'disabled' : ''}>
       <label style="display:flex;align-items:center;gap:6px;cursor:pointer;font-size:12px;color:#e2e8f0;">
@@ -279,7 +281,8 @@ const controlsHtml = isAlpha
         <span>S</span>
       </label>
       <span style="font-size:11px;color:#94a3b8;min-width:10px;">F:</span>
-      <input type="number" id="scalp-${ex.id}-fv" value="${fVol}" min="50000" step="10000"
+      <input type="number" id="scalp-${ex.id}-fv" value="${fVol}" min="${SCALP_THRESHOLDS.futures}" step="10000"
+        onchange="this.value=Math.max(parseInt(this.min)||0, parseInt(this.value)||parseInt(this.min)||0)"
         style="width:70px;background:#1e293b;border:1px solid #475569;color:#fff;padding:4px 6px;border-radius:3px;font-size:12px;"
         ${!fEnabled ? 'disabled' : ''}>
       <label style="display:flex;align-items:center;gap:6px;cursor:pointer;font-size:12px;color:#e2e8f0;">
