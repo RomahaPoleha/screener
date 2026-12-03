@@ -100,7 +100,7 @@ const key = `${item.exchange}|${item.market}`;
 return (async () => {
 if (currentSymbol !== requestSymbol) return;
 try {
-const res = await fetch(`/api/scalp/${symbol}/?min_volume=${item.minVol}&market=${item.market}&limit=50`, { signal });
+const res = await fetch(`/api/scalp/${symbol}/?min_volume=${item.minVol}&market=${item.market}&limit=30`, { signal });
 if (currentSymbol !== requestSymbol) return;
 if (!res.ok) return;
 const data = await res.json();
@@ -171,7 +171,7 @@ if (scalpUpdateTimer) clearInterval(scalpUpdateTimer);
 loadScalpDensities(symbol);
 scalpUpdateTimer = setInterval(() => {
 if (currentSymbol === symbol && scalpEnabled) loadScalpDensities(symbol);
-}, 3000);
+}, 5000);
 }
 // ==========================================
 // НАСТРОЙКИ SCALP (отдельная модалка)

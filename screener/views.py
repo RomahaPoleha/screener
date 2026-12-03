@@ -555,11 +555,11 @@ def api_scalp(request, symbol):
         min_volume = DENSITY_MIN_VOLUME_SPOT
 
     try:
-        limit_per_exchange = int(request.GET.get('limit', 50))
+        limit_per_exchange = int(request.GET.get('limit', 30))
     except ValueError:
-        limit_per_exchange = 50
+        limit_per_exchange = 30
 
-    limit_per_exchange = max(1, min(limit_per_exchange, 50))
+    limit_per_exchange = max(1, min(limit_per_exchange, 30))
 
     market = request.GET.get('market', 'futures')
     if market not in ['futures', 'spot']:
@@ -568,13 +568,20 @@ def api_scalp(request, symbol):
     now = time.time()
     symbol_upper = symbol.upper()
 
+    # Кэш ответа на 2 сек — схлопывает дубли запросов от множества клиентов
+    resp_key = f"scalp:api:{symbol_upper}:{market}:{min_volume}:{limit_per_exchange}"
+    cached = cache.get(resp_key)
+    if cached is not None:
+        return JsonResponse(cached)
+
     # Нормализуем символ: убираем суффикс USDT для единообразия
     # (внутри хранится как BTCUSDT для Alpha, BTC для остальных)
     symbol_base = symbol_upper.replace('USDT', '') if symbol_upper.endswith('USDT') else symbol_upper
 
     EXCHANGES = ['binance', 'bybit', 'okx', 'gate', 'mexc', 'bitget', 'binance_alpha']
-    result_by_exchange = {ex: [] for ex in EXCHANGES}
 
+    # Собираем ключи всех бирж и читаем одним get_many вместо N cache.get
+    keys_by_exchange = {}
     for exchange in EXCHANGES:
         # Binance Alpha хранит ключи С USDT (BTCUSDT), остальные БЕЗ USDT (BTC)
         if exchange == 'binance_alpha' and market == 'spot':
@@ -582,9 +589,14 @@ def api_scalp(request, symbol):
         else:
             cache_key_symbol = symbol_base
         # Единый формат ключей для ВСЕХ бирж: scalp:{market}:{exchange}:{symbol}
-        key = f"scalp:{market}:{exchange}:{cache_key_symbol}"
+        keys_by_exchange[exchange] = f"scalp:{market}:{exchange}:{cache_key_symbol}"
 
-        data = cache.get(key)
+    data_map = cache.get_many(list(keys_by_exchange.values()))
+
+    result_by_exchange = {ex: [] for ex in EXCHANGES}
+
+    for exchange in EXCHANGES:
+        data = data_map.get(keys_by_exchange[exchange])
         if not data:
             continue
 
@@ -621,7 +633,7 @@ def api_scalp(request, symbol):
         densities += result_by_exchange[ex]
     densities.sort(key=lambda x: x['volume'], reverse=True)
 
-    return JsonResponse({
+    payload = {
         'version': 'api_scalp_v3',
         'symbol': symbol_upper,
         'densities': densities,
@@ -629,7 +641,10 @@ def api_scalp(request, symbol):
         'server_time': now,
         'counts': {ex: len(result_by_exchange[ex]) for ex in EXCHANGES} | {'total': len(densities)},
         'by_exchange': {ex: result_by_exchange[ex] for ex in EXCHANGES},
-    })
+    }
+
+    cache.set(resp_key, payload, 2)
+    return JsonResponse(payload)
 
 
 

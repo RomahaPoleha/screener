@@ -18,6 +18,7 @@ from .memory_config import (
     MAX_REMOVED_PER_SYMBOL,
     MAX_MID_HISTORY,
 )
+from . import scalp_exclude
 
 try:
     import psutil
@@ -482,6 +483,10 @@ async def sync_to_cache_async(symbol, market='futures', log_func=print):
             before = len(densities)
             densities = [d for d in densities if d['price'] not in layering_prices]
 
+        # Бот-скор для динамического exclude (mexc/gate)
+        scalp_exclude.store_bot_score('mexc', market, symbol,
+                                      scalp_exclude.compute_bot_score(densities, layering_prices, mid))
+
         # Анти-спуф: отсекаем симметричные пары плотностей сверху/снизу цены
         densities = _filter_symmetric_spoofs(densities, mid, log_func, symbol)
 
@@ -505,6 +510,10 @@ async def sync_to_cache_async(symbol, market='futures', log_func=print):
         for p in old_prices:
             ts.pop(p, None)
             new_stats.pop(p, None)
+
+        # Exclude: если монета исключена (бот) — не пишем плотности (монета не появится в скальпе)
+        if scalp_exclude.is_excluded('mexc', symbol):
+            densities = []
 
         try:
             loop = asyncio.get_running_loop()

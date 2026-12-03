@@ -101,7 +101,10 @@ def start_scalp_monitor():
             daemon=True
         )
         alpha_async_thread.start()
-        
+
+        # Динамический exclude mexc/gate (бот-монеты не появляются в скальпе)
+        from . import scalp_exclude
+        scalp_exclude.start_exclude_thread(log)
 
     except Exception as e:
         log(f"❌ Ошибка запуска мониторов: {e}")
