@@ -20,6 +20,12 @@ from pathlib import Path
 import time
 from . import coin_selection
 from .models import UserProfile
+from .density_config import (
+    DENSITY_MIN_VOLUME_FUTURES,
+    DENSITY_MIN_VOLUME_SPOT,
+    DENSITY_MIN_VOLUME_ALPHA,
+    DENSITY_IMMATURE_FACTOR,
+)
 
 try:
     import psutil
@@ -544,9 +550,9 @@ def api_scalp(request, symbol):
     import time
 
     try:
-        min_volume = int(request.GET.get('min_volume', 10000))
+        min_volume = int(request.GET.get('min_volume', DENSITY_MIN_VOLUME_SPOT))
     except ValueError:
-        min_volume = 10000
+        min_volume = DENSITY_MIN_VOLUME_SPOT
 
     try:
         limit_per_exchange = int(request.GET.get('limit', 50))
@@ -625,6 +631,17 @@ def api_scalp(request, symbol):
         'by_exchange': {ex: result_by_exchange[ex] for ex in EXCHANGES},
     })
 
+
+
+# Пороги плотностей скальпа — единый источник правды для фронтенда
+@require_http_methods(["GET"])
+def api_scalp_config(request):
+    return JsonResponse({
+        'futures': DENSITY_MIN_VOLUME_FUTURES,
+        'spot': DENSITY_MIN_VOLUME_SPOT,
+        'alpha': DENSITY_MIN_VOLUME_ALPHA,
+        'immature_factor': DENSITY_IMMATURE_FACTOR,
+    })
 
 
 # Путь к папке со звуками (рядом с manage.py)

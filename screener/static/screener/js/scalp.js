@@ -9,15 +9,18 @@ let scalpUpdateTimer = null;
 let previousScalpData = {};
 let scalpAbortController = null;
 // Конфигурация бирж — берётся из densities.js (загружается раньше, доступна глобально)
+// Единые пороги (должны совпадать с backend density_config.py).
+// При загрузке переопределяются значениями из /api/scalp-config/.
+var SCALP_THRESHOLDS = { futures: 200000, spot: 100000, alpha: 100000, immatureFactor: 1.2 };
 // Текущие настройки каждой биржи
 let scalpExchanges = {
-binance: { enabled: true, markets: { futures: true, spot: false }, minVolumeFutures: 50000, minVolumeSpot: 10000 },
-bybit:   { enabled: true, markets: { futures: true, spot: false }, minVolumeFutures: 50000, minVolumeSpot: 10000 },
-okx:     { enabled: true, markets: { futures: true, spot: false }, minVolumeFutures: 50000, minVolumeSpot: 10000 },
-gate:    { enabled: true, markets: { futures: true, spot: true },  minVolumeFutures: 50000, minVolumeSpot: 10000 },
-mexc:    { enabled: true, markets: { futures: true, spot: true },  minVolumeFutures: 50000, minVolumeSpot: 10000 },
-bitget:  { enabled: true, markets: { futures: true, spot: true },  minVolumeFutures: 50000, minVolumeSpot: 10000 },
-binance_alpha: { enabled: true, markets: { futures: false, spot: true }, minVolumeFutures: 50000, minVolumeSpot: 1000 },
+ binance: { enabled: true, markets: { futures: true, spot: false }, minVolumeFutures: SCALP_THRESHOLDS.futures, minVolumeSpot: SCALP_THRESHOLDS.spot },
+ bybit:   { enabled: true, markets: { futures: true, spot: false }, minVolumeFutures: SCALP_THRESHOLDS.futures, minVolumeSpot: SCALP_THRESHOLDS.spot },
+ okx:     { enabled: true, markets: { futures: true, spot: false }, minVolumeFutures: SCALP_THRESHOLDS.futures, minVolumeSpot: SCALP_THRESHOLDS.spot },
+ gate:    { enabled: true, markets: { futures: true, spot: true },  minVolumeFutures: SCALP_THRESHOLDS.futures, minVolumeSpot: SCALP_THRESHOLDS.spot },
+ mexc:    { enabled: true, markets: { futures: true, spot: true },  minVolumeFutures: SCALP_THRESHOLDS.futures, minVolumeSpot: SCALP_THRESHOLDS.spot },
+ bitget:  { enabled: true, markets: { futures: true, spot: true },  minVolumeFutures: SCALP_THRESHOLDS.futures, minVolumeSpot: SCALP_THRESHOLDS.spot },
+ binance_alpha: { enabled: true, markets: { futures: false, spot: true }, minVolumeFutures: SCALP_THRESHOLDS.futures, minVolumeSpot: SCALP_THRESHOLDS.alpha },
 };
 // Миграция любого старого формата + подхват сохранённых значений
 try {
@@ -34,8 +37,11 @@ if (s.markets) {
 scalpExchanges[id].markets.futures = !!s.markets.futures;
 scalpExchanges[id].markets.spot    = !!s.markets.spot;
 }
-if (Number(s.minVolumeFutures) > 0) scalpExchanges[id].minVolumeFutures = Number(s.minVolumeFutures);
-if (Number(s.minVolumeSpot)    > 0) scalpExchanges[id].minVolumeSpot    = Number(s.minVolumeSpot);
+// Сохранённые значения поднимаем до актуальных порогов (единый источник — backend)
+const minF = SCALP_THRESHOLDS.futures;
+const minS = id === 'binance_alpha' ? SCALP_THRESHOLDS.alpha : SCALP_THRESHOLDS.spot;
+if (Number(s.minVolumeFutures) > 0) scalpExchanges[id].minVolumeFutures = Math.max(minF, Number(s.minVolumeFutures));
+if (Number(s.minVolumeSpot)    > 0) scalpExchanges[id].minVolumeSpot    = Math.max(minS, Number(s.minVolumeSpot));
 }
 }
 }
@@ -173,7 +179,7 @@ if (currentSymbol === symbol && scalpEnabled) loadScalpDensities(symbol);
 function openScalpSettingsModal() {
 const container = document.getElementById('scalpExchangesContainer');
 container.innerHTML = EXCHANGES_CONFIG.map(ex => {
-const cfg = scalpExchanges[ex.id] || { enabled: false, markets: { futures: false, spot: false }, minVolumeFutures: 50000, minVolumeSpot: 10000 };
+const cfg = scalpExchanges[ex.id] || { enabled: false, markets: { futures: false, spot: false }, minVolumeFutures: SCALP_THRESHOLDS.futures, minVolumeSpot: ex.id === 'binance_alpha' ? SCALP_THRESHOLDS.alpha : SCALP_THRESHOLDS.spot };
 const isAlpha = ex.id === 'binance_alpha';
 // Единый UI для всех бирж — всё активно
 const marketsHtml = isAlpha
@@ -185,7 +191,7 @@ const marketsHtml = isAlpha
         </label>
         <label style="font-size:10px; color:#94a3b8; display:block; margin-bottom:4px;">Min volume (USDT):</label>
         <input type="number" id="scalpMinSpot_${ex.id}" value="${cfg.minVolumeSpot}"
-          min="1000" step="1000"
+          min="${SCALP_THRESHOLDS.alpha}" step="1000"
           style="width:100%; background:#1e293b; border:1px solid #475569; color:#fff; padding:5px 8px; border-radius:3px; font-size:12px;">
       </div>`
   : `<div style="display:grid; grid-template-columns: 1fr 1fr; gap:10px;">
@@ -196,8 +202,8 @@ const marketsHtml = isAlpha
            <span>Futures</span>
          </label>
          <label style="font-size:10px; color:#94a3b8; display:block; margin-bottom:4px;">Min volume (USDT):</label>
-         <input type="number" id="scalpMinFutures_${ex.id}" value="${cfg.minVolumeFutures}"
-           min="50000" step="10000"
+          <input type="number" id="scalpMinFutures_${ex.id}" value="${cfg.minVolumeFutures}"
+            min="${SCALP_THRESHOLDS.futures}" step="10000"
            style="width:100%; background:#1e293b; border:1px solid #475569; color:#fff; padding:5px 8px; border-radius:3px; font-size:12px;">
        </div>
        <div style="background:#1e293b; border:1px solid #475569; border-radius:4px; padding:10px;">
@@ -207,8 +213,8 @@ const marketsHtml = isAlpha
            <span>Spot</span>
          </label>
          <label style="font-size:10px; color:#94a3b8; display:block; margin-bottom:4px;">Min volume (USDT):</label>
-         <input type="number" id="scalpMinSpot_${ex.id}" value="${cfg.minVolumeSpot}"
-           min="10000" step="10000"
+          <input type="number" id="scalpMinSpot_${ex.id}" value="${cfg.minVolumeSpot}"
+            min="${SCALP_THRESHOLDS.spot}" step="10000"
            style="width:100%; background:#1e293b; border:1px solid #475569; color:#fff; padding:5px 8px; border-radius:3px; font-size:12px;">
        </div>
      </div>`;
@@ -239,7 +245,7 @@ EXCHANGES_CONFIG.forEach(ex => {
 const toggle = document.getElementById( `scalpEnabled_${ex.id}` );
 const isAlpha = ex.id === 'binance_alpha';
 if (!scalpExchanges[ex.id]) {
-scalpExchanges[ex.id] = { enabled: false, markets: { futures: false, spot: false }, minVolumeFutures: 50000, minVolumeSpot: 10000 };
+scalpExchanges[ex.id] = { enabled: false, markets: { futures: false, spot: false }, minVolumeFutures: SCALP_THRESHOLDS.futures, minVolumeSpot: isAlpha ? SCALP_THRESHOLDS.alpha : SCALP_THRESHOLDS.spot };
 }
 // Единая обработка для всех бирж (включая Alpha)
 scalpExchanges[ex.id].enabled = toggle ? toggle.checked : false;
@@ -249,8 +255,8 @@ const fInput = document.getElementById( `scalpMinFutures_${ex.id}` );
 const sInput = document.getElementById( `scalpMinSpot_${ex.id}` );
 scalpExchanges[ex.id].markets.futures = fCheckbox ? fCheckbox.checked : false;
 scalpExchanges[ex.id].markets.spot = sCheckbox ? sCheckbox.checked : false;
-    const minF = 50000;
-    const minS = isAlpha ? 1000 : 10000;
+    const minF = SCALP_THRESHOLDS.futures;
+    const minS = isAlpha ? SCALP_THRESHOLDS.alpha : SCALP_THRESHOLDS.spot;
     scalpExchanges[ex.id].minVolumeFutures = fInput ? Math.max(minF, parseInt(fInput.value) || minF) : minF;
     scalpExchanges[ex.id].minVolumeSpot = sInput ? Math.max(minS, parseInt(sInput.value) || minS) : minS;
 });
@@ -453,3 +459,34 @@ setInterval(() => {
     scalpLines.forEach(it => { it.age = (it.age || 0) + 5; });
     drawScalpOverlay();
 }, 5000);
+
+// Подтягиваем актуальные пороги с backend — единый источник правды.
+// Если сервер недоступен, остаются дефолтные значения SCALP_THRESHOLDS.
+(async function fetchScalpConfig() {
+    try {
+        const res = await fetch('/api/scalp-config/');
+        if (!res.ok) return;
+        const cfg = await res.json();
+        const nf = Number(cfg.futures), ns = Number(cfg.spot), na = Number(cfg.alpha);
+        if (nf > 0) SCALP_THRESHOLDS.futures = nf;
+        if (ns > 0) SCALP_THRESHOLDS.spot = ns;
+        if (na > 0) SCALP_THRESHOLDS.alpha = na;
+        if (Number(cfg.immature_factor) > 0) SCALP_THRESHOLDS.immatureFactor = Number(cfg.immature_factor);
+        // Поднимаем сохранённые пороги до актуальных (снизу вверх)
+        let changed = false;
+        for (const id of Object.keys(scalpExchanges)) {
+            const minF = SCALP_THRESHOLDS.futures;
+            const minS = id === 'binance_alpha' ? SCALP_THRESHOLDS.alpha : SCALP_THRESHOLDS.spot;
+            if (scalpExchanges[id].minVolumeFutures < minF) { scalpExchanges[id].minVolumeFutures = minF; changed = true; }
+            if (scalpExchanges[id].minVolumeSpot < minS) { scalpExchanges[id].minVolumeSpot = minS; changed = true; }
+        }
+        if (changed) {
+            localStorage.setItem('scalpExchanges', JSON.stringify(scalpExchanges));
+            if (currentSymbol && candleSeries) {
+                clearScalpLines();
+                previousScalpData = {};
+                if (scalpEnabled) startScalpUpdates(currentSymbol);
+            }
+        }
+    } catch (e) { /* backend недоступен — используем дефолты */ }
+})();

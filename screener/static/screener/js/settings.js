@@ -168,7 +168,7 @@ EXCHANGES_CONFIG.forEach(ex => {
     const enabledCheckbox = document.getElementById(`scalp-${ex.id}-toggle`);
     const isAlpha = ex.id === 'binance_alpha';
     if (!scalpExchanges[ex.id]) {
-        scalpExchanges[ex.id] = { enabled: false, markets: { futures: false, spot: false }, minVolumeFutures: 50000, minVolumeSpot: 10000 };
+        scalpExchanges[ex.id] = { enabled: false, markets: { futures: false, spot: false }, minVolumeFutures: SCALP_THRESHOLDS.futures, minVolumeSpot: isAlpha ? SCALP_THRESHOLDS.alpha : SCALP_THRESHOLDS.spot };
     }
     scalpExchanges[ex.id].enabled = enabledCheckbox ? enabledCheckbox.checked : false;
     const fCheckbox = document.getElementById(`scalp-${ex.id}-f`);
@@ -177,8 +177,8 @@ EXCHANGES_CONFIG.forEach(ex => {
     const sInput = document.getElementById(`scalp-${ex.id}-sv`);
     scalpExchanges[ex.id].markets.futures = fCheckbox ? fCheckbox.checked : false;
     scalpExchanges[ex.id].markets.spot = sCheckbox ? sCheckbox.checked : false;
-    const minF = 50000;
-    const minS = isAlpha ? 1000 : 10000;
+    const minF = SCALP_THRESHOLDS.futures;
+    const minS = isAlpha ? SCALP_THRESHOLDS.alpha : SCALP_THRESHOLDS.spot;
     scalpExchanges[ex.id].minVolumeFutures = fInput ? Math.max(minF, parseInt(fInput.value) || minF) : minF;
     scalpExchanges[ex.id].minVolumeSpot = sInput ? Math.max(minS, parseInt(sInput.value) || minS) : minS;
 });

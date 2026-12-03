@@ -30,6 +30,7 @@ urlpatterns = [
     path('api/candles-history/<str:symbol>/', views.api_candles_history, name='api_candles_history'),
     path('api/natr/', views.api_natr, name='api_natr'),
     path('api/scalp/<str:symbol>/', views.api_scalp, name='api_scalp'),
+    path('api/scalp-config/', views.api_scalp_config, name='api_scalp_config'),
     path('api/sound/<str:filename>/', views.api_sound, name='api_sound'),
     path('api/scalp-active/', views.api_scalp_active),
     path('api/mexc-depth/', views.api_mexc_depth, name='api_mexc_depth'),

@@ -5,13 +5,13 @@
 
 // Конфигурация бирж (совпадает с scalp.js)
 const EXCHANGES_CONFIG = [
-    { id: 'binance', name: 'Binance', label: 'BI', domain: 'binance.com', color: '#f59e0b', minVolFutures: 50000, minVolSpot: 10000 },
-    { id: 'bybit', name: 'Bybit', label: 'BY', domain: 'bybit.com', color: '#f59e0b', minVolFutures: 50000, minVolSpot: 10000 },
-    { id: 'okx', name: 'OKX', label: 'OKX', domain: 'okx.com', color: '#ffffff', minVolFutures: 50000, minVolSpot: 10000 },
-    { id: 'gate', name: 'Gate.io', label: 'GT', domain: 'gate.io', color: '#f59e0b', minVolFutures: 50000, minVolSpot: 10000 },
-    { id: 'mexc', name: 'MEXC', label: 'MEX', domain: 'mexc.com', color: '#f59e0b', minVolFutures: 50000, minVolSpot: 10000 },
-    { id: 'bitget', name: 'Bitget', label: 'BGB', domain: 'bitget.com', color: '#f59e0b', minVolFutures: 50000, minVolSpot: 10000 },
-    { id: 'binance_alpha', name: 'Binance Alpha', label: 'BI-A', domain: 'binance.com', color: '#8b5cf6', minVolFutures: 50000, minVolSpot: 1000 },
+    { id: 'binance', name: 'Binance', label: 'BI', domain: 'binance.com', color: '#f59e0b', minVolFutures: 200000, minVolSpot: 100000 },
+    { id: 'bybit', name: 'Bybit', label: 'BY', domain: 'bybit.com', color: '#f59e0b', minVolFutures: 200000, minVolSpot: 100000 },
+    { id: 'okx', name: 'OKX', label: 'OKX', domain: 'okx.com', color: '#ffffff', minVolFutures: 200000, minVolSpot: 100000 },
+    { id: 'gate', name: 'Gate.io', label: 'GT', domain: 'gate.io', color: '#f59e0b', minVolFutures: 200000, minVolSpot: 100000 },
+    { id: 'mexc', name: 'MEXC', label: 'MEX', domain: 'mexc.com', color: '#f59e0b', minVolFutures: 200000, minVolSpot: 100000 },
+    { id: 'bitget', name: 'Bitget', label: 'BGB', domain: 'bitget.com', color: '#f59e0b', minVolFutures: 200000, minVolSpot: 100000 },
+    { id: 'binance_alpha', name: 'Binance Alpha', label: 'BI-A', domain: 'binance.com', color: '#8b5cf6', minVolFutures: 200000, minVolSpot: 100000 },
 ];
 
 let densitiesOverlay = null;
@@ -74,6 +74,11 @@ function loadExchangeFilters() {
         }
         if (!state.exchangeMinVolumes[ex.id]) {
             state.exchangeMinVolumes[ex.id] = { futures: ex.minVolFutures, spot: ex.minVolSpot };
+        } else {
+            // Поднимаем сохранённые значения до актуальных минимумов (единый источник — backend)
+            const mv = state.exchangeMinVolumes[ex.id];
+            mv.futures = Math.max(ex.minVolFutures, Number(mv.futures) || ex.minVolFutures);
+            mv.spot = Math.max(ex.minVolSpot, Number(mv.spot) || ex.minVolSpot);
         }
     });
 }
@@ -772,7 +777,7 @@ function getMaxVolume() {
 async function loadDensitiesTable() {
     if (!densitiesOverlayBody) initDensitiesElements();
 
-    const globalMinVolume = 1000;
+    const globalMinVolume = 100000;
 
     const grid = document.getElementById('densities-grid');
     if (grid && !grid.querySelector('.group-card')) {
