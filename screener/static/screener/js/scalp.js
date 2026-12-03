@@ -192,6 +192,7 @@ const marketsHtml = isAlpha
         <label style="font-size:10px; color:#94a3b8; display:block; margin-bottom:4px;">Min volume (USDT):</label>
         <input type="number" id="scalpMinSpot_${ex.id}" value="${cfg.minVolumeSpot}"
           min="${SCALP_THRESHOLDS.alpha}" step="1000"
+          onchange="this.value=Math.max(parseInt(this.min)||0, parseInt(this.value)||parseInt(this.min)||0)"
           style="width:100%; background:#1e293b; border:1px solid #475569; color:#fff; padding:5px 8px; border-radius:3px; font-size:12px;">
       </div>`
   : `<div style="display:grid; grid-template-columns: 1fr 1fr; gap:10px;">
@@ -202,9 +203,10 @@ const marketsHtml = isAlpha
            <span>Futures</span>
          </label>
          <label style="font-size:10px; color:#94a3b8; display:block; margin-bottom:4px;">Min volume (USDT):</label>
-          <input type="number" id="scalpMinFutures_${ex.id}" value="${cfg.minVolumeFutures}"
-            min="${SCALP_THRESHOLDS.futures}" step="10000"
-           style="width:100%; background:#1e293b; border:1px solid #475569; color:#fff; padding:5px 8px; border-radius:3px; font-size:12px;">
+           <input type="number" id="scalpMinFutures_${ex.id}" value="${cfg.minVolumeFutures}"
+             min="${SCALP_THRESHOLDS.futures}" step="10000"
+             onchange="this.value=Math.max(parseInt(this.min)||0, parseInt(this.value)||parseInt(this.min)||0)"
+            style="width:100%; background:#1e293b; border:1px solid #475569; color:#fff; padding:5px 8px; border-radius:3px; font-size:12px;">
        </div>
        <div style="background:#1e293b; border:1px solid #475569; border-radius:4px; padding:10px;">
          <label style="display:flex; align-items:center; gap:6px; cursor:pointer; font-size:12px; color:#e2e8f0; margin-bottom:8px;">
@@ -213,9 +215,10 @@ const marketsHtml = isAlpha
            <span>Spot</span>
          </label>
          <label style="font-size:10px; color:#94a3b8; display:block; margin-bottom:4px;">Min volume (USDT):</label>
-          <input type="number" id="scalpMinSpot_${ex.id}" value="${cfg.minVolumeSpot}"
-            min="${SCALP_THRESHOLDS.spot}" step="10000"
-           style="width:100%; background:#1e293b; border:1px solid #475569; color:#fff; padding:5px 8px; border-radius:3px; font-size:12px;">
+           <input type="number" id="scalpMinSpot_${ex.id}" value="${cfg.minVolumeSpot}"
+             min="${SCALP_THRESHOLDS.spot}" step="10000"
+             onchange="this.value=Math.max(parseInt(this.min)||0, parseInt(this.value)||parseInt(this.min)||0)"
+            style="width:100%; background:#1e293b; border:1px solid #475569; color:#fff; padding:5px 8px; border-radius:3px; font-size:12px;">
        </div>
      </div>`;
 
