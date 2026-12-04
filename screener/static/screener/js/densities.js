@@ -11,7 +11,7 @@ const EXCHANGES_CONFIG = [
     { id: 'gate', name: 'Gate.io', label: 'GT', domain: 'gate.io', color: '#f59e0b', minVolFutures: 200000, minVolSpot: 100000 },
     { id: 'mexc', name: 'MEXC', label: 'MEX', domain: 'mexc.com', color: '#f59e0b', minVolFutures: 200000, minVolSpot: 100000 },
     { id: 'bitget', name: 'Bitget', label: 'BGB', domain: 'bitget.com', color: '#f59e0b', minVolFutures: 200000, minVolSpot: 100000 },
-    { id: 'binance_alpha', name: 'Binance Alpha', label: 'BI-A', domain: 'binance.com', color: '#8b5cf6', minVolFutures: 200000, minVolSpot: 100000 },
+    { id: 'binance_alpha', name: 'Binance Alpha', label: 'BI-A', domain: 'binance.com', color: '#8b5cf6', minVolFutures: 200000, minVolSpot: 42000 },
 ];
 
 let densitiesOverlay = null;
