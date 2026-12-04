@@ -181,6 +181,18 @@ RATELIMIT_RULES = os.getenv(
 )
 
 # ==========================================
+# SCALP EXCLUDE (бот-стены, зеркальные плотности)
+# ==========================================
+ENABLE_SCALP_EXCLUDE = os.getenv('ENABLE_SCALP_EXCLUDE', '1') == '1'
+SCALP_EXCLUDE_SHADOW = os.getenv('SCALP_EXCLUDE_SHADOW', '0') != '0'
+SCALP_EXCLUDE_DIRTY = float(os.getenv('SCALP_EXCLUDE_DIRTY', '0.5'))
+SCALP_EXCLUDE_CLEAN = float(os.getenv('SCALP_EXCLUDE_CLEAN', '0.4'))
+SCALP_EXCLUDE_K = max(1, int(os.getenv('SCALP_EXCLUDE_K', '3')))
+SCALP_EXCLUDE_M = max(1, int(os.getenv('SCALP_EXCLUDE_M', '3')))
+SCALP_EXCLUDE_INTERVAL = max(15, int(os.getenv('SCALP_EXCLUDE_INTERVAL', '120')))
+SCALP_EXCLUDE_SCORE_TTL = int(os.getenv('SCALP_EXCLUDE_SCORE_TTL', '600'))
+
+# ==========================================
 # MERGED CACHE (pre-aggregated densities)
 # ==========================================
 ENABLE_MERGED_CACHE = os.getenv('ENABLE_MERGED_CACHE', '1') == '1'

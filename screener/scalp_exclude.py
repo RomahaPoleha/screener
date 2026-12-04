@@ -15,25 +15,44 @@ Shadow-режим (по умолчанию включён при активно�
 import os
 import time
 import threading
+from collections import defaultdict
 
 from django.core.cache import cache
+from django.conf import settings
 
-# --- Конфиг через env ---
-ENABLED = os.getenv('ENABLE_SCALP_EXCLUDE', '0') == '1'
-SHADOW = os.getenv('SCALP_EXCLUDE_SHADOW', '1') != '0'
+# --- Конфиг: Django settings с fallback на env ---
+def _env_or_setting(name, default):
+    try:
+        return getattr(settings, name, None)
+    except Exception:
+        return None
+
+
+def _get_env(name, default):
+    val = _env_or_setting(name, None)
+    if val is not None:
+        return val
+    return os.getenv(name, default)
+
+ENABLED = _get_env('ENABLE_SCALP_EXCLUDE', '0') == '1'
+SHADOW = _get_env('SCALP_EXCLUDE_SHADOW', '1') != '0'
 EXCHANGES = ('mexc', 'gate')
 MARKETS = ('futures', 'spot')
 
-DIRTY_THRESHOLD = float(os.getenv('SCALP_EXCLUDE_DIRTY', '0.6'))
-CLEAN_THRESHOLD = float(os.getenv('SCALP_EXCLUDE_CLEAN', '0.4'))
-K = max(1, int(os.getenv('SCALP_EXCLUDE_K', '3')))
-M = max(1, int(os.getenv('SCALP_EXCLUDE_M', '3')))
-TICK_INTERVAL = max(15, int(os.getenv('SCALP_EXCLUDE_INTERVAL', '120')))
-BOTSCORE_TTL = int(os.getenv('SCALP_EXCLUDE_SCORE_TTL', '600'))
+DIRTY_THRESHOLD = float(_get_env('SCALP_EXCLUDE_DIRTY', '0.5'))
+CLEAN_THRESHOLD = float(_get_env('SCALP_EXCLUDE_CLEAN', '0.4'))
+K = max(1, int(_get_env('SCALP_EXCLUDE_K', '3')))
+M = max(1, int(_get_env('SCALP_EXCLUDE_M', '3')))
+TICK_INTERVAL = max(15, int(_get_env('SCALP_EXCLUDE_INTERVAL', '120')))
+BOTSCORE_TTL = int(_get_env('SCALP_EXCLUDE_SCORE_TTL', '600'))
 
 # Симметрия (те же константы, что в мониторах)
 MAX_SYMMETRY_DISTANCE = 0.02
 SYMMETRY_EPSILON = 0.01
+
+# Односторонние стены (бот-стены с одинаковым объёмом на одной стороне)
+WALL_MIN_LEVELS = 4
+WALL_VOL_TOL = 0.10
 
 _lock = threading.Lock()
 # exchange -> symbol -> {'dirty': int, 'clean': int, 'excluded': bool, 'score': float, 'ts': float}
@@ -47,8 +66,34 @@ def _log(log_func, msg):
         pass
 
 
+def _detect_one_sided_walls(densities, min_levels=WALL_MIN_LEVELS, vol_tol=WALL_VOL_TOL):
+    """Обнаруживает односторонние стены: N+ уровней с одинаковым объёмом на одной стороне."""
+    sides = defaultdict(list)
+    for d in densities:
+        sides[d.get('side')].append(d)
+
+    wall_count = 0
+    for side, levels in sides.items():
+        if len(levels) < min_levels:
+            continue
+        volumes = sorted([d.get('volume', 0) for d in levels])
+        i = 0
+        while i < len(volumes):
+            base_vol = volumes[i]
+            group_size = 1
+            j = i + 1
+            while j < len(volumes) and abs(volumes[j] - base_vol) / max(base_vol, 1) <= vol_tol:
+                group_size += 1
+                j += 1
+            if group_size >= min_levels:
+                wall_count += group_size
+            i = j
+
+    return wall_count
+
+
 def compute_bot_score(densities, layering_prices, mid):
-    """Оценка "ботности" 0..1 по зеркальным парам и layering."""
+    """Оценка "ботности" 0..1 по зеркальным парам, layering и односторонним стенам."""
     if not densities or not mid:
         return 0.0
     n = len(densities)
@@ -84,7 +129,10 @@ def compute_bot_score(densities, layering_prices, mid):
     mirror_ratio = (mirror_pairs * 2) / n
     layer_ratio = (len(layering_prices) / n) if layering_prices else 0.0
 
-    score = 0.5 * mirror_ratio + 0.5 * layer_ratio
+    wall_count = _detect_one_sided_walls(densities)
+    wall_ratio = wall_count / n if n > 0 else 0.0
+
+    score = 0.2 * mirror_ratio + 0.2 * layer_ratio + 0.6 * wall_ratio
     return max(0.0, min(1.0, score))
 
 
