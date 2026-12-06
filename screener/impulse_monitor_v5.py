@@ -296,6 +296,16 @@ async def main():
 
 
 def start_impulse_monitor():
+    # Тест Telegram при старте
+    try:
+        if telegram_notifier.is_configured():
+            ok, resp = telegram_notifier.send_message("🧪 Impulse monitor started (test)", force=True)
+            _logger.info(f"Telegram test: ok={ok}, resp={resp}")
+        else:
+            _logger.warning("Telegram not configured — check env vars")
+    except Exception as e:
+        _logger.error(f"Telegram test failed: {e}")
+
     try:
         asyncio.run(main())
     except Exception as e:
