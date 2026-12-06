@@ -163,6 +163,9 @@ def detect_impulses(now_sec):
         if not prev:
             continue
 
+        if state.get('alerted_minute') == state.get('current_minute'):
+            continue
+
         prev_close = prev.get('close', 0)
         if not prev_close:
             continue
@@ -179,6 +182,8 @@ def detect_impulses(now_sec):
 
         if abs(change_pct) < min_pct and cur_amp < min_pct:
             continue
+
+        state['alerted_minute'] = state['current_minute']
 
         if abs(change_pct) >= min_pct:
             direction = 'up' if change_pct >= 0 else 'down'
