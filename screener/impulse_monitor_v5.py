@@ -163,9 +163,6 @@ def detect_impulses(now_sec):
         if not prev:
             continue
 
-        if state.get('alerted_minute') == state.get('current_minute'):
-            continue
-
         prev_close = prev.get('close', 0)
         if not prev_close:
             continue
@@ -182,8 +179,6 @@ def detect_impulses(now_sec):
 
         if abs(change_pct) < min_pct and cur_amp < min_pct:
             continue
-
-        state['alerted_minute'] = state['current_minute']
 
         if abs(change_pct) >= min_pct:
             direction = 'up' if change_pct >= 0 else 'down'
@@ -273,13 +268,13 @@ async def impulse_checker():
                     )
                     if telegram_notifier.is_configured():
                         arrow = '🟢' if imp['direction'] == 'up' else '🔴'
+                        tf = '1m' if imp['window'] == 60 else '5m'
                         msg = (
-                            f"{arrow} <b>Импульс {imp['symbol']}</b>\n"
-                            f"Направление: {imp['direction'].upper()}\n"
-                            f"Изменение: {imp['price_change']}%\n"
-                            f"Окно: {imp['window']}с\n"
+                            f"{arrow} <b>{imp['symbol']}</b>\n"
                             f"Цена: {imp['current_price']:.4f}\n"
-                            f"Объём: {imp['volume']:.2f}"
+                            f"Объём: {imp['volume']:.2f}\n"
+                            f"Процент: {imp['price_change']}%\n"
+                            f"ТФ: {tf}"
                         )
                         telegram_notifier.send_message(msg)
         except Exception as e:
