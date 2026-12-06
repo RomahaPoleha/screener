@@ -32,7 +32,8 @@ class TelegramNotifier:
         self.token = _get_env('TELEGRAM_BOT_TOKEN')
         self.chat_id = _get_env('TELEGRAM_CHAT_ID')
         self.proxy_url = _get_env('TELEGRAM_PROXY_URL')
-        self.enabled = _get_env('TELEGRAM_ENABLED', '1') == '1'
+        enabled_raw = _get_env('TELEGRAM_ENABLED', '1')
+        self.enabled = enabled_raw is True or (isinstance(enabled_raw, str) and enabled_raw == '1')
         self.min_interval = float(_get_env('TELEGRAM_MIN_INTERVAL', '60'))
         self.base_url = f'https://api.telegram.org/bot{self.token}/sendMessage' if self.token else None
         self._last_send = 0.0
