@@ -37,9 +37,18 @@ class TelegramNotifier:
         self.base_url = f'https://api.telegram.org/bot{self.token}/sendMessage' if self.token else None
         self._last_send = 0.0
         self._lock = threading.Lock()
+        
+        # Debug
+        import logging
+        log = logging.getLogger('impulse_monitor_v5')
+        log.info(f"Notifier debug: enabled={self.enabled}, token_len={len(self.token) if self.token else 0}, chat_id={self.chat_id}, base_url={'set' if self.base_url else 'None'}")
 
     def is_configured(self):
-        return bool(self.enabled and self.token and self.chat_id and self.base_url)
+        result = bool(self.enabled and self.token and self.chat_id and self.base_url)
+        import logging
+        log = logging.getLogger('impulse_monitor_v5')
+        log.info(f"is_configured: {result} (enabled={self.enabled}, token={bool(self.token)}, chat_id={bool(self.chat_id)}, base_url={bool(self.base_url)})")
+        return result
 
     def _get_proxies(self):
         if not self.proxy_url:
