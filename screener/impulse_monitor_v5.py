@@ -9,6 +9,8 @@ from typing import Set
 
 from django.core.cache import cache
 
+from screener.telegram_notifier import notifier as telegram_notifier
+
 LOG_DIR = os.getenv('LOG_DIR', '/app/data')
 LOG_FILE = os.path.join(LOG_DIR, 'impulse_monitor_v5.log')
 os.makedirs(LOG_DIR, exist_ok=True)
@@ -269,6 +271,17 @@ async def impulse_checker():
                         f"IMPULSE: {imp['symbol']} {imp['direction'].upper()} "
                         f"{imp['price_change']}% (window: {imp['window']}s)"
                     )
+                    if telegram_notifier.is_configured():
+                        arrow = '🟢' if imp['direction'] == 'up' else '🔴'
+                        msg = (
+                            f"{arrow} <b>Импульс {imp['symbol']}</b>\n"
+                            f"Направление: {imp['direction'].upper()}\n"
+                            f"Изменение: {imp['price_change']}%\n"
+                            f"Окно: {imp['window']}с\n"
+                            f"Цена: {imp['current_price']:.4f}\n"
+                            f"Объём: {imp['volume']:.2f}"
+                        )
+                        telegram_notifier.send_message(msg)
         except Exception as e:
             _logger.error(f"Impulse checker error: {e}")
 

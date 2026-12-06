@@ -193,6 +193,15 @@ SCALP_EXCLUDE_INTERVAL = max(15, int(os.getenv('SCALP_EXCLUDE_INTERVAL', '120'))
 SCALP_EXCLUDE_SCORE_TTL = int(os.getenv('SCALP_EXCLUDE_SCORE_TTL', '600'))
 
 # ==========================================
+# TELEGRAM NOTIFIER (импульсы в бота, прокси для РФ)
+# ==========================================
+TELEGRAM_BOT_TOKEN = os.getenv('TELEGRAM_BOT_TOKEN', '')
+TELEGRAM_CHAT_ID = os.getenv('TELEGRAM_CHAT_ID', '')
+TELEGRAM_PROXY_URL = os.getenv('TELEGRAM_PROXY_URL', '')  # socks5://user:pass@host:port или http://host:port
+TELEGRAM_ENABLED = os.getenv('TELEGRAM_ENABLED', '1') == '1'
+TELEGRAM_MIN_INTERVAL = int(os.getenv('TELEGRAM_MIN_INTERVAL', '60'))
+
+# ==========================================
 # MERGED CACHE (pre-aggregated densities)
 # ==========================================
 ENABLE_MERGED_CACHE = os.getenv('ENABLE_MERGED_CACHE', '1') == '1'
