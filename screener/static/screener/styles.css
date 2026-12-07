@@ -1607,10 +1607,8 @@ a:hover { color: #FFA500; }
 /* Увеличиваем зону клика для главной кнопки ТФ */
 #tfBtn {
     position: relative;
-}
-#tfBtn::after {
-    content: '▾';
-    font-size: 10px;
-    margin-left: 4px;
-    opacity: 0.7;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    max-width: 60px;
 }

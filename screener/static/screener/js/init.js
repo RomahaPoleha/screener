@@ -95,6 +95,10 @@ document.addEventListener('DOMContentLoaded', () => {
             tfBtn.classList.add('active');
             currentTF = newTF;
 
+            // Обновляем текст на главной кнопке ТФ
+            const tfLabel = document.getElementById('tfBtnLabel');
+            if (tfLabel) tfLabel.textContent = currentTF;
+
             closeTfModal();
 
             if (collageState) {
