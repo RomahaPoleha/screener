@@ -1611,4 +1611,5 @@ a:hover { color: #FFA500; }
     text-overflow: ellipsis;
     white-space: nowrap;
     max-width: 60px;
+    text-transform: none;
 }
