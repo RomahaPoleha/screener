@@ -1592,7 +1592,7 @@ a:hover { color: #FFA500; }
     border-radius: var(--radius-sm);
     cursor: pointer;
     transition: all 0.15s;
-    text-transform: uppercase;
+    text-transform: none;
 }
 .tf-modal-btn:hover {
     background: rgba(255,140,0,0.15);

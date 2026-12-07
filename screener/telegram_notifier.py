@@ -78,7 +78,7 @@ class TelegramNotifier:
                 self.base_url,
                 json=payload,
                 proxies=proxies,
-                timeout=15,
+                timeout=30,
             )
             if response.status_code == 200:
                 return True, response.json()

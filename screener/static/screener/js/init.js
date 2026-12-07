@@ -73,13 +73,13 @@ document.addEventListener('DOMContentLoaded', () => {
     const tfModal = document.getElementById('tfModal');
     const tfBtn = document.getElementById('tfBtn');
 
-    function openTfModal() {
+    window.openTfModal = function() {
         if (tfModal) tfModal.style.display = 'block';
-    }
+    };
 
-    function closeTfModal() {
+    window.closeTfModal = function() {
         if (tfModal) tfModal.style.display = 'none';
-    }
+    };
 
     // Клик по кнопке внутри модалки
     document.querySelectorAll('.tf-modal-btn').forEach(btn => {
