@@ -1,10 +1,48 @@
 <div class="tf-bar">
-    <button class="tf-btn active" data-tf="1m">1м</button>
-    <button class="tf-btn" data-tf="5m">5м</button>
-    <button class="tf-btn" data-tf="15m">15м</button>
-    <button class="tf-btn" data-tf="30m">30м</button>
-    <button class="tf-btn" data-tf="1h">1ч</button>
-    <button class="tf-btn" data-tf="4h">4ч</button>
+    <button class="tf-btn active" data-tf="1m" id="tfBtn">ТФ</button>
+
+    <!-- Таймфрейм модальное окно -->
+    <div id="tfModal" class="tf-modal">
+        <div class="tf-modal-content">
+            <div class="tf-modal-header">
+                <span class="tf-modal-close" onclick="closeTfModal()">&times;</span>
+                <h3 style="margin:0; font-size:13px; color:#ffffff;">Таймфрейм графика</h3>
+            </div>
+            <div class="tf-modal-body">
+                <div class="tf-group">
+                    <div class="tf-group-title">Секундные и минутные</div>
+                    <div class="tf-buttons">
+                        <button class="tf-modal-btn" data-tf="1s">1s</button>
+                        <button class="tf-modal-btn" data-tf="1m">1m</button>
+                        <button class="tf-modal-btn" data-tf="3m">3m</button>
+                        <button class="tf-modal-btn" data-tf="5m">5m</button>
+                        <button class="tf-modal-btn" data-tf="15m">15m</button>
+                        <button class="tf-modal-btn" data-tf="30m">30m</button>
+                    </div>
+                </div>
+                <div class="tf-group">
+                    <div class="tf-group-title">Часовые</div>
+                    <div class="tf-buttons">
+                        <button class="tf-modal-btn" data-tf="1h">1h</button>
+                        <button class="tf-modal-btn" data-tf="2h">2h</button>
+                        <button class="tf-modal-btn" data-tf="4h">4h</button>
+                        <button class="tf-modal-btn" data-tf="6h">6h</button>
+                        <button class="tf-modal-btn" data-tf="8h">8h</button>
+                        <button class="tf-modal-btn" data-tf="12h">12h</button>
+                    </div>
+                </div>
+                <div class="tf-group">
+                    <div class="tf-group-title">Дневные и старше</div>
+                    <div class="tf-buttons">
+                        <button class="tf-modal-btn" data-tf="1d">1d</button>
+                        <button class="tf-modal-btn" data-tf="3d">3d</button>
+                        <button class="tf-modal-btn" data-tf="1W">1W</button>
+                        <button class="tf-modal-btn" data-tf="1M">1M</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
 
     <div id="reconPanelContainer" style="display:none; flex-direction:row; gap:8px; align-items:center; margin-left:12px; padding:4px 8px; background:var(--bg-glass); border:1px solid var(--accent); border-radius:var(--radius-sm); backdrop-filter:var(--blur); box-shadow:0 0 8px rgba(255,140,0,0.15);"></div>
 

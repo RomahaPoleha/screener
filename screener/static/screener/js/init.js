@@ -45,11 +45,16 @@ document.addEventListener('DOMContentLoaded', () => {
     // 4. Кнопки таймфреймов
     document.querySelectorAll('.tf-btn').forEach(btn => {
         btn.addEventListener('click', (e) => {
-            const newTF = e.target.dataset.tf;
+            // Главная кнопка ТФ открывает модалку
+            if (btn.id === 'tfBtn') {
+                openTfModal();
+                return;
+            }
+            const newTF = btn.dataset.tf;
             if (!newTF || newTF === currentTF) return;
 
             document.querySelectorAll('.tf-btn').forEach(b => b.classList.remove('active'));
-            e.target.classList.add('active');
+            btn.classList.add('active');
             currentTF = newTF;
 
             if (collageState) {
@@ -62,6 +67,53 @@ document.addEventListener('DOMContentLoaded', () => {
                 updateWatermark();
             }
         });
+    });
+
+    // 4b. Модальное окно таймфреймов
+    const tfModal = document.getElementById('tfModal');
+    const tfBtn = document.getElementById('tfBtn');
+
+    function openTfModal() {
+        if (tfModal) tfModal.style.display = 'block';
+    }
+
+    function closeTfModal() {
+        if (tfModal) tfModal.style.display = 'none';
+    }
+
+    // Клик по кнопке внутри модалки
+    document.querySelectorAll('.tf-modal-btn').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+            const newTF = btn.dataset.tf;
+            if (!newTF || newTF === currentTF) {
+                closeTfModal();
+                return;
+            }
+
+            // Обновляем активную главную кнопку
+            document.querySelectorAll('.tf-btn').forEach(b => b.classList.remove('active'));
+            tfBtn.classList.add('active');
+            currentTF = newTF;
+
+            closeTfModal();
+
+            if (collageState) {
+                renderCollagePage();
+                return;
+            }
+            if (currentSymbol && chart) {
+                loadChartData(currentSymbol, currentTF);
+                startCandleWebSocket(currentSymbol, currentTF);
+                updateWatermark();
+            }
+        });
+    });
+
+    // Закрытие модалки при клике вне неё
+    window.addEventListener('click', (e) => {
+        if (tfModal && e.target === tfModal) {
+            closeTfModal();
+        }
     });
 
 
