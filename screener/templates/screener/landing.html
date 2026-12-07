@@ -588,11 +588,13 @@
     position: relative;
     z-index: 20;
     overflow: hidden;
-    padding: 16px 0;
+    padding: 12px 0;
     border-top: 1px solid rgba(255,255,255,0.03);
     border-bottom: 1px solid rgba(255,255,255,0.03);
     background: rgba(7,7,10,0.5);
     backdrop-filter: blur(10px);
+    width: 100%;
+    flex-shrink: 0;
   }
   .ticker-track {
     display: flex;
@@ -804,13 +806,13 @@
   </a>
 </nav>
 
-<!-- Live Ticker -->
-<div class="ticker-bar">
-  <div class="ticker-track" id="tickerTrack"></div>
-</div>
-
 <!-- Hero Section -->
 <section class="hero">
+  <!-- Live Ticker -->
+  <div class="ticker-bar">
+    <div class="ticker-track" id="tickerTrack"></div>
+  </div>
+
   <h1 class="hero-title">
     <span class="glitch" data-text="ReconAve">Recon<span>Ave</span></span>
   </h1>
