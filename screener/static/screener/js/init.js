@@ -33,9 +33,9 @@ document.addEventListener('DOMContentLoaded', () => {
     if (densBtnEl) densBtnEl.style.display = (localStorage.getItem('showDensitiesBtn') !== '0') ? '' : 'none';
 
     // 2. Слайдер порога крупных сделок
-    els.tradesThresholdSlider.addEventListener('input', (e) => {
+    if (els.tradesThresholdSlider) els.tradesThresholdSlider.addEventListener('input', (e) => {
         currentThreshold = parseInt(e.target.value);
-        els.tradesThresholdValue.textContent = fmtThreshold(currentThreshold);
+        if (els.tradesThresholdValue) els.tradesThresholdValue.textContent = fmtThreshold(currentThreshold);
     });
 
     // 3. Копирование символа по клику
@@ -122,11 +122,11 @@ document.addEventListener('DOMContentLoaded', () => {
 
 
     // 5. Слайдеры фильтров
-    els.vol.addEventListener('input', (e) => {
+    if (els.vol) els.vol.addEventListener('input', (e) => {
     updateSliderFill(e.target);
     applyLocalFilters();
 });
-els.change.addEventListener('input', (e) => {
+if (els.change) els.change.addEventListener('input', (e) => {
     updateSliderFill(e.target);
     applyLocalFilters();
 });

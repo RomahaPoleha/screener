@@ -3,6 +3,33 @@
 {% block content %}
     {% include "screener/partials/_top_bar.html" %}
 
+    <!-- Фильтры: объём и изменение -->
+    <div class="filters-wrapper">
+        <!-- МИН. ОБЪЁМ -->
+        <div style="display:flex; align-items:center; gap:8px; font-size:11px; font-weight:700; color:#999999; text-transform:uppercase; letter-spacing:0.5px; white-space:nowrap;">
+            <span>Объём:</span>
+            <div class="slider-container tf-slider">
+                <div class="slider-fill" id="volFill"></div>
+                <div class="slider-thumb" id="volThumb"></div>
+                <div class="slider-label" id="volLabel">$0</div>
+                <input type="range" id="volRange" class="filter-slider" min="0" max="500000000" step="1000000" value="0">
+            </div>
+        </div>
+
+        <!-- МИН. ИЗМЕНЕНИЕ -->
+        <div style="display:flex; align-items:center; gap:8px; font-size:11px; font-weight:700; color:#999999; text-transform:uppercase; letter-spacing:0.5px; white-space:nowrap;">
+            <span>Изм.:</span>
+            <div class="slider-container tf-slider">
+                <div class="slider-fill" id="changeFill"></div>
+                <div class="slider-thumb" id="changeThumb"></div>
+                <div class="slider-label" id="changeLabel">-100%</div>
+                <input type="range" id="changeRange" class="filter-slider" min="-100" max="50" step="0.5" value="-100">
+            </div>
+        </div>
+
+        <button class="tf-btn" onclick="resetFilters()" title="Сбросить фильтры">✕</button>
+    </div>
+
     <div class="main-layout">
         {% include "screener/partials/_chart_area.html" %}
         {% include "screener/partials/_right_panel.html" %}
