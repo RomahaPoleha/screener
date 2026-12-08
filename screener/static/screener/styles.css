@@ -690,15 +690,17 @@ a:hover { color: #FFA500; }
 .tf-btn.active { background: var(--accent); color: #000; border-color: var(--accent); font-weight: 700; }
 
 .tf-dropdown {
-  position: absolute; top: 8px; left: 12px; z-index: 20;
+  position: absolute; left: 52px; top: 50%; transform: translateY(-50%); z-index: 20;
 }
 .tf-dropdown-btn {
-  background: var(--bg-glass); border: 1px solid var(--border-soft);
-  color: var(--text); padding: 3px 10px; border-radius: var(--radius-sm);
+  background: var(--accent-soft); border: 1px solid var(--accent);
+  color: var(--accent); padding: 6px 10px; border-radius: var(--radius-sm);
   cursor: pointer; font-size: 12px; font-weight: 700;
   text-transform: uppercase; letter-spacing: 0.5px;
+  box-shadow: 0 0 12px rgba(255, 140, 0, 0.35);
+  transition: all 0.2s ease;
 }
-.tf-dropdown-btn:hover { color: var(--accent); border-color: var(--accent); }
+.tf-dropdown-btn:hover { background: var(--accent); color: #000; box-shadow: 0 0 16px rgba(255, 140, 0, 0.5); }
 .tf-dropdown-menu {
   display: none; position: absolute; top: 100%; left: 0; margin-top: 4px;
   background: var(--bg-glass); border: 1px solid var(--border-soft);
