@@ -42,24 +42,40 @@ document.addEventListener('DOMContentLoaded', () => {
     const chartTitle = document.getElementById('chart-title');
     if (chartTitle) chartTitle.addEventListener('click', copySymbolToClipboard);
 
-    // 4. Выбор таймфрейма на графике
-    const tfSelectChart = document.getElementById('tfSelectChart');
-    if (tfSelectChart) {
-        tfSelectChart.value = currentTF;
-        tfSelectChart.addEventListener('change', (e) => {
-            const newTF = e.target.value;
-            if (!newTF || newTF === currentTF) return;
-            currentTF = newTF;
+    // 4. Выбор таймфрейма на графике (выпадающий список)
+    const tfDropdown = document.getElementById('tfDropdown');
+    const tfDropdownBtn = document.getElementById('tfDropdownBtn');
+    const tfDropdownMenu = document.getElementById('tfDropdownMenu');
+    if (tfDropdownBtn && tfDropdownMenu) {
+        tfDropdownBtn.textContent = currentTF;
+        tfDropdownBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            tfDropdown.classList.toggle('open');
+        });
+        tfDropdownMenu.querySelectorAll('.tf-dropdown-item').forEach(item => {
+            if (item.dataset.tf === currentTF) item.classList.add('active');
+            item.addEventListener('click', (e) => {
+                e.stopPropagation();
+                const newTF = item.dataset.tf;
+                if (!newTF || newTF === currentTF) { tfDropdown.classList.remove('open'); return; }
+                currentTF = newTF;
+                tfDropdownBtn.textContent = currentTF;
+                tfDropdownMenu.querySelectorAll('.tf-dropdown-item').forEach(i => i.classList.toggle('active', i.dataset.tf === currentTF));
+                tfDropdown.classList.remove('open');
 
-            if (collageState) {
-                renderCollagePage();
-                return;
-            }
-            if (currentSymbol && chart) {
-                loadChartData(currentSymbol, currentTF);
-                startCandleWebSocket(currentSymbol, currentTF);
-                updateWatermark();
-            }
+                if (collageState) {
+                    renderCollagePage();
+                    return;
+                }
+                if (currentSymbol && chart) {
+                    loadChartData(currentSymbol, currentTF);
+                    startCandleWebSocket(currentSymbol, currentTF);
+                    updateWatermark();
+                }
+            });
+        });
+        document.addEventListener('click', (e) => {
+            if (tfDropdown && !tfDropdown.contains(e.target)) tfDropdown.classList.remove('open');
         });
     }
 
