@@ -690,7 +690,7 @@ a:hover { color: #FFA500; }
 .tf-btn.active { background: var(--accent); color: #000; border-color: var(--accent); font-weight: 700; }
 
 .tf-dropdown {
-  position: absolute; left: 8px; top: calc(50% - 150px); z-index: 20;
+  position: absolute; left: 8px; top: calc(50% - 200px); z-index: 25;
 }
 .tf-dropdown-btn {
   background: var(--accent-soft); border: 1px solid var(--accent);
