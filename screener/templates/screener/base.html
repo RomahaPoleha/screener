@@ -13,7 +13,6 @@
 <link href="{% static 'screener/css/densities_dashboard.css' %}?v=2" rel="stylesheet">
 </head>
 <body>
-  <canvas id="appBgCanvas" class="app-bg-canvas"></canvas>
     {% block content %}{% endblock %}
 
     <!-- Выглаживающийся ярлык таблицы -->
@@ -75,22 +74,5 @@
     </footer>
 
 <div id="exchangesContextMenu"></div>
-<script>
-(function() {
-  if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  const c = document.getElementById('appBgCanvas');
-  if (!c) return;
-  const ctx = c.getContext('2d');
-  const COUNT = 50;
-  const DIST = 130;
-  let w, h, particles = [];
-  function resize(){ w = c.width = window.innerWidth; h = c.height = window.innerHeight; }
-  resize(); window.addEventListener('resize', resize);
-  class P { constructor(){ this.x=Math.random()*w; this.y=Math.random()*h; this.vx=(Math.random()-.5)*.3; this.vy=(Math.random()-.5)*.3; this.r=Math.random()*1.5+.4; this.o=Math.random()*.35+.08; } update(){ this.x+=this.vx; this.y+=this.vy; if(this.x<0||this.x>w)this.vx*=-1; if(this.y<0||this.y>h)this.vy*=-1; } draw(){ ctx.beginPath(); ctx.arc(this.x,this.y,this.r,0,Math.PI*2); ctx.fillStyle=`rgba(255,140,0,${this.o})`; ctx.fill(); } }
-  for (let i=0;i<COUNT;i++) particles.push(new P());
-  function frame(){ ctx.clearRect(0,0,w,h); particles.forEach(p=>{p.update();p.draw();}); for(let i=0;i<particles.length;i++) for(let j=i+1;j<particles.length;j++){ const dx=particles[i].x-particles[j].x, dy=particles[i].y-particles[j].y, d=Math.hypot(dx,dy); if(d<DIST){ ctx.beginPath(); ctx.moveTo(particles[i].x,particles[i].y); ctx.lineTo(particles[j].x,particles[j].y); ctx.strokeStyle=`rgba(255,140,0,${(1-d/DIST)*.08})`; ctx.lineWidth=.5; ctx.stroke(); } } requestAnimationFrame(frame); }
-  frame();
-})();
-</script>
 </body>
 </html>
