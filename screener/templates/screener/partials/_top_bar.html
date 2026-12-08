@@ -1,6 +1,7 @@
 {% load static %}
 <nav class="navbar">
-  <div class="nav-left">
+  <canvas id="navbarParticleCanvas" class="navbar-particle-canvas"></canvas>
+  <div class="nav-left" style="position:relative; z-index:1;">
     <div class="logo">
       <img src="/api/logo/" alt="ReconAve" class="logo-img" style="width:40px; height:40px;">
       <span class="logo-text">Recon<span class="logo-amp">Ave</span></span>
@@ -427,4 +428,36 @@ document.addEventListener('DOMContentLoaded', function() {
     // По умолчанию открываем futures
     showTab('futures');
 });
+</script>
+<script>
+(function() {
+  const c = document.getElementById('navbarParticleCanvas');
+  if (!c) return;
+  const ctx = c.getContext('2d');
+  const COUNT = 40;
+  const DIST = 110;
+  let w, h, particles = [], raf;
+  let mx = -1000, my = -1000;
+  function resize() { w = c.width = c.offsetWidth; h = c.height = c.offsetHeight; }
+  resize();
+  window.addEventListener('resize', resize);
+  class P {
+    constructor(){ this.x=Math.random()*w; this.y=Math.random()*h; this.vx=(Math.random()-.5)*.4; this.vy=(Math.random()-.5)*.4; this.r=Math.random()*1.5+.5; this.o=Math.random()*.4+.1; }
+    update(){ this.x+=this.vx; this.y+=this.vy; if(this.x<0||this.x>w)this.vx*=-1; if(this.y<0||this.y>h)this.vy*=-1; const dx=mx-this.x, dy=my-this.y, d=Math.hypot(dx,dy); if(d<120){ this.x+=dx*.003; this.y+=dy*.003; } }
+    draw(){ ctx.beginPath(); ctx.arc(this.x,this.y,this.r,0,Math.PI*2); ctx.fillStyle=`rgba(255,140,0,${this.o})`; ctx.fill(); }
+  }
+  for (let i=0;i<COUNT;i++) particles.push(new P());
+  c.parentElement.addEventListener('mousemove', e=>{ const r=c.getBoundingClientRect(); mx=e.clientX-r.left; my=e.clientY-r.top; });
+  c.parentElement.addEventListener('mouseleave', ()=>{ mx=-1000; my=-1000; });
+  function frame(){
+    ctx.clearRect(0,0,w,h);
+    particles.forEach(p=>{p.update();p.draw();});
+    for(let i=0;i<particles.length;i++) for(let j=i+1;j<particles.length;j++){
+      const dx=particles[i].x-particles[j].x, dy=particles[i].y-particles[j].y, d=Math.hypot(dx,dy);
+      if(d<DIST){ ctx.beginPath(); ctx.moveTo(particles[i].x,particles[i].y); ctx.lineTo(particles[j].x,particles[j].y); ctx.strokeStyle=`rgba(255,140,0,${(1-d/DIST)*.12})`; ctx.lineWidth=.5; ctx.stroke(); }
+    }
+    raf=requestAnimationFrame(frame);
+  }
+  frame();
+})();
 </script>
