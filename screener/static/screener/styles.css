@@ -63,7 +63,13 @@ a:hover { color: #FFA500; }
   pointer-events: none;
 }
 
-/* ===== НАВИГАЦИЯ (port from React Navbar) ===== */
+.app-bg-canvas {
+  position: fixed; inset: 0; width: 100%; height: 100%;
+  pointer-events: none; z-index: 0; opacity: 0.18;
+}
+.navbar, .main-layout, .left-panel, .right-panel, .chart-area, footer, .footer {
+  position: relative; z-index: 1;
+}
 .navbar-particle-canvas {
   position: absolute; inset: 0; width: 100%; height: 100%;
   pointer-events: none; z-index: 0;
