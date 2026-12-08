@@ -42,19 +42,13 @@ document.addEventListener('DOMContentLoaded', () => {
     const chartTitle = document.getElementById('chart-title');
     if (chartTitle) chartTitle.addEventListener('click', copySymbolToClipboard);
 
-    // 4. Кнопка таймфрейма на графике
-    document.querySelectorAll('.tf-btn').forEach(btn => {
-        btn.addEventListener('click', (e) => {
-            // Главная кнопка ТФ открывает модалку
-            if (btn.id === 'tfBtnChart') {
-                openTfModalChart();
-                return;
-            }
-            const newTF = btn.dataset.tf;
+    // 4. Выбор таймфрейма на графике
+    const tfSelectChart = document.getElementById('tfSelectChart');
+    if (tfSelectChart) {
+        tfSelectChart.value = currentTF;
+        tfSelectChart.addEventListener('change', (e) => {
+            const newTF = e.target.value;
             if (!newTF || newTF === currentTF) return;
-
-            document.querySelectorAll('.tf-btn').forEach(b => b.classList.remove('active'));
-            btn.classList.add('active');
             currentTF = newTF;
 
             if (collageState) {
@@ -67,58 +61,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 updateWatermark();
             }
         });
-    });
-
-    // 4b. Модальное окно таймфреймов (на графике)
-    const tfModalChart = document.getElementById('tfModalChart');
-    const tfBtnChart = document.getElementById('tfBtnChart');
-
-    window.openTfModalChart = function() {
-        if (tfModalChart) tfModalChart.style.display = 'block';
-    };
-
-    window.closeTfModalChart = function() {
-        if (tfModalChart) tfModalChart.style.display = 'none';
-    };
-
-    // Клик по кнопке внутри модалки
-    document.querySelectorAll('.tf-modal-btn').forEach(btn => {
-        btn.addEventListener('click', (e) => {
-            const newTF = btn.dataset.tf;
-            if (!newTF || newTF === currentTF) {
-                closeTfModalChart();
-                return;
-            }
-
-            // Обновляем активную главную кнопку
-            document.querySelectorAll('.tf-btn').forEach(b => b.classList.remove('active'));
-            if (tfBtnChart) tfBtnChart.classList.add('active');
-            currentTF = newTF;
-
-            // Обновляем текст на главной кнопке ТФ
-            const tfLabel = document.getElementById('tfBtnLabelChart');
-            if (tfLabel) tfLabel.textContent = currentTF;
-
-            closeTfModalChart();
-
-            if (collageState) {
-                renderCollagePage();
-                return;
-            }
-            if (currentSymbol && chart) {
-                loadChartData(currentSymbol, currentTF);
-                startCandleWebSocket(currentSymbol, currentTF);
-                updateWatermark();
-            }
-        });
-    });
-
-    // Закрытие модалки при клике вне неё
-    window.addEventListener('click', (e) => {
-        if (tfModalChart && e.target === tfModalChart) {
-            closeTfModalChart();
-        }
-    });
+    }
 
 
     // 5. Слайдеры фильтров

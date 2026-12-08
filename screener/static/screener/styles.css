@@ -698,11 +698,21 @@ a:hover { color: #FFA500; }
   gap: 8px;
   z-index: 15;
 }
-.tf-chart-bar .tf-btn {
-  padding: 3px 8px;
+.tf-select {
+  background: rgba(255,255,255,0.05);
+  border: 1px solid rgba(255,255,255,0.08);
+  color: var(--text);
   font-size: 11px;
-  text-transform: none;
-  white-space: nowrap;
+  font-weight: 600;
+  padding: 4px 8px;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  outline: none;
+}
+.tf-select option {
+  background: var(--bg-glass);
+  color: var(--text);
+  font-size: 11px;
 }
 
 .main-layout { display: flex; height: 100vh; padding-top: 128px; padding-bottom: 32px; padding-left: 0; padding-right: 0; }

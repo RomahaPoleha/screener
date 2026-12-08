@@ -3,47 +3,23 @@
     <div class="chart-area">
         <!-- TF кнопка над панелью рисовашек -->
         <div class="tf-chart-bar">
-            <button class="tf-btn active" data-tf="1m" id="tfBtnChart"><span id="tfBtnLabelChart">1m</span></button>
-            <div id="tfModalChart" class="tf-modal">
-                <div class="tf-modal-content">
-                    <div class="tf-modal-header">
-                        <span class="tf-modal-close" onclick="closeTfModalChart()">&times;</span>
-                        <h3 style="margin:0; font-size:13px; color:#ffffff;">Таймфрейм графика</h3>
-                    </div>
-                    <div class="tf-modal-body">
-                        <div class="tf-group">
-                            <div class="tf-group-title">Минутные</div>
-                            <div class="tf-buttons">
-                                <button class="tf-modal-btn" data-tf="1m">1m</button>
-                                <button class="tf-modal-btn" data-tf="3m">3m</button>
-                                <button class="tf-modal-btn" data-tf="5m">5m</button>
-                                <button class="tf-modal-btn" data-tf="15m">15m</button>
-                                <button class="tf-modal-btn" data-tf="30m">30m</button>
-                            </div>
-                        </div>
-                        <div class="tf-group">
-                            <div class="tf-group-title">Часовые</div>
-                            <div class="tf-buttons">
-                                <button class="tf-modal-btn" data-tf="1h">1h</button>
-                                <button class="tf-modal-btn" data-tf="2h">2h</button>
-                                <button class="tf-modal-btn" data-tf="4h">4h</button>
-                                <button class="tf-modal-btn" data-tf="6h">6h</button>
-                                <button class="tf-modal-btn" data-tf="8h">8h</button>
-                                <button class="tf-modal-btn" data-tf="12h">12h</button>
-                            </div>
-                        </div>
-                        <div class="tf-group">
-                            <div class="tf-group-title">Дневные и старше</div>
-                            <div class="tf-buttons">
-                                <button class="tf-modal-btn" data-tf="1d">1d</button>
-                                <button class="tf-modal-btn" data-tf="3d">3d</button>
-                                <button class="tf-modal-btn" data-tf="1w">1w</button>
-                                <button class="tf-modal-btn" data-tf="1M">1M</button>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
+            <select id="tfSelectChart" class="tf-select">
+                <option value="1m">1m</option>
+                <option value="3m">3m</option>
+                <option value="5m">5m</option>
+                <option value="15m">15m</option>
+                <option value="30m">30m</option>
+                <option value="1h">1h</option>
+                <option value="2h">2h</option>
+                <option value="4h">4h</option>
+                <option value="6h">6h</option>
+                <option value="8h">8h</option>
+                <option value="12h">12h</option>
+                <option value="1d">1d</option>
+                <option value="3d">3d</option>
+                <option value="1w">1w</option>
+                <option value="1M">1M</option>
+            </select>
         </div>
 
         <div class="drawing-tools-panel" id="drawingToolsPanel">
