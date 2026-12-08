@@ -705,22 +705,6 @@ a:hover { color: #FFA500; }
   white-space: nowrap;
 }
 
-.filters-wrapper {
-  background: var(--bg-glass);
-  backdrop-filter: var(--blur);
-  border-bottom: 1px solid var(--border-soft);
-  padding: 6px 16px;
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  position: fixed;
-  top: 70px;
-  right: 0;
-  left: 0;
-  z-index: 50;
-  justify-content: flex-end;
-}
-
 .main-layout { display: flex; height: 100vh; padding-top: 128px; padding-bottom: 32px; padding-left: 0; padding-right: 0; }
 .left-panel {
   flex: 1; display: flex; flex-direction: column;

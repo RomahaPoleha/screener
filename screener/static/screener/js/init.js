@@ -33,21 +33,21 @@ document.addEventListener('DOMContentLoaded', () => {
     if (densBtnEl) densBtnEl.style.display = (localStorage.getItem('showDensitiesBtn') !== '0') ? '' : 'none';
 
     // 2. Слайдер порога крупных сделок
-    if (els.tradesThresholdSlider) els.tradesThresholdSlider.addEventListener('input', (e) => {
+    els.tradesThresholdSlider.addEventListener('input', (e) => {
         currentThreshold = parseInt(e.target.value);
-        if (els.tradesThresholdValue) els.tradesThresholdValue.textContent = fmtThreshold(currentThreshold);
+        els.tradesThresholdValue.textContent = fmtThreshold(currentThreshold);
     });
 
     // 3. Копирование символа по клику
     const chartTitle = document.getElementById('chart-title');
     if (chartTitle) chartTitle.addEventListener('click', copySymbolToClipboard);
 
-    // 4. Кнопки таймфреймов
+    // 4. Кнопка таймфрейма на графике
     document.querySelectorAll('.tf-btn').forEach(btn => {
         btn.addEventListener('click', (e) => {
             // Главная кнопка ТФ открывает модалку
             if (btn.id === 'tfBtnChart') {
-                openTfModal();
+                openTfModalChart();
                 return;
             }
             const newTF = btn.dataset.tf;
@@ -69,16 +69,16 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     });
 
-    // 4b. Модальное окно таймфреймов
-    const tfModal = document.getElementById('tfModal');
-    const tfBtn = document.getElementById('tfBtnChart');
+    // 4b. Модальное окно таймфреймов (на графике)
+    const tfModalChart = document.getElementById('tfModalChart');
+    const tfBtnChart = document.getElementById('tfBtnChart');
 
-    window.openTfModal = function() {
-        if (tfModal) tfModal.style.display = 'block';
+    window.openTfModalChart = function() {
+        if (tfModalChart) tfModalChart.style.display = 'block';
     };
 
-    window.closeTfModal = function() {
-        if (tfModal) tfModal.style.display = 'none';
+    window.closeTfModalChart = function() {
+        if (tfModalChart) tfModalChart.style.display = 'none';
     };
 
     // Клик по кнопке внутри модалки
@@ -86,20 +86,20 @@ document.addEventListener('DOMContentLoaded', () => {
         btn.addEventListener('click', (e) => {
             const newTF = btn.dataset.tf;
             if (!newTF || newTF === currentTF) {
-                closeTfModal();
+                closeTfModalChart();
                 return;
             }
 
             // Обновляем активную главную кнопку
             document.querySelectorAll('.tf-btn').forEach(b => b.classList.remove('active'));
-            tfBtn.classList.add('active');
+            if (tfBtnChart) tfBtnChart.classList.add('active');
             currentTF = newTF;
 
             // Обновляем текст на главной кнопке ТФ
             const tfLabel = document.getElementById('tfBtnLabelChart');
             if (tfLabel) tfLabel.textContent = currentTF;
 
-            closeTfModal();
+            closeTfModalChart();
 
             if (collageState) {
                 renderCollagePage();
@@ -115,18 +115,18 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // Закрытие модалки при клике вне неё
     window.addEventListener('click', (e) => {
-        if (tfModal && e.target === tfModal) {
-            closeTfModal();
+        if (tfModalChart && e.target === tfModalChart) {
+            closeTfModalChart();
         }
     });
 
 
     // 5. Слайдеры фильтров
-    if (els.vol) els.vol.addEventListener('input', (e) => {
+    els.vol.addEventListener('input', (e) => {
     updateSliderFill(e.target);
     applyLocalFilters();
 });
-if (els.change) els.change.addEventListener('input', (e) => {
+els.change.addEventListener('input', (e) => {
     updateSliderFill(e.target);
     applyLocalFilters();
 });
