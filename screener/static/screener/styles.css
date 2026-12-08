@@ -689,16 +689,8 @@ a:hover { color: #FFA500; }
 .tf-btn:hover { color: var(--text); background: var(--accent-soft); border-color: var(--border); }
 .tf-btn.active { background: var(--accent); color: #000; border-color: var(--accent); font-weight: 700; }
 
-.tf-chart-bar {
-  background: var(--bg-glass);
-  border-bottom: 1px solid var(--border-soft);
-  padding: 6px 12px;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  z-index: 15;
-}
 .tf-select {
+  position: absolute; top: 8px; right: 220px; z-index: 10;
   background: rgba(255,255,255,0.05);
   border: 1px solid rgba(255,255,255,0.08);
   color: var(--text);
