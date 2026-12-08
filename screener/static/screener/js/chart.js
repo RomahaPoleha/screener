@@ -629,7 +629,7 @@ function updateHistoryButtonTextAfterLoad() {
         '12h': '6 месяцев',
         '1d':  'год',
         '3d':  '2 года',
-        '1W':  '5 лет',
+        '1w':  '5 лет',
         '1M':  '5 лет'
     };
     

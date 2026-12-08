@@ -1,25 +1,33 @@
 {% load static %}
 <div class="left-panel">
     <div class="chart-area">
-    <!-- TF кнопка над панелью рисовашек -->
-    <div class="tf-dropdown" id="tfDropdown">
-        <button class="tf-dropdown-btn" id="tfDropdownBtn" type="button">1m</button>
-        <div class="tf-dropdown-menu" id="tfDropdownMenu">
-            <button class="tf-dropdown-item" data-tf="1m">1m</button>
-            <button class="tf-dropdown-item" data-tf="3m">3m</button>
-            <button class="tf-dropdown-item" data-tf="5m">5m</button>
-            <button class="tf-dropdown-item" data-tf="15m">15m</button>
-            <button class="tf-dropdown-item" data-tf="30m">30m</button>
-            <button class="tf-dropdown-item" data-tf="1h">1h</button>
-            <button class="tf-dropdown-item" data-tf="2h">2h</button>
-            <button class="tf-dropdown-item" data-tf="4h">4h</button>
-            <button class="tf-dropdown-item" data-tf="6h">6h</button>
-            <button class="tf-dropdown-item" data-tf="8h">8h</button>
-            <button class="tf-dropdown-item" data-tf="12h">12h</button>
-            <button class="tf-dropdown-item" data-tf="1d">1d</button>
-            <button class="tf-dropdown-item" data-tf="3d">3d</button>
-            <button class="tf-dropdown-item" data-tf="1w">1w</button>
-            <button class="tf-dropdown-item" data-tf="1M">1M</button>
+    <!-- TF меню над панелью рисовашек -->
+    <div class="tf-menu-wrap" id="tfMenuWrap">
+        <button class="tf-badge" id="tfBadge" type="button">1m</button>
+        <div class="tf-menu" id="tfMenu">
+            <div class="tf-cat-title">Секундные</div>
+            <div class="tf-menu-item" data-tf="1s"><span class="tf-dot"></span><span class="tf-label">1s — 1 секунда</span><span class="tf-check">✓</span></div>
+
+            <div class="tf-cat-title">Минутные</div>
+            <div class="tf-menu-item" data-tf="1m"><span class="tf-dot"></span><span class="tf-label">1m — 1 минута</span><span class="tf-check">✓</span></div>
+            <div class="tf-menu-item" data-tf="3m"><span class="tf-dot"></span><span class="tf-label">3m — 3 минуты</span><span class="tf-check">✓</span></div>
+            <div class="tf-menu-item" data-tf="5m"><span class="tf-dot"></span><span class="tf-label">5m — 5 минут</span><span class="tf-check">✓</span></div>
+            <div class="tf-menu-item" data-tf="15m"><span class="tf-dot"></span><span class="tf-label">15m — 15 минут</span><span class="tf-check">✓</span></div>
+            <div class="tf-menu-item" data-tf="30m"><span class="tf-dot"></span><span class="tf-label">30m — 30 минут</span><span class="tf-check">✓</span></div>
+
+            <div class="tf-cat-title">Часовые</div>
+            <div class="tf-menu-item" data-tf="1h"><span class="tf-dot"></span><span class="tf-label">1h — 1 час</span><span class="tf-check">✓</span></div>
+            <div class="tf-menu-item" data-tf="2h"><span class="tf-dot"></span><span class="tf-label">2h — 2 часа</span><span class="tf-check">✓</span></div>
+            <div class="tf-menu-item" data-tf="4h"><span class="tf-dot"></span><span class="tf-label">4h — 4 часа</span><span class="tf-check">✓</span></div>
+            <div class="tf-menu-item" data-tf="6h"><span class="tf-dot"></span><span class="tf-label">6h — 6 часов</span><span class="tf-check">✓</span></div>
+            <div class="tf-menu-item" data-tf="8h"><span class="tf-dot"></span><span class="tf-label">8h — 8 часов</span><span class="tf-check">✓</span></div>
+            <div class="tf-menu-item" data-tf="12h"><span class="tf-dot"></span><span class="tf-label">12h — 12 часов</span><span class="tf-check">✓</span></div>
+
+            <div class="tf-cat-title">Дневные</div>
+            <div class="tf-menu-item" data-tf="1d"><span class="tf-dot"></span><span class="tf-label">1d — 1 день</span><span class="tf-check">✓</span></div>
+            <div class="tf-menu-item" data-tf="3d"><span class="tf-dot"></span><span class="tf-label">3d — 3 дня</span><span class="tf-check">✓</span></div>
+            <div class="tf-menu-item" data-tf="1w"><span class="tf-dot"></span><span class="tf-label">1w — 1 неделя</span><span class="tf-check">✓</span></div>
+            <div class="tf-menu-item" data-tf="1M"><span class="tf-dot"></span><span class="tf-label">1M — 1 месяц</span><span class="tf-check">✓</span></div>
         </div>
     </div>
 

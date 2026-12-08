@@ -225,7 +225,7 @@ function getTimeByX(x) {
     const candles = window.candleData || [];
     if (candles.length === 0) return null;
     const lastCandle = candles[candles.length - 1];
-    const secondsPerBar = {'1s':1,'1m':60,'3m':180,'5m':300,'15m':900,'30m':1800,'1h':3600,'2h':7200,'4h':14400,'6h':21600,'8h':28800,'12h':43200,'1d':86400,'3d':259200,'1W':604800,'1M':2592000}[currentTF] || 60;
+    const secondsPerBar = {'1s':1,'1m':60,'3m':180,'5m':300,'15m':900,'30m':1800,'1h':3600,'2h':7200,'4h':14400,'6h':21600,'8h':28800,'12h':43200,'1d':86400,'3d':259200,'1w':604800,'1M':2592000}[currentTF] || 60;
     const indexDiff = logicalIndex - (candles.length - 1);
     return lastCandle.time + (indexDiff * secondsPerBar);
 }
@@ -255,7 +255,7 @@ function getXByTime(time) {
     const lastCandleX = chart.timeScale().timeToCoordinate(lastCandle.time);
     if (lastCandleX === null) return null;
     const timeDiff = time - lastCandle.time;
-    const secondsPerBar = {'1s':1,'1m':60,'3m':180,'5m':300,'15m':900,'30m':1800,'1h':3600,'2h':7200,'4h':14400,'6h':21600,'8h':28800,'12h':43200,'1d':86400,'3d':259200,'1W':604800,'1M':2592000}[currentTF] || 60;
+    const secondsPerBar = {'1s':1,'1m':60,'3m':180,'5m':300,'15m':900,'30m':1800,'1h':3600,'2h':7200,'4h':14400,'6h':21600,'8h':28800,'12h':43200,'1d':86400,'3d':259200,'1w':604800,'1M':2592000}[currentTF] || 60;
     const barsOffset = timeDiff / secondsPerBar;
     const visibleRange = chart.timeScale().getVisibleLogicalRange();
     if (!visibleRange || visibleRange.to === visibleRange.from) return null;
@@ -722,7 +722,7 @@ function showRulerMeasurement(start, end) {
         if (point.logicalIndex !== undefined) {
             const lastCandle = candles[candles.length - 1];
             if (lastCandle) {
-    const secondsPerBar = {'1s':1,'1m':60,'3m':180,'5m':300,'15m':900,'30m':1800,'1h':3600,'2h':7200,'4h':14400,'6h':21600,'8h':28800,'12h':43200,'1d':86400,'3d':259200,'1W':604800,'1M':2592000}[currentTF] || 60;
+    const secondsPerBar = {'1s':1,'1m':60,'3m':180,'5m':300,'15m':900,'30m':1800,'1h':3600,'2h':7200,'4h':14400,'6h':21600,'8h':28800,'12h':43200,'1d':86400,'3d':259200,'1w':604800,'1M':2592000}[currentTF] || 60;
                 const indexDiff = point.logicalIndex - (candles.length - 1);
                 return lastCandle.time + indexDiff * secondsPerBar;
             }

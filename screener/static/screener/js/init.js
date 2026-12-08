@@ -42,26 +42,26 @@ document.addEventListener('DOMContentLoaded', () => {
     const chartTitle = document.getElementById('chart-title');
     if (chartTitle) chartTitle.addEventListener('click', copySymbolToClipboard);
 
-    // 4. Выбор таймфрейма на графике (выпадающий список)
-    const tfDropdown = document.getElementById('tfDropdown');
-    const tfDropdownBtn = document.getElementById('tfDropdownBtn');
-    const tfDropdownMenu = document.getElementById('tfDropdownMenu');
-    if (tfDropdownBtn && tfDropdownMenu) {
-        tfDropdownBtn.textContent = currentTF;
-        tfDropdownBtn.addEventListener('click', (e) => {
+    // 4. Выбор таймфрейма на графике (меню)
+    const tfMenuWrap = document.getElementById('tfMenuWrap');
+    const tfBadge = document.getElementById('tfBadge');
+    const tfMenu = document.getElementById('tfMenu');
+    if (tfBadge && tfMenu) {
+        tfBadge.textContent = currentTF;
+        tfBadge.addEventListener('click', (e) => {
             e.stopPropagation();
-            tfDropdown.classList.toggle('open');
+            tfMenuWrap.classList.toggle('open');
         });
-        tfDropdownMenu.querySelectorAll('.tf-dropdown-item').forEach(item => {
+        tfMenu.querySelectorAll('.tf-menu-item').forEach(item => {
             if (item.dataset.tf === currentTF) item.classList.add('active');
             item.addEventListener('click', (e) => {
                 e.stopPropagation();
                 const newTF = item.dataset.tf;
-                if (!newTF || newTF === currentTF) { tfDropdown.classList.remove('open'); return; }
+                if (!newTF || newTF === currentTF) { tfMenuWrap.classList.remove('open'); return; }
                 currentTF = newTF;
-                tfDropdownBtn.textContent = currentTF;
-                tfDropdownMenu.querySelectorAll('.tf-dropdown-item').forEach(i => i.classList.toggle('active', i.dataset.tf === currentTF));
-                tfDropdown.classList.remove('open');
+                tfBadge.textContent = currentTF;
+                tfMenu.querySelectorAll('.tf-menu-item').forEach(i => i.classList.toggle('active', i.dataset.tf === currentTF));
+                tfMenuWrap.classList.remove('open');
 
                 if (collageState) {
                     renderCollagePage();
@@ -75,7 +75,7 @@ document.addEventListener('DOMContentLoaded', () => {
             });
         });
         document.addEventListener('click', (e) => {
-            if (tfDropdown && !tfDropdown.contains(e.target)) tfDropdown.classList.remove('open');
+            if (tfMenuWrap && !tfMenuWrap.contains(e.target)) tfMenuWrap.classList.remove('open');
         });
     }
 
