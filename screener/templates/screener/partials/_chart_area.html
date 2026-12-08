@@ -1,6 +1,51 @@
 {% load static %}
 <div class="left-panel">
     <div class="chart-area">
+        <!-- TF кнопка на полотне графика -->
+        <div style="position:absolute; top:8px; left:12px; z-index:20;">
+            <button class="tf-btn active" data-tf="1m" id="tfBtnChart"><span id="tfBtnLabelChart">1m</span></button>
+            <div id="tfModal" class="tf-modal">
+                <div class="tf-modal-content">
+                    <div class="tf-modal-header">
+                        <span class="tf-modal-close" onclick="closeTfModal()">&times;</span>
+                        <h3 style="margin:0; font-size:13px; color:#ffffff;">Таймфрейм графика</h3>
+                    </div>
+                    <div class="tf-modal-body">
+                        <div class="tf-group">
+                            <div class="tf-group-title">Минутные</div>
+                            <div class="tf-buttons">
+                                <button class="tf-modal-btn" data-tf="1m">1m</button>
+                                <button class="tf-modal-btn" data-tf="3m">3m</button>
+                                <button class="tf-modal-btn" data-tf="5m">5m</button>
+                                <button class="tf-modal-btn" data-tf="15m">15m</button>
+                                <button class="tf-modal-btn" data-tf="30m">30m</button>
+                            </div>
+                        </div>
+                        <div class="tf-group">
+                            <div class="tf-group-title">Часовые</div>
+                            <div class="tf-buttons">
+                                <button class="tf-modal-btn" data-tf="1h">1h</button>
+                                <button class="tf-modal-btn" data-tf="2h">2h</button>
+                                <button class="tf-modal-btn" data-tf="4h">4h</button>
+                                <button class="tf-modal-btn" data-tf="6h">6h</button>
+                                <button class="tf-modal-btn" data-tf="8h">8h</button>
+                                <button class="tf-modal-btn" data-tf="12h">12h</button>
+                            </div>
+                        </div>
+                        <div class="tf-group">
+                            <div class="tf-group-title">Дневные и старше</div>
+                            <div class="tf-buttons">
+                                <button class="tf-modal-btn" data-tf="1d">1d</button>
+                                <button class="tf-modal-btn" data-tf="3d">3d</button>
+                                <button class="tf-modal-btn" data-tf="1w">1w</button>
+                                <button class="tf-modal-btn" data-tf="1M">1M</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
         <div class="drawing-tools-panel" id="drawingToolsPanel">
     <!-- Трендовая линия -->
     <div class="tool-btn" id="trendLineBtn" onclick="toggleTrendLine()" title="Трендовая линия (Shift+S)">

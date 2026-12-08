@@ -46,7 +46,7 @@ document.addEventListener('DOMContentLoaded', () => {
     document.querySelectorAll('.tf-btn').forEach(btn => {
         btn.addEventListener('click', (e) => {
             // Главная кнопка ТФ открывает модалку
-            if (btn.id === 'tfBtn') {
+            if (btn.id === 'tfBtnChart') {
                 openTfModal();
                 return;
             }
@@ -71,7 +71,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // 4b. Модальное окно таймфреймов
     const tfModal = document.getElementById('tfModal');
-    const tfBtn = document.getElementById('tfBtn');
+    const tfBtn = document.getElementById('tfBtnChart');
 
     window.openTfModal = function() {
         if (tfModal) tfModal.style.display = 'block';
@@ -96,7 +96,7 @@ document.addEventListener('DOMContentLoaded', () => {
             currentTF = newTF;
 
             // Обновляем текст на главной кнопке ТФ
-            const tfLabel = document.getElementById('tfBtnLabel');
+            const tfLabel = document.getElementById('tfBtnLabelChart');
             if (tfLabel) tfLabel.textContent = currentTF;
 
             closeTfModal();
