@@ -696,7 +696,7 @@ a:hover { color: #FFA500; }
   background: var(--accent-soft); border: 1px solid var(--accent);
   color: var(--accent); padding: 6px 10px; border-radius: var(--radius-sm);
   cursor: pointer; font-size: 12px; font-weight: 700;
-  text-transform: uppercase; letter-spacing: 0.5px;
+  text-transform: none; letter-spacing: 0.5px;
   box-shadow: 0 0 12px rgba(255, 140, 0, 0.35);
   transition: all 0.2s ease;
 }
@@ -711,7 +711,8 @@ a:hover { color: #FFA500; }
 .tf-dropdown-item {
   background: none; border: none; color: var(--text-muted);
   padding: 4px 12px; text-align: left; cursor: pointer; font-size: 12px;
-  font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px;
+  font-weight: 600; letter-spacing: 0.5px;
+  text-transform: none;
 }
 .tf-dropdown-item:hover { background: var(--accent-soft); color: var(--text); }
 .tf-dropdown-item.active { color: var(--accent); }
