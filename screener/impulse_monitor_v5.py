@@ -283,8 +283,8 @@ async def impulse_checker():
                         else:
                             vol_str = f"${vol:.0f}"
                         msg = (
-                            f"{arrow} {sign}{imp['price_change']:.2f}% ┃ "
-                            f"{imp['symbol']}USDT ┃ {vol_str} ┃ {tf_disp}"
+                            f"{arrow} {sign}{imp['price_change']:.2f}%┃"
+                            f"{imp['symbol']}USDT┃{vol_str}┃{tf_disp}"
                         )
                         telegram_notifier.send_message(msg)
         except Exception as e:
