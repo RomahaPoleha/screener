@@ -279,9 +279,16 @@ async def impulse_checker():
                                   43200:'12h',86400:'1d',259200:'3d',604800:'1w',2592000:'1M'}
                         tf = tf_map.get(imp['window'], '1m')
                         tf_disp = (tf[:-1] + 'м') if (tf.endswith('m') and not tf.endswith('M')) else tf
+                        vol = imp['volume']
+                        if vol >= 1e6:
+                            vol_str = f"${vol/1e6:.1f}M"
+                        elif vol >= 1e3:
+                            vol_str = f"${vol/1e3:.1f}K"
+                        else:
+                            vol_str = f"${vol:.0f}"
                         msg = (
                             f"{arrow} {sign}{imp['price_change']:.2f}% ┃ "
-                            f"{imp['symbol']}USDT ┃ ОБЪЕМ ┃ {tf_disp}"
+                            f"{imp['symbol']}USDT ┃ {vol_str} ┃ {tf_disp}"
                         )
                         telegram_notifier.send_message(msg)
         except Exception as e:
