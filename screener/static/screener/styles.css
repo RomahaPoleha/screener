@@ -705,31 +705,31 @@ a:hover { color: #FFA500; }
 .tf-menu {
   display: none; position: absolute; top: 100%; left: 0; margin-top: 4px;
   background: #1e1e2f; border: 2px solid var(--accent);
-  border-radius: 6px; padding: 16px 24px; min-width: 280px;
+  border-radius: 6px; padding: 8px 12px; min-width: 180px;
   box-shadow: 0 0 20px rgba(240, 165, 0, 0.15), inset 0 0 30px rgba(0, 0, 0, 0.3);
   max-height: 70vh; overflow-y: auto; z-index: 30;
 }
 .tf-menu-wrap.open .tf-menu { display: block; }
 .tf-cat-title {
-  color: #c0c0c0; font-size: 15px; font-weight: bold;
-  margin-top: 14px; margin-bottom: 6px; letter-spacing: 0.5px;
+  color: #c0c0c0; font-size: 10px; font-weight: bold;
+  margin-top: 8px; margin-bottom: 2px; letter-spacing: 0.5px;
 }
 .tf-cat-title:first-child { margin-top: 0; }
 .tf-menu-item {
-  display: flex; align-items: center; padding: 6px 12px; margin: 2px 0;
+  display: flex; align-items: center; padding: 2px 8px; margin: 0;
   border-radius: 4px; cursor: pointer; transition: all 0.2s ease;
-  color: #d0d0d0; font-size: 14px; position: relative;
+  color: #d0d0d0; font-size: 10px; position: relative;
   text-transform: none;
 }
 .tf-menu-item:hover { background: rgba(240, 165, 0, 0.1); color: #fff; }
 .tf-menu-item.active { background: var(--accent); color: #1a1a2e; font-weight: bold; }
 .tf-dot {
-  width: 6px; height: 6px; background: var(--accent);
-  border-radius: 50%; margin-right: 10px; flex-shrink: 0;
+  width: 4px; height: 4px; background: var(--accent);
+  border-radius: 50%; margin-right: 8px; flex-shrink: 0;
 }
 .tf-menu-item.active .tf-dot { background: #1a1a2e; }
 .tf-label { flex: 1; }
-.tf-check { margin-left: auto; font-size: 16px; display: none; }
+.tf-check { margin-left: auto; font-size: 12px; display: none; }
 .tf-menu-item.active .tf-check { display: block; }
 
 .main-layout { display: flex; height: 100vh; padding-top: 128px; padding-bottom: 32px; padding-left: 0; padding-right: 0; }
