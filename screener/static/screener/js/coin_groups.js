@@ -101,7 +101,7 @@ function renderGroupsModal() {
         html += `<div style="margin-bottom:14px;">
             <div style="display:flex; align-items:center; gap:8px; margin-bottom:6px;">
                 <span style="width:12px; height:12px; background:${c.hex}; display:inline-block;"></span>
-                <span style="font-size:11px; font-weight:700; color:${c.hex}; text-transform:uppercase; letter-spacing:1px;">${c.label} (${symbols.length})</span>
+                <span style="font-size:11px; font-weight:700; color:${c.hex}; text-transform:uppercase; letter-spacing:1px;">${getColorGroupName(c)} (${symbols.length})</span>
                 ${symbols.length >= 2 ? `<button onclick="openCollageFromModal('${c.id}')" style="margin-left:auto; padding:2px 8px; background:#2a2a2a; border:1px solid #444444; color:#ffffff; font-size:10px; font-weight:700; cursor:pointer; text-transform:uppercase; letter-spacing:0.5px;">Коллаж</button>` : ''}
                 ${symbols.length >= 1 ? `<button onclick="clearColorGroup('${c.id}')" style="margin-left:auto; padding:2px 6px; background:#555; border:1px solid #777; color:#fff; font-size:10px; font-weight:700; cursor:pointer; text-transform:uppercase; letter-spacing:0.5px;">Очистить</button>` : ''}
             </div>`;
@@ -129,8 +129,88 @@ function clearColorGroup(colorId) {
     renderGroupsModal();
 }
 
-function openChartFromGroup(symbol) {
-    if (collageState) exitCollage();
-    bootstrap.Modal.getInstance(document.getElementById('coinGroupsModal')).hide();
-    openChart(symbol);
+// ==========================================
+// ФИЛЬТР «ВСЕ / ИЗБРАННЫЕ»
+// ==========================================
+let coinViewMode = localStorage.getItem('coinViewMode') || 'all';
+let selectedColorGroups = [];
+try { selectedColorGroups = JSON.parse(localStorage.getItem('selectedColorGroups') || '[]'); } catch(e) { selectedColorGroups = []; }
+let colorGroupNames = {};
+try { colorGroupNames = JSON.parse(localStorage.getItem('colorGroupNames') || '{}'); } catch(e) { colorGroupNames = {}; }
+
+function getColorGroupName(c) {
+    return (colorGroupNames && colorGroupNames[c.id]) ? colorGroupNames[c.id] : c.label;
 }
+
+function isCoinVisibleByView(coin) {
+    if (coinViewMode === 'all') return true;
+    const cid = coinColors[coin.symbol];
+    if (!cid) return false;
+    if (!selectedColorGroups.includes(cid)) return false;
+    return true;
+}
+
+function setCoinView(mode) {
+    if (mode === 'all') {
+        coinViewMode = 'all';
+        localStorage.setItem('coinViewMode', 'all');
+        updateCoinViewTabs();
+        if (typeof applyLocalFilters === 'function') applyLocalFilters();
+    } else {
+        openFavGroupsPopup();
+    }
+}
+
+function openFavGroupsPopup() {
+    const popup = document.getElementById('favGroupsPopup');
+    if (!popup) return;
+    const tabs = document.getElementById('coinViewTabs');
+    if (tabs) {
+        popup.style.top = (tabs.offsetTop + tabs.offsetHeight + 4) + 'px';
+        popup.style.left = tabs.offsetLeft + 'px';
+    }
+    let html = '<div class="fav-groups-title">Избранные группы</div>';
+    COIN_COLOR_OPTIONS.forEach(c => {
+        const checked = selectedColorGroups.includes(c.id) ? 'checked' : '';
+        html += `<label class="fav-group-item"><input type="checkbox" data-color="${c.id}" ${checked} onchange="toggleFavGroup('${c.id}', this.checked)"> <span style="color:${c.hex};">${getColorGroupName(c)}</span></label>`;
+    });
+    html += '<button onclick="applyFavGroups()" class="fav-apply-btn">Применить</button>';
+    popup.innerHTML = html;
+    popup.style.display = 'block';
+}
+
+function toggleFavGroup(colorId, checked) {
+    if (checked) { if (!selectedColorGroups.includes(colorId)) selectedColorGroups.push(colorId); }
+    else { selectedColorGroups = selectedColorGroups.filter(x => x !== colorId); }
+}
+
+function applyFavGroups() {
+    coinViewMode = 'fav';
+    localStorage.setItem('coinViewMode', 'fav');
+    localStorage.setItem('selectedColorGroups', JSON.stringify(selectedColorGroups));
+    const popup = document.getElementById('favGroupsPopup');
+    if (popup) popup.style.display = 'none';
+    updateCoinViewTabs();
+    if (typeof applyLocalFilters === 'function') applyLocalFilters();
+}
+
+function updateCoinViewTabs() {
+    document.querySelectorAll('.coin-view-tab').forEach(t => {
+        const v = t.dataset.view;
+        const active = (v === 'all' && coinViewMode === 'all') || (v === 'fav' && coinViewMode === 'fav');
+        t.classList.toggle('active', active);
+    });
+}
+
+document.addEventListener('click', (e) => {
+    const popup = document.getElementById('favGroupsPopup');
+    const tabs = document.getElementById('coinViewTabs');
+    if (!popup || popup.style.display === 'none') return;
+    if (popup.contains(e.target)) return;
+    if (tabs && tabs.contains(e.target)) return;
+    popup.style.display = 'none';
+});
+
+document.addEventListener('DOMContentLoaded', () => {
+    updateCoinViewTabs();
+});

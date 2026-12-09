@@ -733,6 +733,71 @@ a:hover { color: #FFA500; }
 .tf-menu-item.active .tf-check { display: block; }
 
 .main-layout { display: flex; height: 100vh; padding-top: 128px; padding-bottom: 32px; padding-left: 0; padding-right: 0; }
+/* ===== COIN VIEW TABS ===== */
+.coin-view-tabs {
+  display: flex;
+  gap: 6px;
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--border-soft);
+  background: var(--bg-glass);
+  flex-shrink: 0;
+}
+.coin-view-tab {
+  padding: 4px 12px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  cursor: pointer;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-soft);
+  background: var(--bg-glass-strong);
+  transition: all 0.15s;
+  user-select: none;
+}
+.coin-view-tab:hover { color: var(--text); border-color: var(--accent); background: var(--accent-soft); }
+.coin-view-tab.active { background: var(--accent); color: #000; border-color: var(--accent); }
+.fav-groups-popup {
+  position: absolute;
+  z-index: 10003;
+  background: var(--bg-glass-strong);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 10px;
+  min-width: 200px;
+  box-shadow: var(--shadow);
+}
+.fav-groups-title {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  margin-bottom: 8px;
+}
+.fav-group-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 0;
+  font-size: 12px;
+  color: var(--text);
+  cursor: pointer;
+}
+.fav-apply-btn {
+  margin-top: 8px;
+  width: 100%;
+  padding: 4px 8px;
+  background: var(--accent);
+  color: #000;
+  border: none;
+  border-radius: var(--radius-sm);
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  cursor: pointer;
+}
 .left-panel {
   flex: 1; display: flex; flex-direction: column;
   min-width: 0; border-right: 1px solid var(--border-soft);

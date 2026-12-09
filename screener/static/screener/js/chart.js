@@ -615,7 +615,6 @@ function updateHistoryButtonTextAfterLoad() {
     if (!btn || !currentTF) return;
     
     const tfMap = {
-        '1s':  '1 день',
         '1m':  '3 дня',
         '3m':  '1 месяц',
         '5m':  'неделю',

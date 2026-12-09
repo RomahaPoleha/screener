@@ -270,7 +270,7 @@ async def impulse_checker():
                     if telegram_notifier.is_configured():
                         arrow = '🟩' if imp['direction'] == 'up' else '🟥'
                         sign = '+' if imp['direction'] == 'up' else '−'
-                        tf_map = {1:'1s',60:'1m',180:'3m',300:'5m',900:'15m',1800:'30m',
+                        tf_map = {60:'1m',180:'3m',300:'5m',900:'15m',1800:'30m',
                                   3600:'1h',7200:'2h',14400:'4h',21600:'6h',28800:'8h',
                                   43200:'12h',86400:'1d',259200:'3d',604800:'1w',2592000:'1M'}
                         tf = tf_map.get(imp['window'], '1m')

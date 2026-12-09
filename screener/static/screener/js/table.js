@@ -218,6 +218,7 @@ function applyLocalFilters() {
     let filtered = allCoins.filter(coin => {
         if (coin.volume < minVol || coin.change < minChange) return false;
         if (searchVal && !coin.symbol.includes(searchVal)) return false;
+        if (typeof isCoinVisibleByView === 'function' && !isCoinVisibleByView(coin)) return false;
         return true;
     });
 

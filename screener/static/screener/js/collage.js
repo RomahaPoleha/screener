@@ -151,7 +151,7 @@ function closeChartOverlay() {
         const _controls = document.getElementById('collageControls');
         if (_controls) _controls.style.display = 'flex';
         const _reconContainer = document.getElementById('reconPanelContainer');
-        if (_reconContainer && typeof reconEnabled !== 'undefined' && reconEnabled) _reconContainer.style.display = 'flex';
+        if (_reconContainer && typeof reconEnabled !== 'undefined' && reconEnabled) { _reconContainer.style.display = 'flex'; _reconContainer.style.visibility = 'visible'; _reconContainer.style.opacity = '1'; }
         const activeSymbols = collageCharts.map(e => e.symbol);
         if (typeof startCollageScalpUpdates === 'function') startCollageScalpUpdates(activeSymbols);
         if (typeof reconEnabled !== 'undefined' && reconEnabled && typeof startCollageReconUpdates === 'function') startCollageReconUpdates(activeSymbols);
@@ -163,7 +163,7 @@ function closeChartOverlay() {
     const _wrap = document.getElementById('collageWrap');
     if (_wrap) { _wrap.style.display = 'none'; _wrap.innerHTML = ''; }
     const _reconContainer = document.getElementById('reconPanelContainer');
-    if (_reconContainer) _reconContainer.style.display = 'none';
+    if (_reconContainer) { _reconContainer.style.visibility = 'hidden'; _reconContainer.style.opacity = '0'; }
     const _controls = document.getElementById('collageControls');
     if (_controls) _controls.style.display = 'none';
 
@@ -955,7 +955,7 @@ function drawCollageDrawings(chart, candleSeries, container, symbol, chartData) 
                 const lastCandle = chartData[chartData.length - 1];
                 const lastX = chart.timeScale().timeToCoordinate(lastCandle.time);
                 if (lastX !== null) {
-                    const secondsPerBar = {'1s':1,'1m':60,'3m':180,'5m':300,'15m':900,'30m':1800,'1h':3600,'2h':7200,'4h':14400,'6h':21600,'8h':28800,'12h':43200,'1d':86400,'3d':259200,'1w':604800,'1M':2592000}[currentTF] || 60;
+                    const secondsPerBar = {'1m':60,'3m':180,'5m':300,'15m':900,'30m':1800,'1h':3600,'2h':7200,'4h':14400,'6h':21600,'8h':28800,'12h':43200,'1d':86400,'3d':259200,'1w':604800,'1M':2592000}[currentTF] || 60;
                     const barsOffset = (time - lastCandle.time) / secondsPerBar;
                     const chartWidth = container.clientWidth;
                     const barsCount = visibleRange.to - visibleRange.from;

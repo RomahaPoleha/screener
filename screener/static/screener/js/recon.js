@@ -423,6 +423,8 @@ function ensureReconPanel() {
     const container = document.getElementById('reconPanelContainer');
     if (!container) return;
     container.style.display = 'flex';
+    container.style.visibility = 'visible';
+    container.style.opacity = '1';
     if (!container.dataset.hasClickListener) {
         container.addEventListener('click', (e) => {
             const allToggle = e.target.closest('.recon-toggle-all');
@@ -440,7 +442,8 @@ function ensureReconPanel() {
 function removeReconPanel() {
     const container = document.getElementById('reconPanelContainer');
     if (container) {
-        container.style.display = 'none';
+        container.style.visibility = 'hidden';
+        container.style.opacity = '0';
         container.innerHTML = '';
     }
     reconPanelEl = null;
