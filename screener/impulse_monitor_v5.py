@@ -267,10 +267,6 @@ async def impulse_checker():
                 existing = impulses + existing
                 cache.set('impulse:recent', existing[:50], 300)
                 for imp in impulses:
-                    _logger.info(
-                        f"IMPULSE: {imp['symbol']} {imp['direction'].upper()} "
-                        f"{imp['price_change']}% (window: {imp['window']}s)"
-                    )
                     if telegram_notifier.is_configured():
                         arrow = '🟩' if imp['direction'] == 'up' else '🟥'
                         sign = '+' if imp['direction'] == 'up' else '−'
@@ -305,22 +301,6 @@ async def main():
 
 
 def start_impulse_monitor():
-    # Тест Telegram при старте + дебаг env
-    import os
-    _logger.info(f"Env debug: TELEGRAM_BOT_TOKEN={'set' if os.getenv('TELEGRAM_BOT_TOKEN') else 'MISSING'}")
-    _logger.info(f"Env debug: TELEGRAM_CHAT_ID={'set' if os.getenv('TELEGRAM_CHAT_ID') else 'MISSING'}")
-    _logger.info(f"Env debug: TELEGRAM_ENABLED={'set' if os.getenv('TELEGRAM_ENABLED') else 'MISSING'}")
-    _logger.info(f"Env debug: TELEGRAM_PROXY_URL={'set' if os.getenv('TELEGRAM_PROXY_URL') else 'MISSING'}")
-
-    try:
-        if telegram_notifier.is_configured():
-            ok, resp = telegram_notifier.send_message("🧪 Impulse monitor started (test)", force=True)
-            _logger.info(f"Telegram test: ok={ok}, resp={resp}")
-        else:
-            _logger.warning("Telegram not configured — check env vars")
-    except Exception as e:
-        _logger.error(f"Telegram test failed: {e}")
-
     try:
         asyncio.run(main())
     except Exception as e:
