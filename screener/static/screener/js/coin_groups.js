@@ -102,7 +102,6 @@ function renderGroupsModal() {
             <div style="display:flex; align-items:center; gap:8px; margin-bottom:6px;">
                 <span style="width:12px; height:12px; background:${c.hex}; display:inline-block;"></span>
                 <span style="font-size:11px; font-weight:700; color:${c.hex}; text-transform:uppercase; letter-spacing:1px;">${getColorGroupName(c)} (${symbols.length})</span>
-                ${symbols.length >= 2 ? `<button onclick="openCollageFromModal('${c.id}')" style="margin-left:auto; padding:2px 8px; background:#2a2a2a; border:1px solid #444444; color:#ffffff; font-size:10px; font-weight:700; cursor:pointer; text-transform:uppercase; letter-spacing:0.5px;">Коллаж</button>` : ''}
                 ${symbols.length >= 1 ? `<button onclick="clearColorGroup('${c.id}')" style="margin-left:auto; padding:2px 6px; background:#555; border:1px solid #777; color:#fff; font-size:10px; font-weight:700; cursor:pointer; text-transform:uppercase; letter-spacing:0.5px;">Очистить</button>` : ''}
             </div>`;
 

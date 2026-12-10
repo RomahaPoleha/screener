@@ -6,13 +6,11 @@
     <button class="tf-btn" id="collagePrev" onclick="collagePrevPage()">‹</button>
     <span id="collagePageInfo" style="font-size:11px; color:#999999; font-weight:700; letter-spacing:0.5px;">1/1</span>
     <button class="tf-btn" id="collageNext" onclick="collageNextPage()">›</button>
-    <select id="collageLayoutSelect" onchange="changeCollageLayout(this.value)" style="background:#2a2a2a; border:1px solid #444444; color:#ffffff; font-size:10px; font-weight:700; padding:2px 4px; cursor:pointer; text-transform:uppercase; letter-spacing:0.5px;">
-        <option value="2x2">2×2 (4)</option>
-        <option value="4x2">4×2 (8)</option>
-        <option value="2x1">2×1 (2)</option>
-        <option value="4x4">4×4 (16)</option>
-    </select>
-    <button class="tf-btn" onclick="exitCollage()" style="color:#ef4444; border-color:#7f1d1d;">✕ Коллаж</button>
+    <button class="tf-btn" id="collageSettingsBtn" onclick="toggleCollageSettings()" style="color:#f0a500; border-color:#f0a500;">⚙</button>
+    <button class="tf-btn" onclick="exitCollage()" style="color:#ef4444; border-color:#7f1d1d;">✕</button>
+    <div id="collageSettingsPanel" style="display:none; position:absolute; top:100%; right:0; margin-top:6px; z-index:10004; background:#1e1e2f; border:2px solid #f09020; border-radius:12px; padding:12px; width:360px; max-width:95vw; color:#fff; font-size:12px; box-shadow:0 0 30px rgba(240,144,32,0.15);">
+    {% include "screener/partials/_collage_settings_panel.html" %}
+</div>
     <div style="width:1px; height:16px; background:#333333;"></div>
 </div>
 

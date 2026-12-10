@@ -1,0 +1,127 @@
+<div class="collage-settings-section">
+  <div class="collage-settings-title">Загрузка по:</div>
+
+  <div class="collage-radio-row">
+    <input type="radio" name="collageLoadBy" id="cl_price" value="price" checked>
+    <label class="collage-radio-custom" for="cl_price"></label>
+    <label class="collage-radio-label" for="cl_price">Изменению цены</label>
+    <div class="collage-toggle-group" id="cl_priceToggles">
+      <button class="collage-toggle-btn active" data-value="up">Рост (+)</button>
+      <button class="collage-toggle-btn" data-value="down">Падение (−)</button>
+    </div>
+  </div>
+
+  <div class="collage-radio-row">
+    <input type="radio" name="collageLoadBy" id="cl_deals" value="deals">
+    <label class="collage-radio-custom" for="cl_deals"></label>
+    <label class="collage-radio-label" for="cl_deals">Сделкам</label>
+    <div class="collage-toggle-group" id="cl_dealsToggles">
+      <button class="collage-toggle-btn active" data-value="more">Больше</button>
+      <button class="collage-toggle-btn" data-value="less">Меньше</button>
+    </div>
+  </div>
+
+  <div class="collage-radio-row">
+    <input type="radio" name="collageLoadBy" id="cl_volume" value="volume">
+    <label class="collage-radio-custom" for="cl_volume"></label>
+    <label class="collage-radio-label" for="cl_volume">Объёму</label>
+    <div class="collage-toggle-group" id="cl_volumeToggles">
+      <button class="collage-toggle-btn active" data-value="more">Больше</button>
+      <button class="collage-toggle-btn" data-value="less">Меньше</button>
+    </div>
+  </div>
+
+  <div class="collage-radio-row">
+    <input type="radio" name="collageLoadBy" id="cl_natru1" value="natru1">
+    <label class="collage-radio-custom" for="cl_natru1"></label>
+    <label class="collage-radio-label" for="cl_natru1">Натру 1 топ</label>
+  </div>
+
+  <div class="collage-radio-row">
+    <input type="radio" name="collageLoadBy" id="cl_natru5" value="natru5">
+    <label class="collage-radio-custom" for="cl_natru5"></label>
+    <label class="collage-radio-label" for="cl_natru5">Натру 5 топ</label>
+  </div>
+</div>
+
+<div class="collage-settings-section">
+  <div class="collage-settings-title">Загрузить с группы:</div>
+
+  <div class="collage-radio-row">
+    <input type="radio" name="collageGroup" id="cl_grpAll" value="all" checked>
+    <label class="collage-radio-custom" for="cl_grpAll"></label>
+    <label class="collage-radio-label" for="cl_grpAll">Все монеты</label>
+  </div>
+  <div class="collage-radio-row">
+    <input type="radio" name="collageGroup" id="cl_grpRed" value="red">
+    <label class="collage-radio-custom" for="cl_grpRed"></label>
+    <div class="collage-color-swatch red"></div>
+    <label class="collage-radio-label" for="cl_grpRed">Красная</label>
+  </div>
+  <div class="collage-radio-row">
+    <input type="radio" name="collageGroup" id="cl_grpYellow" value="yellow">
+    <label class="collage-radio-custom" for="cl_grpYellow"></label>
+    <div class="collage-color-swatch yellow"></div>
+    <label class="collage-radio-label" for="cl_grpYellow">Жёлтая</label>
+  </div>
+  <div class="collage-radio-row">
+    <input type="radio" name="collageGroup" id="cl_grpBlue" value="blue">
+    <label class="collage-radio-custom" for="cl_grpBlue"></label>
+    <div class="collage-color-swatch blue"></div>
+    <label class="collage-radio-label" for="cl_grpBlue">Синяя</label>
+  </div>
+  <div class="collage-radio-row">
+    <input type="radio" name="collageGroup" id="cl_grpGreen" value="green">
+    <label class="collage-radio-custom" for="cl_grpGreen"></label>
+    <div class="collage-color-swatch green"></div>
+    <label class="collage-radio-label" for="cl_grpGreen">Зелёная</label>
+  </div>
+</div>
+
+<div class="collage-settings-section">
+  <div class="collage-settings-title">Частота обновления графиков:</div>
+  <div class="collage-slider-container">
+    <input type="range" id="cl_freqSlider" min="10" max="60" value="30" step="1">
+    <div class="collage-slider-value" id="cl_freqValue">30 сек</div>
+  </div>
+  <div class="collage-slider-labels">
+    <span>10 сек</span>
+    <span>1 мин</span>
+  </div>
+</div>
+
+<div class="collage-settings-section">
+  <div class="collage-settings-title">Коллаж:</div>
+  <div class="collage-grid">
+    <div class="collage-row">
+      <input type="radio" name="collageLayout" id="cl_2x2" value="2x2">
+      <label class="collage-radio-custom" for="cl_2x2"></label>
+      <label class="collage-layout-label" for="cl_2x2">2×2 (4)</label>
+    </div>
+    <div class="collage-row">
+      <input type="radio" name="collageLayout" id="cl_4x2" value="4x2">
+      <label class="collage-radio-custom" for="cl_4x2"></label>
+      <label class="collage-layout-label" for="cl_4x2">4×2 (8)</label>
+    </div>
+    <div class="collage-row">
+      <input type="radio" name="collageLayout" id="cl_2x1" value="2x1">
+      <label class="collage-radio-custom" for="cl_2x1"></label>
+      <label class="collage-layout-label" for="cl_2x1">2×1 (2)</label>
+    </div>
+    <div class="collage-row">
+      <input type="radio" name="collageLayout" id="cl_4x4" value="4x4" checked>
+      <label class="collage-radio-custom" for="cl_4x4"></label>
+      <label class="collage-layout-label" for="cl_4x4">4×4 (16)</label>
+    </div>
+    <div class="collage-row">
+      <input type="radio" name="collageLayout" id="cl_4x6" value="4x6">
+      <label class="collage-radio-custom" for="cl_4x6"></label>
+      <label class="collage-layout-label" for="cl_4x6">4×6 (24)</label>
+    </div>
+  </div>
+</div>
+
+<div style="display:flex; gap:8px; justify-content:flex-end; margin-top:12px;">
+  <button class="tf-btn" onclick="closeCollageSettings()">Отмена</button>
+  <button class="tf-btn" onclick="applyCollageSettings()" style="background:#f0a500; color:#000; border-color:#f0a500;">Применить</button>
+</div>

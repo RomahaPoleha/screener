@@ -733,6 +733,37 @@ a:hover { color: #FFA500; }
 .tf-menu-item.active .tf-check { display: block; }
 
 .main-layout { display: flex; height: 100vh; padding-top: 128px; padding-bottom: 32px; padding-left: 0; padding-right: 0; }
+/* ===== COLLAGE SETTINGS PANEL ===== */
+.collage-settings-section { margin-bottom: 14px; }
+.collage-settings-section + .collage-settings-section { border-top: 1px solid #333; padding-top: 10px; }
+.collage-settings-title { font-size: 12px; font-weight: 700; margin-bottom: 8px; color: #fff; }
+.collage-radio-row { display: flex; align-items: center; margin-bottom: 6px; gap: 8px; }
+.collage-radio-row input[type="radio"] { display: none; }
+.collage-radio-custom { width: 16px; height: 16px; border-radius: 50%; border: 2px solid #555; display: flex; align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0; }
+.collage-radio-row input[type="radio"]:checked + .collage-radio-custom { border-color: #f09020; }
+.collage-radio-row input[type="radio"]:checked + .collage-radio-custom::after { content: ''; width: 8px; height: 8px; border-radius: 50%; background: #f09020; display: block; }
+.collage-radio-label { font-size: 12px; color: #ccc; cursor: pointer; flex: 1; }
+.collage-toggle-group { display: flex; gap: 0; margin-left: auto; }
+.collage-toggle-btn { padding: 3px 10px; font-size: 11px; border: 1px solid #444; background: #2a2a3e; color: #aaa; cursor: pointer; }
+.collage-toggle-btn:first-child { border-radius: 6px 0 0 6px; }
+.collage-toggle-btn:last-child { border-radius: 0 6px 6px 0; }
+.collage-toggle-btn.active { background: #f09020; color: #fff; border-color: #f09020; }
+.collage-color-swatch { width: 14px; height: 14px; border-radius: 4px; flex-shrink: 0; }
+.collage-color-swatch.red { background: #e74c3c; }
+.collage-color-swatch.yellow { background: #f1c40f; }
+.collage-color-swatch.blue { background: #3498db; }
+.collage-color-swatch.green { background: #2ecc71; }
+.collage-slider-container { display: flex; align-items: center; gap: 10px; margin-top: 4px; }
+.collage-slider-value { background: #2a2a3e; border: 1px solid #444; border-radius: 6px; padding: 2px 8px; font-size: 11px; color: #fff; min-width: 45px; text-align: center; flex-shrink: 0; }
+.collage-slider-labels { display: flex; justify-content: space-between; font-size: 10px; color: #888; margin-top: 4px; }
+.collage-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.collage-row { display: flex; align-items: center; gap: 8px; }
+.collage-row input[type="radio"] { display: none; }
+.collage-row input[type="radio"]:checked + .collage-radio-custom { border-color: #f09020; }
+.collage-row input[type="radio"]:checked + .collage-radio-custom::after { content: ''; width: 8px; height: 8px; border-radius: 50%; background: #f09020; display: block; }
+.collage-layout-label { font-size: 12px; color: #ccc; cursor: pointer; }
+#cl_freqSlider { -webkit-appearance: none; appearance: none; flex: 1; height: 4px; border-radius: 3px; background: linear-gradient(to right, #f09020 0%, #f09020 50%, #333 50%, #333 100%); outline: none; cursor: pointer; }
+#cl_freqSlider::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 14px; height: 14px; border-radius: 50%; background: #f09020; border: 2px solid #fff; cursor: pointer; }
 /* ===== COIN VIEW TABS ===== */
 .coin-view-tabs {
   display: flex;

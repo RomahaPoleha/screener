@@ -24,12 +24,18 @@ function changeCollageLayout(value) {
 
 // Переменные для умного обновления скальпа в коллаже
 let collageScalpTimer = null;
+let collageRefreshTimer = null;
 let collageScalpCache = {};
 
 function openCollage(colorId) {
     const symbols = Object.keys(coinColors).filter(s => coinColors[s] === colorId).sort();
     if (symbols.length < 2) return;
-    window.collageState = { colorId, symbols, page: 0 };
+    enterCollage(symbols, colorId);
+}
+
+function enterCollage(symbols, colorId) {
+    if (!symbols || symbols.length < 1) return;
+    window.collageState = { colorId: colorId || null, symbols, page: 0 };
     els.chartWrapper.style.display = 'none';
 
     // Показать Recon-панель в коллаже
@@ -60,11 +66,25 @@ function openCollage(colorId) {
     const wrap = document.getElementById('collageWrap');
     if (wrap) wrap.style.display = 'grid';
 
-    // Установить значение dropdown
     const sel = document.getElementById('collageLayoutSelect');
     if (sel) sel.value = collageLayout;
 
     renderCollagePage();
+
+    // Периодическое обновление списка монет коллажа по частоте из настроек
+    if (collageRefreshTimer) clearInterval(collageRefreshTimer);
+    const freqMs = ((typeof getCollageSettings === 'function' ? (getCollageSettings().frequency || 30) : 30)) * 1000;
+    collageRefreshTimer = setInterval(() => {
+        if (!window.collageState) { clearInterval(collageRefreshTimer); collageRefreshTimer = null; return; }
+        if (typeof getCollageSymbols !== 'function') return;
+        const s = (typeof getCollageSettings === 'function') ? getCollageSettings() : null;
+        const newSymbols = getCollageSymbols(s);
+        if (newSymbols.length > 0 && JSON.stringify(newSymbols) !== JSON.stringify(window.collageState.symbols)) {
+            window.collageState.symbols = newSymbols;
+            window.collageState.page = 0;
+            renderCollagePage();
+        }
+    }, freqMs);
 }
 
 function exitCollage() {
@@ -124,6 +144,8 @@ function openChartOverlay(symbol) {
     els.pencilCanvas.style.display = '';
     const historyBtn = document.getElementById('loadHistoryBtn');
     if (historyBtn) historyBtn.style.display = '';
+    const tigerLinkBtn = document.getElementById('tigerLinkBtn');
+    if (tigerLinkBtn) { tigerLinkBtn.style.display = ''; tigerLinkBtn.style.zIndex = '20'; }
 
     openChart(symbol);
 }
@@ -151,7 +173,15 @@ function closeChartOverlay() {
         const _controls = document.getElementById('collageControls');
         if (_controls) _controls.style.display = 'flex';
         const _reconContainer = document.getElementById('reconPanelContainer');
-        if (_reconContainer && typeof reconEnabled !== 'undefined' && reconEnabled) { _reconContainer.style.display = 'flex'; _reconContainer.style.visibility = 'visible'; _reconContainer.style.opacity = '1'; }
+        if (_reconContainer && typeof reconEnabled !== 'undefined' && reconEnabled) {
+            _reconContainer.style.display = 'flex';
+            _reconContainer.style.visibility = 'visible';
+            _reconContainer.style.opacity = '1';
+            if (typeof ensureReconPanel === 'function') ensureReconPanel();
+            if (typeof renderReconPanel === 'function') renderReconPanel();
+        }
+        const tigerLinkBtn2 = document.getElementById('tigerLinkBtn');
+        if (tigerLinkBtn2) tigerLinkBtn2.style.display = 'none';
         const activeSymbols = collageCharts.map(e => e.symbol);
         if (typeof startCollageScalpUpdates === 'function') startCollageScalpUpdates(activeSymbols);
         if (typeof reconEnabled !== 'undefined' && reconEnabled && typeof startCollageReconUpdates === 'function') startCollageReconUpdates(activeSymbols);
@@ -261,16 +291,9 @@ function renderCollagePage() {
             cell.innerHTML = `
                 <div class="collage-label" id="collageLabel_${i}"></div>
                 <div id="collageChart_${i}" style="width:100%;height:100%;"></div>
-                <div class="collage-expand-btn" data-symbol="${sym}" title="Открыть полный график">
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                        <path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/>
-                    </svg>
-                </div>
             `;
-
-            const expandBtn = cell.querySelector('.collage-expand-btn');
-            expandBtn.addEventListener('click', (e) => {
-                e.stopPropagation();
+            cell.addEventListener('contextmenu', (e) => {
+                e.preventDefault();
                 openChartOverlay(sym);
             });
         } else {
@@ -423,10 +446,12 @@ function startCollageScalpUpdates(symbols) {
     if (collageScalpTimer) clearInterval(collageScalpTimer);
     collageScalpCache = {};
 
+const freq = (typeof getCollageSettings === 'function') ? (getCollageSettings().frequency || 5) * 1000 : 5000;
     collageScalpTimer = setInterval(async () => {
         if (!window.collageState) {
-            stopCollageScalpUpdates();
+stopCollageScalpUpdates();
     stopCollageReconUpdates();
+    if (collageRefreshTimer) { clearInterval(collageRefreshTimer); collageRefreshTimer = null; }
             return;
         }
 
@@ -488,7 +513,7 @@ function startCollageScalpUpdates(symbols) {
                 // Игнорируем ошибки сети для отдельных монет
             }
         }
-    }, 5000); // Обновление каждые 5 секунд
+    }, freq); // Обновление по настройке частоты
 }
 
 function stopCollageScalpUpdates() {
