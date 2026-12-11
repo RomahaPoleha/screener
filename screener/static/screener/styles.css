@@ -64,6 +64,7 @@ a:hover { color: #FFA500; }
 }
 
 /* ===== НАВИГАЦИЯ (port from React Navbar) ===== */
+.navbar > div { position: relative; z-index: 1; }
 .navbar {
   position: fixed;
   top: 0;
