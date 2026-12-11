@@ -352,10 +352,44 @@ function redrawAllPersistentDrawings() {
         pencilCtx.moveTo(startX, y);
         pencilCtx.lineTo(endX, y);
         pencilCtx.stroke();
-        pencilCtx.fillStyle = hl.color || '#f59e0b';
-        pencilCtx.font = '10px sans-serif';
-        pencilCtx.textAlign = 'right';
-        pencilCtx.fillText(hl.price.toFixed(currentPrecision), els.pencilCanvas.width - 4, y - 4);
+        const hlPriceText = hl.price.toFixed(currentPrecision);
+        pencilCtx.font = '14px sans-serif';
+        const textMetrics = pencilCtx.measureText(hlPriceText);
+        const textWidth = textMetrics.width;
+        const textHeight = 14;
+        const padX = 7;
+        const padY = 4;
+        const cx = startX + 40 + textWidth / 2;
+        const cy = y - 18 - textHeight / 2;
+        pencilCtx.setLineDash([]);
+        pencilCtx.strokeStyle = '#f59e0b';
+        pencilCtx.lineWidth = 1;
+        const rectX = cx - (textWidth / 2 + padX);
+        const rectY = cy - (textHeight / 2 + padY);
+        const rectW = textWidth + padX * 2;
+        const rectH = textHeight + padY * 2;
+        const radius = 5;
+        pencilCtx.beginPath();
+        pencilCtx.roundRect(rectX, rectY, rectW, rectH, radius);
+        pencilCtx.stroke();
+        pencilCtx.fillStyle = '#ffffff';
+        pencilCtx.textAlign = 'center';
+        pencilCtx.textBaseline = 'middle';
+        pencilCtx.fillText(hlPriceText, cx, cy);
+        // Жирная точка на левом конце горизонтальной линии
+        const dotColor = hl.color || '#f59e0b';
+        pencilCtx.fillStyle = dotColor;
+        pencilCtx.beginPath();
+        pencilCtx.arc(startX, y, 4, 0, Math.PI * 2);
+        pencilCtx.fill();
+        // Диагональная линия от левого нижнего угла прямоугольника к точке
+        pencilCtx.strokeStyle = dotColor;
+        pencilCtx.lineWidth = 1;
+        pencilCtx.setLineDash([]);
+        pencilCtx.beginPath();
+        pencilCtx.moveTo(rectX, rectY + rectH);
+        pencilCtx.lineTo(startX, y);
+        pencilCtx.stroke();
     });
     pencilCtx.setLineDash([]);
     if (isDrawingTrendLine && trendLinePreview) {
