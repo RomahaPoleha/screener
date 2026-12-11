@@ -8,7 +8,8 @@
     <button class="tf-btn" id="collageNext" onclick="collageNextPage()">›</button>
     <button class="tf-btn" id="collageSettingsBtn" onclick="toggleCollageSettings()" style="color:#f0a500; border-color:#f0a500;">⚙</button>
     <button class="tf-btn" onclick="exitCollage()" style="color:#ef4444; border-color:#7f1d1d;">✕</button>
-    <div id="collageSettingsPanel" style="display:none; position:absolute; top:100%; right:0; margin-top:6px; z-index:10004; background:#1e1e2f; border:2px solid #f09020; border-radius:12px; padding:12px; width:360px; max-width:95vw; color:#fff; font-size:12px; box-shadow:0 0 30px rgba(240,144,32,0.15);">
+    <div id="collageSettingsBackdrop" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.5); z-index:10004;" onclick="closeCollageSettings()"></div>
+<div id="collageSettingsPanel" style="display:none; position:fixed; top:60px; left:50%; transform:translate(-50%, 0); z-index:10005; background:#1e1e2f; border:2px solid #f09020; border-radius:12px; padding:12px; width:360px; max-width:95vw; max-height:calc(100vh - 60px); overflow-y:auto; color:#fff; font-size:12px; box-shadow:0 0 30px rgba(240,144,32,0.15);">
     {% include "screener/partials/_collage_settings_panel.html" %}
 </div>
     <div style="width:1px; height:16px; background:#333333;"></div>

@@ -10,7 +10,7 @@ function getCollageSettings() {
         loadBy: collageSettings.loadBy || 'price',
         toggleValue: collageSettings.toggleValue || 'up',
         group: collageSettings.group || 'all',
-        frequency: collageSettings.frequency || 30,
+        frequency: collageSettings.frequency || 60,
         collage: collageSettings.collage || '4x4',
     };
 }
@@ -22,14 +22,13 @@ function saveCollageSettings(s) {
 
 function toggleCollageSettings() {
     const panel = document.getElementById('collageSettingsPanel');
+    const backdrop = document.getElementById('collageSettingsBackdrop');
     if (!panel) return;
     const open = panel.style.display === 'none' || panel.style.display === '';
     if (open) {
-        // populate
         const s = getCollageSettings();
         const rb = document.querySelector(`input[name="collageLoadBy"][value="${s.loadBy}"]`);
         if (rb) rb.checked = true;
-        // toggles
         document.querySelectorAll('.collage-toggle-group').forEach(g => {
             g.querySelectorAll('.collage-toggle-btn').forEach(b => b.classList.remove('active'));
         });
@@ -44,18 +43,22 @@ function toggleCollageSettings() {
         const grp = document.querySelector(`input[name="collageGroup"][value="${s.group}"]`);
         if (grp) grp.checked = true;
         const sl = document.getElementById('cl_freqSlider');
-        if (sl) { sl.value = s.frequency; updateCollageSlider(); }
+        if (sl) { sl.value = Math.max(40, Math.min(180, s.frequency || 60)); updateCollageSlider(); }
         const lay = document.querySelector(`input[name="collageLayout"][value="${s.collage}"]`);
         if (lay) lay.checked = true;
+        if (backdrop) backdrop.style.display = 'block';
         panel.style.display = 'block';
     } else {
         panel.style.display = 'none';
+        if (backdrop) backdrop.style.display = 'none';
     }
 }
 
 function closeCollageSettings() {
     const panel = document.getElementById('collageSettingsPanel');
+    const backdrop = document.getElementById('collageSettingsBackdrop');
     if (panel) panel.style.display = 'none';
+    if (backdrop) backdrop.style.display = 'none';
 }
 
 function updateCollageSlider() {
@@ -67,7 +70,7 @@ function updateCollageSlider() {
     const max = parseInt(slider.max);
     const percent = ((val - min) / (max - min)) * 100;
     slider.style.background = `linear-gradient(to right, #f09020 0%, #f09020 ${percent}%, #333 ${percent}%, #333 100%)`;
-    freqValue.textContent = val >= 60 ? '1 мин' : val + ' сек';
+    freqValue.textContent = val >= 60 ? (val % 60 === 0 ? (val/60) + ' мин' : val + ' сек') : val + ' сек';
 }
 
 function applyCollageSettings() {
@@ -129,7 +132,17 @@ function getCollageSymbols(s) {
     return list.slice(0, n).map(c => c.symbol);
 }
 
-// wire toggle buttons
+document.addEventListener('click', (e) => {
+    const panel = document.getElementById('collageSettingsPanel');
+    const backdrop = document.getElementById('collageSettingsBackdrop');
+    const btn = document.getElementById('collageSettingsBtn');
+    if (!panel || panel.style.display === 'none') return;
+    if (panel.contains(e.target)) return;
+    if (btn && btn.contains(e.target)) return;
+    if (backdrop && backdrop.contains(e.target)) return;
+    panel.style.display = 'none';
+    if (backdrop) backdrop.style.display = 'none';
+});
 document.addEventListener('DOMContentLoaded', () => {
     document.querySelectorAll('.collage-toggle-group').forEach(group => {
         group.querySelectorAll('.collage-toggle-btn').forEach(btn => {
