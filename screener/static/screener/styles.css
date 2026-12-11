@@ -733,7 +733,7 @@ a:hover { color: #FFA500; }
 .tf-check { margin-left: auto; font-size: 12px; display: none; }
 .tf-menu-item.active .tf-check { display: block; }
 
-.main-layout { display: flex; height: 100vh; padding-top: 128px; padding-bottom: 32px; padding-left: 0; padding-right: 0; }
+.main-layout { display: flex; height: 100vh; padding-top: 50px; padding-bottom: 32px; padding-left: 0; padding-right: 0; }
 /* ===== COLLAGE SETTINGS PANEL ===== */
 .collage-settings-section { margin-bottom: 14px; }
 .collage-settings-section + .collage-settings-section { border-top: 1px solid #333; padding-top: 10px; }
