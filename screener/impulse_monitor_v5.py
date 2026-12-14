@@ -286,7 +286,12 @@ async def impulse_checker():
                             f"{arrow} {sign}{imp['price_change']:.2f}%┃"
                             f"{imp['symbol']}USDT┃{vol_str}┃{tf_disp}"
                         )
-                        telegram_notifier.send_message(msg)
+                        telegram_notifier.send_message(msg, reply_markup={
+                            'inline_keyboard': [[{
+                                'text': '📋 Копировать',
+                                'copy_text': {'text': f"{imp['symbol']}USDT"}
+                            }]]
+                        })
         except Exception as e:
             _logger.error(f"Impulse checker error: {e}")
 

@@ -56,7 +56,7 @@ class TelegramNotifier:
             return None
         return {'http': self.proxy_url, 'https': self.proxy_url}
 
-    def send_message(self, text, parse_mode='HTML', force=False):
+    def send_message(self, text, parse_mode='HTML', force=False, reply_markup=None):
         if not self.is_configured():
             return False, 'not configured'
 
@@ -73,6 +73,8 @@ class TelegramNotifier:
                 'parse_mode': parse_mode,
                 'disable_web_page_preview': True,
             }
+            if reply_markup is not None:
+                payload['reply_markup'] = reply_markup
             proxies = self._get_proxies()
             response = requests.post(
                 self.base_url,

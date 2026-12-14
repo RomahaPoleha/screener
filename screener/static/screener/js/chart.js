@@ -474,7 +474,7 @@ function applyCandlesToChart(history, fitContentFlag = true) {
     });
     candleSeries.setData(history.map(c => ({ ...c, time: safeTime(c.time) })));
     window.candleData = history.map(c => ({ ...c, time: safeTime(c.time) }));
-    if (history[0].volume !== undefined) {
+    if (history.some(c => c.volume !== undefined)) {
         volumeSeries.setData(history.map(c => ({
             time: safeTime(c.time),
             value: c.volume,
@@ -533,7 +533,8 @@ async function loadChartHistory(preserveView = false) {
             
             // Затем добавляем текущие свечи (более новые)
             currentData.forEach(candle => {
-                historyMap.set(candle.time, candle);
+                const existing = historyMap.get(candle.time);
+                historyMap.set(candle.time, existing ? { ...existing, ...candle, volume: candle.volume ?? existing.volume } : candle);
             });
             
             // Сортируем по времени
@@ -542,12 +543,6 @@ async function loadChartHistory(preserveView = false) {
             
             // Применяем к графику
             applyCandlesToChart(mergedData, !preserveView);
-            
-            if (preserveView && prevVisibleRange && chart) {
-                requestAnimationFrame(() => {
-                    try { chart.timeScale().setVisibleRange(prevVisibleRange); } catch(e) {}
-                });
-            }
             
             // Обновляем кэш
             const cacheKey = `${currentSymbol}_${currentTF}`;
