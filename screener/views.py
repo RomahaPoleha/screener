@@ -720,12 +720,17 @@ def api_health_memory(request):
 def index(request):
     """Главная страница"""
     if not request.user.is_authenticated:
-        return render(request, 'screener/landing.html')
+        return redirect('/landing/?error=auth_required')
     return render(request, 'screener/index.html')
 
 
 def landing(request):
     """Лендинг ReconAve"""
+    error_code = request.GET.get('error')
+    error_messages = {
+        'auth_required': 'Для доступа к приложению необходимо войти в аккаунт.',
+    }
+    error_message = error_messages.get(error_code) if error_code else None
     if request.method == 'POST':
         # Регистрация
         if 'password1' in request.POST or 'agree_terms' in request.POST:
@@ -749,6 +754,7 @@ def landing(request):
                 'register_errors': form.errors,
                 'register_data': request.POST,
                 'show_register': True,
+                'error_message': error_message,
             })
         # Вход
         form = AuthenticationForm(request, data=request.POST)
@@ -759,8 +765,9 @@ def landing(request):
             'login_errors': form.errors,
             'login_data': request.POST,
             'show_register': False,
+            'error_message': error_message,
         })
-    return render(request, 'screener/landing.html')
+    return render(request, 'screener/landing.html', {'error_message': error_message})
 
 @csrf_exempt
 @login_required

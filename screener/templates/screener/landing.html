@@ -834,7 +834,12 @@
       <div class="card-shine"></div>
       <h2 class="login-title">Recon<span>Ave</span></h2>
       <p class="login-subtitle">Войдите в аккаунт</p>
-      {% if login_errors %}
+       {% if error_message %}
+         <div style="background:rgba(239,68,68,0.1); border:1px solid rgba(239,68,68,0.3); color:#fca5a5; padding:10px 14px; border-radius:10px; font-size:12px; margin-bottom:16px; text-align:left;">
+           {{ error_message }}
+         </div>
+       {% endif %}
+       {% if login_errors %}
         <div style="background:rgba(239,68,68,0.1); border:1px solid rgba(239,68,68,0.3); color:#fca5a5; padding:10px 14px; border-radius:10px; font-size:12px; margin-bottom:16px; text-align:left;">
           {{ login_errors }}
         </div>
@@ -861,7 +866,12 @@
       <div class="card-shine"></div>
       <h2 class="login-title">Recon<span>Ave</span></h2>
       <p class="login-subtitle">Создайте аккаунт</p>
-      {% if register_errors %}
+       {% if error_message %}
+         <div style="background:rgba(239,68,68,0.1); border:1px solid rgba(239,68,68,0.3); color:#fca5a5; padding:10px 14px; border-radius:10px; font-size:12px; margin-bottom:16px; text-align:left;">
+           {{ error_message }}
+         </div>
+       {% endif %}
+       {% if register_errors %}
         <div style="background:rgba(239,68,68,0.1); border:1px solid rgba(239,68,68,0.3); color:#fca5a5; padding:10px 14px; border-radius:10px; font-size:12px; margin-bottom:16px; text-align:left;">
           {{ register_errors }}
         </div>
