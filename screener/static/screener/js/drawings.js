@@ -266,16 +266,22 @@ function getXByTime(time) {
 
 function redrawPencilStrokes() {
     if (!pencilCtx || !chart || !candleSeries) return;
-    pencilCtx.strokeStyle = '#f59e0b';
-    pencilCtx.lineWidth = 2;
-    pencilCtx.lineCap = 'round';
-    pencilCtx.lineJoin = 'round';
+    const pencilDef = getToolSettings('pencil');
 
     const drawStroke = (stroke) => {
-        if (stroke.length < 2) return;
+        const points = stroke.points || stroke;
+        const style = stroke.style || pencilDef;
+        if (!points || points.length < 2) return;
+        pencilCtx.save();
+        pencilCtx.strokeStyle = style.color || pencilDef.color;
+        pencilCtx.globalAlpha = (style.opacity !== undefined ? style.opacity : pencilDef.opacity * 100) / 100;
+        pencilCtx.lineWidth = style.lineWidth || pencilDef.lineWidth;
+        pencilCtx.lineCap = 'round';
+        pencilCtx.lineJoin = 'round';
+        applyLineStyleToCtx(pencilCtx, style.lineStyle || pencilDef.lineStyle);
         pencilCtx.beginPath();
         let started = false;
-        for (const point of stroke) {
+        for (const point of points) {
             const x = getXByTime(point.time);
             const y = candleSeries.priceToCoordinate(point.price);
             if (x === null || y === null) { started = false; continue; }
@@ -283,10 +289,11 @@ function redrawPencilStrokes() {
             else { pencilCtx.lineTo(x, y); }
         }
         pencilCtx.stroke();
+        pencilCtx.restore();
     };
 
     pencilStrokes.forEach(drawStroke);
-    if (currentStroke && currentStroke.length >= 2) drawStroke(currentStroke);
+    if (currentStroke && currentStroke.points && currentStroke.points.length >= 2) drawStroke(currentStroke);
 }
 
 function drawRulerRectangle(start, end) {
@@ -314,6 +321,23 @@ function drawRulerRectangle(start, end) {
     pencilCtx.setLineDash([]);
 }
 
+// Возвращает настройки инструмента (цвет/толщина/тип линии/прозрачность) из настроек графика
+function getToolSettings(tool) {
+    const ts = (typeof window !== 'undefined') ? (window.drawingToolSettings || {}) : {};
+    const base = { color: '#f59e0b', lineWidth: 2, lineStyle: 'solid', opacity: 100 };
+    const cfg = (ts && ts[tool]) || {};
+    return {
+        color: cfg.color || base.color,
+        lineWidth: cfg.thickness || base.lineWidth,
+        lineStyle: cfg.lineStyle || base.lineStyle,
+        opacity: (cfg.opacity !== undefined ? cfg.opacity : base.opacity) / 100
+    };
+}
+
+function applyLineStyleToCtx(ctx, lineStyle) {
+    ctx.setLineDash(lineStyle === 'dashed' ? [6, 4] : lineStyle === 'dotted' ? [1, 3] : []);
+}
+
 function redrawAllPersistentDrawings() {
     if (!pencilCtx || !chart) return;
     pencilCtx.clearRect(0, 0, els.pencilCanvas.width, els.pencilCanvas.height);
@@ -322,20 +346,31 @@ function redrawAllPersistentDrawings() {
     pencilCtx.lineWidth = 2;
     pencilCtx.setLineDash([5, 5]);
 
+    const trendDef = getToolSettings('trend');
+    const hlineDef = getToolSettings('hline');
+
     activeTrendlines.forEach(tl => {
+        const st = Object.assign({}, trendDef, tl.style || {});
         const x1 = getXByTime(tl.time1);
         const x2 = getXByTime(tl.time2);
         const y1 = candleSeries.priceToCoordinate(tl.price1);
         const y2 = candleSeries.priceToCoordinate(tl.price2);
         if (x1 !== null && y1 !== null && x2 !== null && y2 !== null) {
+            pencilCtx.save();
+            pencilCtx.strokeStyle = st.color;
+            pencilCtx.globalAlpha = st.opacity;
+            pencilCtx.lineWidth = st.lineWidth;
+            applyLineStyleToCtx(pencilCtx, st.lineStyle);
             pencilCtx.beginPath();
             pencilCtx.moveTo(x1, y1);
             pencilCtx.lineTo(x2, y2);
             pencilCtx.stroke();
+            pencilCtx.restore();
         }
     });
 
     activeHorizontalLines.forEach(hl => {
+        const st = Object.assign({}, hlineDef, hl.style || {});
         const y = candleSeries.priceToCoordinate(hl.price);
         if (y === null) return;
         const x1 = hl.time ? getXByTime(hl.time) : null;
@@ -345,13 +380,16 @@ function redrawAllPersistentDrawings() {
             const x2 = getXByTime(hl.time2);
             if (x2 !== null) endX = x2;
         }
-        pencilCtx.strokeStyle = hl.color || '#f59e0b';
-        pencilCtx.lineWidth = 2;
-        pencilCtx.setLineDash([5, 5]);
+        pencilCtx.save();
+        pencilCtx.strokeStyle = st.color;
+        pencilCtx.globalAlpha = st.opacity;
+        pencilCtx.lineWidth = st.lineWidth;
+        applyLineStyleToCtx(pencilCtx, st.lineStyle);
         pencilCtx.beginPath();
         pencilCtx.moveTo(startX, y);
         pencilCtx.lineTo(endX, y);
         pencilCtx.stroke();
+        pencilCtx.restore();
         const hlPriceText = hl.price.toFixed(currentPrecision);
         pencilCtx.font = '14px sans-serif';
         const textMetrics = pencilCtx.measureText(hlPriceText);
@@ -663,13 +701,16 @@ function handleChartClick(param) {
         const price = candleSeries.coordinateToPrice(param.point.y);
         const time = param.time || getTimeByX(param.point.x);
         if (!price || isNaN(price)) return;
-        activeHorizontalLines.push({ price: price, color: '#f59e0b', time: time, time2: null });
+        const hlineDef = getToolSettings('hline');
+        activeHorizontalLines.push({ price: price, color: hlineDef.color, time: time, time2: null, style: { color: hlineDef.color, lineWidth: hlineDef.lineWidth, lineStyle: hlineDef.lineStyle, opacity: Math.round(hlineDef.opacity * 100) } });
 
         if (currentSymbol) {
             window.savedHorizontalLines[currentSymbol] = activeHorizontalLines.map(hl => ({
                 price: hl.price,
                 color: hl.color || '#f59e0b',
-                time: hl.time
+                time: hl.time,
+                time2: hl.time2 || null,
+                style: hl.style || null
             }));
             localStorage.setItem('savedHorizontalLines', JSON.stringify(window.savedHorizontalLines));
         }
@@ -686,9 +727,11 @@ function handleChartClick(param) {
             isDrawingTrendLine = true;
             trendLinePreview = { time1: time, price1: price, logicalIndex1: logicalIndex, time2: time, price2: price, logicalIndex2: logicalIndex };
         } else {
+            const trendDef = getToolSettings('trend');
             activeTrendlines.push({
                 time1: trendLineStart.time, price1: trendLineStart.price, logicalIndex1: trendLineStart.logicalIndex,
-                time2: time, price2: price, logicalIndex2: logicalIndex
+                time2: time, price2: price, logicalIndex2: logicalIndex,
+                style: { color: trendDef.color, lineWidth: trendDef.lineWidth, lineStyle: trendDef.lineStyle, opacity: Math.round(trendDef.opacity * 100) }
             });
             isDrawingTrendLine = false;
             trendLineStart = null;
@@ -711,21 +754,28 @@ function handlePencilDraw(param) {
     const logicalIndex = getLogicalIndexByX(param.point.x);
     if (!price || !time) { lastPencilPoint = param.point; return; }
 
-    if (!currentStroke) currentStroke = [{ time, price, logicalIndex }];
-    else currentStroke.push({ time, price, logicalIndex });
+    const pencilDef = getToolSettings('pencil');
+    if (!currentStroke) currentStroke = { points: [{ time, price, logicalIndex }], style: { color: pencilDef.color, lineWidth: pencilDef.lineWidth, lineStyle: pencilDef.lineStyle, opacity: Math.round(pencilDef.opacity * 100) } };
+    else currentStroke.points.push({ time, price, logicalIndex });
 
     if (lastPencilPoint) {
-        pencilCtx.strokeStyle = '#f59e0b'; pencilCtx.lineWidth = 2;
+        pencilCtx.save();
+        pencilCtx.strokeStyle = pencilDef.color;
+        pencilCtx.globalAlpha = pencilDef.opacity;
+        pencilCtx.lineWidth = pencilDef.lineWidth;
         pencilCtx.lineCap = 'round'; pencilCtx.lineJoin = 'round';
+        applyLineStyleToCtx(pencilCtx, pencilDef.lineStyle);
         pencilCtx.beginPath(); pencilCtx.moveTo(lastPencilPoint.x, lastPencilPoint.y);
-        pencilCtx.lineTo(param.point.x, param.point.y); pencilCtx.stroke();
+        pencilCtx.lineTo(param.point.x, param.point.y);
+        pencilCtx.stroke();
+        pencilCtx.restore();
     }
     lastPencilPoint = param.point;
 }
 
 function finishPencilStroke() {
     if (!isDrawing) return;
-    if (currentStroke && currentStroke.length >= 2) {
+    if (currentStroke && currentStroke.points && currentStroke.points.length >= 2) {
         pencilStrokes.push(currentStroke);
         if (currentSymbol) {
             window.savedPencilDrawings[currentSymbol] = pencilStrokes;

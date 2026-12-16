@@ -1753,3 +1753,40 @@ a:hover { color: #FFA500; }
     max-width: 60px;
     text-transform: none;
 }
+/* ===== РќР°СЃС‚СЂРѕР№РєРё РіСЂР°С„РёРєР° (controls) ===== */
+.line-type {
+    width: 36px;
+    height: 24px;
+    background: var(--bg-glass, #1a1e27);
+    border: 1px solid var(--border-soft, #2a2f3a);
+    border-radius: 3px;
+    color: var(--text-muted, #8a8f98);
+    font-size: 12px;
+    cursor: pointer;
+    flex: 0 0 auto;
+}
+.line-type.active {
+    border-color: var(--accent, #ff9a1f);
+    color: var(--text, #e6e8eb);
+}
+.preset {
+    width: 40px;
+    height: 24px;
+    border-radius: 4px;
+    cursor: pointer;
+    border: 2px solid transparent;
+    flex: 0 0 auto;
+}
+.preset.active {
+    border-color: var(--accent, #ff9a1f);
+}
+.hex-input {
+    background: var(--panel-2, #1a1e27);
+    border: 1px solid var(--border-soft, #2a2f3a);
+    color: var(--text, #e6e8eb);
+    padding: 4px 8px;
+    border-radius: 4px;
+    font-family: monospace;
+    width: 80px;
+}
+

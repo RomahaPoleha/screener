@@ -1858,3 +1858,23 @@ class CustomLoginView(DjangoLoginView):
             form.add_error(None, 'Login temporarily disabled')
             return self.form_invalid(form)
         return super().form_valid(form)
+
+
+@csrf_exempt
+@login_required
+@require_http_methods(["GET", "POST"])
+def api_chart_settings(request):
+    from .models import UserChartSettings
+    import json
+    obj, _ = UserChartSettings.objects.get_or_create(user=request.user)
+    if request.method == "GET":
+        return JsonResponse({"settings": obj.settings or {}})
+    try:
+        data = json.loads(request.body.decode("utf-8"))
+    except (json.JSONDecodeError, UnicodeDecodeError):
+        return JsonResponse({"error": "invalid json"}, status=400)
+    if not isinstance(data, dict):
+        return JsonResponse({"error": "invalid payload"}, status=400)
+    obj.settings = data
+    obj.save(update_fields=["settings", "updated_at"])
+    return JsonResponse({"ok": True})

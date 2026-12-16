@@ -138,6 +138,145 @@
 <span class="help-tip" data-tip="Показывает или скрывает кнопку «Карта плотностей» в верхнем меню.">?</span>
 </label>
 </div>
+<div class="modal-section">
+<div class="modal-section-title">Цвета графика</div>
+<div style="display:grid; grid-template-columns:1fr 1fr; gap:12px;">
+  <div>
+    <div style="display:flex; justify-content:space-between; align-items:center; margin:6px 0;">
+      <label for="colorCandleUp">Свечи вверх (рост)</label>
+      <div style="display:flex; align-items:center; gap:6px;">
+        <input type="color" id="colorCandleUp" value="#00c087" style="width:32px; height:22px; border:1px solid var(--border-soft); border-radius:4px; background:transparent; cursor:pointer;">
+        <input type="text" class="hex-input" id="hexCandleUp" value="#00C087" maxlength="7" style="width:80px;">
+      </div>
+    </div>
+    <div style="display:flex; justify-content:space-between; align-items:center; margin:6px 0;">
+      <label for="colorCandleDown">Свечи вниз (падение)</label>
+      <div style="display:flex; align-items:center; gap:6px;">
+        <input type="color" id="colorCandleDown" value="#ff4d4f" style="width:32px; height:22px; border:1px solid var(--border-soft); border-radius:4px; background:transparent; cursor:pointer;">
+        <input type="text" class="hex-input" id="hexCandleDown" value="#FF4D4F" maxlength="7" style="width:80px;">
+      </div>
+    </div>
+    <div style="display:flex; justify-content:space-between; align-items:center; margin:6px 0;">
+      <label for="colorChartBg">Фон графика</label>
+      <div style="display:flex; align-items:center; gap:6px;">
+        <input type="color" id="colorChartBg" value="#0b0d12" style="width:32px; height:22px; border:1px solid var(--border-soft); border-radius:4px; background:transparent; cursor:pointer;">
+        <input type="text" class="hex-input" id="hexChartBg" value="#0B0D12" maxlength="7" style="width:80px;">
+      </div>
+    </div>
+  </div>
+  <div>
+    <div style="display:flex; justify-content:space-between; align-items:center; margin:6px 0;">
+      <label for="colorVolumeUp">Объём вверх</label>
+      <div style="display:flex; align-items:center; gap:6px;">
+        <input type="color" id="colorVolumeUp" value="#00c087" style="width:32px; height:22px; border:1px solid var(--border-soft); border-radius:4px; background:transparent; cursor:pointer;">
+        <input type="text" class="hex-input" id="hexVolumeUp" value="#00C087" maxlength="7" style="width:80px;">
+      </div>
+    </div>
+    <div style="display:flex; justify-content:space-between; align-items:center; margin:6px 0;">
+      <label for="colorVolumeDown">Объём вниз</label>
+      <div style="display:flex; align-items:center; gap:6px;">
+        <input type="color" id="colorVolumeDown" value="#ff4d4f" style="width:32px; height:22px; border:1px solid var(--border-soft); border-radius:4px; background:transparent; cursor:pointer;">
+        <input type="text" class="hex-input" id="hexVolumeDown" value="#FF4D4F" maxlength="7" style="width:80px;">
+      </div>
+    </div>
+    <div style="display:flex; justify-content:space-between; align-items:center; margin:6px 0;">
+      <label for="colorGrid">Сетка</label>
+      <div style="display:flex; align-items:center; gap:6px;">
+        <input type="color" id="colorGrid" value="#2a2f3a" style="width:32px; height:22px; border:1px solid var(--border-soft); border-radius:4px; background:transparent; cursor:pointer;">
+        <input type="text" class="hex-input" id="hexGrid" value="#2A2F3A" maxlength="7" style="width:80px;">
+      </div>
+    </div>
+  </div>
+</div>
+<div style="display:flex; align-items:center; gap:8px; margin-top:10px; flex-wrap:wrap;">
+  <span style="font-size:12px; color:var(--text-muted);">Пресеты:</span>
+  <div class="preset" data-preset="default" style="width:40px; height:24px; border-radius:4px; background:linear-gradient(90deg,#00c087 50%,#ff4d4f 50%); cursor:pointer; " title="По умолчанию"></div>
+  <div class="preset" data-preset="blue" style="width:40px; height:24px; border-radius:4px; background:linear-gradient(90deg,#3b82f6 50%,#ffa800 50%); cursor:pointer; " title="Синий/Оранжевый"></div>
+  <div class="preset" data-preset="purple" style="width:40px; height:24px; border-radius:4px; background:linear-gradient(90deg,#a855f7 50%,#ec4899 50%); cursor:pointer; " title="Пурпурный/Розовый"></div>
+  <div class="preset" data-preset="mono" style="width:40px; height:24px; border-radius:4px; background:linear-gradient(90deg,#fff 50%,#555 50%); cursor:pointer; " title="Монохром"></div>
+  <button type="button" id="resetColorsBtn" style="background:var(--bg-glass); border:1px solid var(--border-soft); color:var(--text); padding:6px 12px; border-radius:4px; cursor:pointer; font-size:12px;">Сбросить цвета</button>
+</div>
+</div>
+<div class="modal-section">
+<div class="modal-section-title">Инструменты рисования</div>
+<table style="width:100%; border-collapse:collapse; font-size:12px;">
+  <thead>
+    <tr style="color:var(--text-muted); text-transform:uppercase; font-size:10px;">
+      <th style="text-align:left; padding:6px;">Инструмент</th>
+      <th style="text-align:left; padding:6px;">Цвет</th>
+      <th style="text-align:left; padding:6px;">Тип линии</th>
+      <th style="text-align:left; padding:6px;">Толщина</th>
+      <th style="text-align:left; padding:6px;">Прозрачность</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr data-tool="trend">
+      <td style="padding:6px;">╱ Трендовая линия</td>
+      <td style="padding:6px;"><input type="color" id="colorTrend" value="#ffa800" style="width:28px; height:20px; border:1px solid var(--border-soft); border-radius:4px; background:transparent; cursor:pointer;"></td>
+      <td style="padding:6px;"><div class="line-types" data-tool="trend">
+        <button type="button" class="line-type active" data-style="solid" title="Сплошная" style="width:36px;height:24px;background:var(--bg-glass);border-radius:3px;font-size:12px;cursor:pointer;">—</button>
+        <button type="button" class="line-type" data-style="dashed" title="Пунктир" style="width:36px;height:24px;background:var(--bg-glass);border-radius:3px;font-size:12px;cursor:pointer;">- -</button>
+        <button type="button" class="line-type" data-style="dotted" title="Точки" style="width:36px;height:24px;background:var(--bg-glass);border-radius:3px;font-size:12px;cursor:pointer;">···</button>
+      </div></td>
+      <td style="padding:6px;"><select id="thicknessTrend" style="background:var(--bg-glass); color:var(--text); border:1px solid var(--border-soft); padding:4px 6px; border-radius:4px; font-size:12px;">
+        <option value="1">1 px</option><option value="2" selected>2 px</option><option value="3">3 px</option><option value="4">4 px</option>
+      </select></td>
+      <td style="padding:6px;"><div style="display:flex; align-items:center; gap:6px;">
+        <input type="range" id="opacityTrend" min="0" max="100" value="100" style="width:100px; accent-color:var(--accent);">
+        <span class="opacity-value" id="opacityValTrend" style="min-width:40px; text-align:right; font-size:11px;">100 %</span>
+      </div></td>
+    </tr>
+    <tr data-tool="hline">
+      <td style="padding:6px;">↔ Горизонтальная линия</td>
+      <td style="padding:6px;"><input type="color" id="colorHline" value="#3b82f6" style="width:28px; height:20px; border:1px solid var(--border-soft); border-radius:4px; background:transparent; cursor:pointer;"></td>
+      <td style="padding:6px;"><div class="line-types" data-tool="hline">
+        <button type="button" class="line-type" data-style="solid" title="Сплошная" style="width:36px;height:24px;background:var(--bg-glass);border-radius:3px;font-size:12px;cursor:pointer;">—</button>
+        <button type="button" class="line-type active" data-style="dashed" title="Пунктир" style="width:36px;height:24px;background:var(--bg-glass);border-radius:3px;font-size:12px;cursor:pointer;">- -</button>
+        <button type="button" class="line-type" data-style="dotted" title="Точки" style="width:36px;height:24px;background:var(--bg-glass);border-radius:3px;font-size:12px;cursor:pointer;">···</button>
+      </div></td>
+      <td style="padding:6px;"><select id="thicknessHline" style="background:var(--bg-glass); color:var(--text); border:1px solid var(--border-soft); padding:4px 6px; border-radius:4px; font-size:12px;">
+        <option value="1" selected>1 px</option><option value="2">2 px</option><option value="3">3 px</option>
+      </select></td>
+      <td style="padding:6px;"><div style="display:flex; align-items:center; gap:6px;">
+        <input type="range" id="opacityHline" min="0" max="100" value="70" style="width:100px; accent-color:var(--accent);">
+        <span class="opacity-value" id="opacityValHline" style="min-width:40px; text-align:right; font-size:11px;">70 %</span>
+      </div></td>
+    </tr>
+    <tr data-tool="pencil">
+      <td style="padding:6px;">✎ Карандаш</td>
+      <td style="padding:6px;"><input type="color" id="colorPencil" value="#00c087" style="width:28px; height:20px; border:1px solid var(--border-soft); border-radius:4px; background:transparent; cursor:pointer;"></td>
+      <td style="padding:6px;"><div class="line-types" data-tool="pencil">
+        <button type="button" class="line-type" data-style="solid" title="Сплошная" style="width:36px;height:24px;background:var(--bg-glass);border-radius:3px;font-size:12px;cursor:pointer;">—</button>
+        <button type="button" class="line-type" data-style="dashed" title="Пунктир" style="width:36px;height:24px;background:var(--bg-glass);border-radius:3px;font-size:12px;cursor:pointer;">- -</button>
+        <button type="button" class="line-type active" data-style="dotted" title="Точки" style="width:36px;height:24px;background:var(--bg-glass);border-radius:3px;font-size:12px;cursor:pointer;">···</button>
+      </div></td>
+      <td style="padding:6px;"><select id="thicknessPencil" style="background:var(--bg-glass); color:var(--text); border:1px solid var(--border-soft); padding:4px 6px; border-radius:4px; font-size:12px;">
+        <option value="1">1 px</option><option value="2">2 px</option><option value="3" selected>3 px</option><option value="4">4 px</option>
+      </select></td>
+      <td style="padding:6px;"><div style="display:flex; align-items:center; gap:6px;">
+        <input type="range" id="opacityPencil" min="0" max="100" value="80" style="width:100px; accent-color:var(--accent);">
+        <span class="opacity-value" id="opacityValPencil" style="min-width:40px; text-align:right; font-size:11px;">80 %</span>
+      </div></td>
+    </tr>
+    <tr data-tool="alert">
+      <td style="padding:6px;">🔔 Алерт</td>
+      <td style="padding:6px;"><input type="color" id="colorAlert" value="#ff4d4f" style="width:28px; height:20px; border:1px solid var(--border-soft); border-radius:4px; background:transparent; cursor:pointer;"></td>
+      <td style="padding:6px;"><div class="line-types" data-tool="alert">
+        <button type="button" class="line-type" data-style="solid" title="Сплошная" style="width:36px;height:24px;background:var(--bg-glass);border-radius:3px;font-size:12px;cursor:pointer;">—</button>
+        <button type="button" class="line-type active" data-style="dashed" title="Пунктир" style="width:36px;height:24px;background:var(--bg-glass);border-radius:3px;font-size:12px;cursor:pointer;">- -</button>
+        <button type="button" class="line-type" data-style="dotted" title="Точки" style="width:36px;height:24px;background:var(--bg-glass);border-radius:3px;font-size:12px;cursor:pointer;">···</button>
+      </div></td>
+      <td style="padding:6px;"><select id="thicknessAlert" style="background:var(--bg-glass); color:var(--text); border:1px solid var(--border-soft); padding:4px 6px; border-radius:4px; font-size:12px;">
+        <option value="1">1 px</option><option value="2" selected>2 px</option><option value="3">3 px</option>
+      </select></td>
+      <td style="padding:6px;"><div style="display:flex; align-items:center; gap:6px;">
+        <input type="range" id="opacityAlert" min="0" max="100" value="60" style="width:100px; accent-color:var(--accent);">
+        <span class="opacity-value" id="opacityValAlert" style="min-width:40px; text-align:right; font-size:11px;">60 %</span>
+      </div></td>
+    </tr>
+  </tbody>
+</table>
+</div>
 </div>
 <!-- RECON & SCALP -->
 <div class="settings-tab-content" id="tab-recon-scalp">

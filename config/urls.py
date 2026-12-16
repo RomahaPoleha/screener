@@ -41,6 +41,7 @@ urlpatterns = [
     path('api/exchanges/<str:symbol>/', views.api_exchanges, name='api_exchanges'),
     path('api/binance-check/<str:symbol>/', views.api_binance_check_symbol, name='api_binance_check_symbol'),
     path('api/admin-stats/', views.api_admin_stats, name='api_admin_stats'),
+    path('api/chart-settings/', views.api_chart_settings, name='api_chart_settings'),
 path('api/admin/auth-button/', views.api_auth_button, name='api_auth_button'),
     path('api/exchange-alpha-map/', views.api_exchange_alpha_map, name='api_exchange_alpha_map'),
     path('api/densities/', views.api_densities_table, name='api_densities_table'),

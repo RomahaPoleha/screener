@@ -32,6 +32,38 @@ let chartAlertLines = {};
 // ==========================================
 // ВСПОМОГАТЕЛЬНЫЕ ФУНКЦИИ
 // ==========================================
+function hexToRgba(hex, alpha) {
+    try {
+        let h = String(hex).trim().replace('#', '');
+        if (h.length === 3) h = h.split('').map(c => c + c).join('');
+        if (h.length !== 6) return hex;
+        const r = parseInt(h.substring(0, 2), 16);
+        const g = parseInt(h.substring(2, 4), 16);
+        const b = parseInt(h.substring(4, 6), 16);
+        if ([r, g, b].some(isNaN)) return hex;
+        return `rgba(${r}, ${g}, ${b}, ${Math.max(0, Math.min(1, alpha))})`;
+    } catch (e) { return hex; }
+}
+
+// Преобразовать строковый тип линии из настроек в LineStyle Lightweight Charts
+// Преобразовать строковый тип линии из настроек в LineStyle Lightweight Charts
+function alertLineStyle(styleStr) {
+    const s = String(styleStr || 'solid').toLowerCase();
+    if (s === 'dashed') return LightweightCharts.LineStyle.Dashed;
+    if (s === 'dotted') return LightweightCharts.LineStyle.Dotted;
+    return LightweightCharts.LineStyle.Solid;
+}
+
+// Настройки инструмента «Алерт» (цвет/толщина/тип/прозрачность)
+function getAlertToolSettings() {
+    const ts = (typeof window !== 'undefined' && window.drawingToolSettings) ? (window.drawingToolSettings.alert || {}) : {};
+    const color = ts.color || '#f59e0b';
+    const thickness = ts.thickness || 2;
+    const lineStyle = ts.lineStyle || 'solid';
+    const opacity = (ts.opacity !== undefined ? ts.opacity : 100) / 100;
+    return { color, thickness, lineStyle, opacity };
+}
+
 function getActiveAlertsFor(symbol) {
     return (savedAlerts[symbol] || []).filter(a => a.active);
 }
@@ -145,9 +177,10 @@ const AlertManager = {
         showTriggeredToast(symbol, alert.price, direction);
         if (currentSymbol === symbol && candleSeries) {
             this.removeLine(alert.id);
+            const ts = getAlertToolSettings();
             const faded = candleSeries.createPriceLine({
-                price: alert.price, color: 'rgba(245, 158, 11, 0.3)', lineWidth: 1,
-                lineStyle: LightweightCharts.LineStyle.Dotted, axisLabelVisible: true,
+                price: alert.price, color: hexToRgba(ts.color, ts.opacity), lineWidth: ts.thickness,
+                lineStyle: alertLineStyle(ts.lineStyle), axisLabelVisible: true,
                 title: ` ${alert.price.toFixed(currentPrecision)}`
             });
             chartAlertLines[alert.id] = faded;
@@ -157,11 +190,12 @@ const AlertManager = {
 
     drawLine(alert) {
         if (!candleSeries) return;
+        const ts = getAlertToolSettings();
         const line = candleSeries.createPriceLine({
             price: alert.price,
-            color: alert.active ? '#3b82f6' : 'rgba(245, 158, 11, 0.3)',
-            lineWidth: 2,
-            lineStyle: alert.active ? LightweightCharts.LineStyle.Dashed : LightweightCharts.LineStyle.Dotted,
+            color: hexToRgba(ts.color, alert.active ? 1 : ts.opacity),
+            lineWidth: ts.thickness,
+            lineStyle: alertLineStyle(ts.lineStyle),
             axisLabelVisible: true,
             title: ` ${alert.price.toFixed(currentPrecision)}`
         });

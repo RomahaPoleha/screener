@@ -101,6 +101,55 @@ function closeChart() {
 }
 
 // ==========================================
+// ПРИМЕНЕНИЕ НАСТРОЕК К ГРАФИКУ
+// ==========================================
+function applyChartSettingsToChart(settings) {
+    if (!chart || !settings) return;
+    try {
+        if (settings.colorChartBg) {
+            chart.applyOptions({ layout: { background: { color: settings.colorChartBg } } });
+        }
+        if (typeof settings.showGrid === 'boolean') {
+            const gc = settings.colorGrid || '#1f1f1f';
+            chart.applyOptions({
+                grid: {
+                    vertLines: { color: gc, visible: settings.showGrid },
+                    horzLines: { color: gc, visible: settings.showGrid }
+                }
+            });
+        }
+        if (candleSeries) {
+            if (settings.colorCandleUp) candleSeries.applyOptions({ upColor: settings.colorCandleUp });
+            if (settings.colorCandleDown) candleSeries.applyOptions({ downColor: settings.colorCandleDown });
+            if (settings.colorCandleUp) candleSeries.applyOptions({ wickUpColor: settings.colorCandleUp });
+            if (settings.colorCandleDown) candleSeries.applyOptions({ wickDownColor: settings.colorCandleDown });
+        }
+        if (volumeSeries) {
+            if (typeof settings.showVolumeHistogram === 'boolean') {
+                volumeSeries.applyOptions({ visible: settings.showVolumeHistogram });
+            }
+        }
+        // Make drawing-tool settings available to drawings.js (colors/styles/thickness/opacity)
+        if (settings.tools) {
+            window.drawingToolSettings = settings.tools;
+        }
+        if (typeof redrawAllPersistentDrawings === 'function') {
+            redrawAllPersistentDrawings();
+        }
+        // перерисовать линии алертов с новыми настройками цвета/толщины/прозрачности
+        try {
+            if (typeof AlertManager !== 'undefined' && typeof currentSymbol !== 'undefined' && currentSymbol && typeof AlertManager.restoreLines === 'function') {
+                AlertManager.restoreLines(currentSymbol);
+            }
+        } catch (e) { /* ignore */ }
+    } catch (e) {
+        console.error('applyChartSettingsToChart error:', e);
+    }
+}
+window.applyChartSettingsToChart = applyChartSettingsToChart;
+window.getChartSettings = () => (typeof window.getChartSettingsData === 'function' ? window.getChartSettingsData() : null);
+
+// ==========================================
 // ОТКРЫТИЕ ГРАФИКА
 // ==========================================
 async function openChart(symbol) {
@@ -155,6 +204,13 @@ async function openChart(symbol) {
         volumeSeries = chart.addHistogramSeries({ priceFormat: { type: 'volume' }, priceScaleId: 'volume', scaleMargins: { top: 0.85, bottom: 0 } });
         chart.priceScale('volume').applyOptions({ visible: false, scaleMargins: { top: 0.85, bottom: 0 } });
         if (volumeSeries) volumeSeries.applyOptions({ visible: volumeHistogramEnabled });
+
+        // Применить сохранённые/дефолтные настройки отображения к новому графику
+        try {
+            if (typeof window.getChartSettings === 'function' && typeof applyChartSettingsToChart === 'function') {
+                applyChartSettingsToChart(window.getChartSettings());
+            }
+        } catch (e) { /* no settings yet */ }
 
         chart.subscribeCrosshairMove((param) => {
             if (isMagnetEnabled) updateMagnetIndicator(param);
