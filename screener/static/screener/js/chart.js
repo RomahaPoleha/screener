@@ -105,6 +105,7 @@ function closeChart() {
 // ==========================================
 function applyChartSettingsToChart(settings) {
     if (!chart || !settings) return;
+    window.__lastChartSettings = settings;
     try {
         if (settings.colorChartBg) {
             chart.applyOptions({ layout: { background: { color: settings.colorChartBg } } });
@@ -127,6 +128,16 @@ function applyChartSettingsToChart(settings) {
         if (volumeSeries) {
             if (typeof settings.showVolumeHistogram === 'boolean') {
                 volumeSeries.applyOptions({ visible: settings.showVolumeHistogram });
+            }
+            // Перекрасить столбики объёма по цветам "вверх/вниз"
+            if (window.candleData && volumeSeries) {
+                const vUp = settings.colorVolumeUp || 'rgba(200, 200, 200, 0.6)';
+                const vDown = settings.colorVolumeDown || 'rgba(80, 80, 80, 0.7)';
+                volumeSeries.setData(window.candleData.filter(c => c.volume !== undefined).map(c => ({
+                    time: safeTime(c.time),
+                    value: c.volume,
+                    color: c.close >= c.open ? vUp : vDown
+                })));
             }
         }
         // Make drawing-tool settings available to drawings.js (colors/styles/thickness/opacity)
@@ -531,10 +542,13 @@ function applyCandlesToChart(history, fitContentFlag = true) {
     candleSeries.setData(history.map(c => ({ ...c, time: safeTime(c.time) })));
     window.candleData = history.map(c => ({ ...c, time: safeTime(c.time) }));
     if (history.some(c => c.volume !== undefined)) {
+        const ls = window.__lastChartSettings || {};
+        const vUp = ls.colorVolumeUp || 'rgba(200, 200, 200, 0.6)';
+        const vDown = ls.colorVolumeDown || 'rgba(80, 80, 80, 0.7)';
         volumeSeries.setData(history.map(c => ({
             time: safeTime(c.time),
             value: c.volume,
-            color: c.close >= c.open ? 'rgba(200, 200, 200, 0.6)' : 'rgba(80, 80, 80, 0.7)'
+            color: c.close >= c.open ? vUp : vDown
         })));
     }
     requestAnimationFrame(() => {

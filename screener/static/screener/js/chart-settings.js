@@ -1,6 +1,11 @@
 // ==========================================
 // chart-settings.js — персональные настройки отображения
-// Загрузка/сохранение через /api/chart-settings/, применение к графику
+// Загрузка/сохранение через /api/chart-settings/, применение к графику.
+// Пресеты хранятся в localStorage (настраиваемые).
+// Разметка модалки: .color-field/.color-swatch/.color-hex,
+// .line-type-btns[data-tool] .line-type-btn[data-type],
+// .thickness-select, .opacity-slider/.opacity-value,
+// .preset-btn[data-up][data-down][data-name], #resetColorsBtn.
 // ==========================================
 const CHART_DEFAULT_SETTINGS = {
     showVolumeHistogram: true,
@@ -19,15 +24,16 @@ const CHART_DEFAULT_SETTINGS = {
     }
 };
 
-const PRESET_COLORS = {
-    default: { colorCandleUp: '#00c087', colorCandleDown: '#ff4d4f', colorChartBg: '#0b0d12', colorVolumeUp: '#00c087', colorVolumeDown: '#ff4d4f', colorGrid: '#2a2f3a' },
-    blue:    { colorCandleUp: '#3b82f6', colorCandleDown: '#ffa800', colorChartBg: '#0b0d12', colorVolumeUp: '#3b82f6', colorVolumeDown: '#ffa800', colorGrid: '#1e3a5f' },
-    purple:  { colorCandleUp: '#a855f7', colorCandleDown: '#ec4899', colorChartBg: '#0b0d12', colorVolumeUp: '#a855f7', colorVolumeDown: '#ec4899', colorGrid: '#4c1d95' },
-    mono:    { colorCandleUp: '#ffffff', colorCandleDown: '#555555', colorChartBg: '#0b0d12', colorVolumeUp: '#ffffff', colorVolumeDown: '#555555', colorGrid: '#444444' }
-};
-
 const TOOLS = ['trend', 'hline', 'pencil', 'alert'];
 const toolKey = (t) => t.charAt(0).toUpperCase() + t.slice(1);
+
+const PRESETS_KEY = 'chartPresets';
+const DEFAULT_PRESETS = [
+    { name: 'default', up: '#00C087', down: '#FF4D4F' },
+    { name: 'blue', up: '#2196F3', down: '#FF9800' },
+    { name: 'purple', up: '#9C27B0', down: '#E91E63' },
+    { name: 'mono', up: '#FFFFFF', down: '#666666' }
+];
 
 let _chartSettingsCache = null;
 let _chartSettingsSaveTimer = null;
@@ -52,20 +58,26 @@ function getSelectNum(id) { const el = _el(id); return el ? parseInt(el.value, 1
 function getRange(id) { const el = _el(id); return el ? parseInt(el.value, 10) : 100; }
 function getCheckbox(id) { const el = _el(id); return el ? el.checked : false; }
 
+function setColor(id, val) {
+    const el = _el(id); if (el && val) el.value = val;
+    const hexId = 'hex' + id.charAt(0).toUpperCase() + id.slice(1);
+    const hexEl = _el(hexId); if (hexEl && val) hexEl.value = val.toUpperCase();
+}
+
 function getLineStyle(tool) {
-    const group = document.querySelector('.line-types[data-tool="' + tool + '"]');
+    const group = document.querySelector('.line-type-btns[data-tool="' + tool + '"]');
     if (group) {
-        const active = group.querySelector('.line-type.active');
-        return active ? active.dataset.style : 'solid';
+        const active = group.querySelector('.line-type-btn.active');
+        return active ? active.dataset.type : 'solid';
     }
     return CHART_DEFAULT_SETTINGS.tools[tool].lineStyle;
 }
 
 function setLineStyle(tool, style) {
-    const group = document.querySelector('.line-types[data-tool="' + tool + '"]');
+    const group = document.querySelector('.line-type-btns[data-tool="' + tool + '"]');
     if (!group) return;
-    group.querySelectorAll('.line-type').forEach(b => {
-        b.classList.toggle('active', b.dataset.style === style);
+    group.querySelectorAll('.line-type-btn').forEach(b => {
+        b.classList.toggle('active', b.dataset.type === style);
     });
 }
 
@@ -98,49 +110,142 @@ function applySettingsToUI(s) {
     setChk('showVolumeHistogram', s.showVolumeHistogram !== false);
     setChk('showGrid', s.showGrid !== false);
 
-    const setColor = (id, v) => { const el = _el(id); if (el && v) el.value = v; };
-    setColor('colorCandleUp', s.colorCandleUp);
-    setColor('colorCandleDown', s.colorCandleDown);
-    setColor('colorChartBg', s.colorChartBg);
-    setColor('colorVolumeUp', s.colorVolumeUp);
-    setColor('colorVolumeDown', s.colorVolumeDown);
-    setColor('colorGrid', s.colorGrid);
+    const setColor = (id, v) => { if (v) setColor(id, v); };
+    // используем setColor (синхронизирует hex) — но не рекурсивно:
+    const setColorSafe = (id, v) => { const el = _el(id); if (el && v) el.value = v; const hexEl = _el('hex' + id.charAt(0).toUpperCase() + id.slice(1)); if (hexEl && v) hexEl.value = v.toUpperCase(); };
+    setColorSafe('colorCandleUp', s.colorCandleUp);
+    setColorSafe('colorCandleDown', s.colorCandleDown);
+    setColorSafe('colorChartBg', s.colorChartBg);
+    setColorSafe('colorVolumeUp', s.colorVolumeUp);
+    setColorSafe('colorVolumeDown', s.colorVolumeDown);
+    setColorSafe('colorGrid', s.colorGrid);
 
     if (s.tools) {
         for (const tool of TOOLS) {
             const cfg = s.tools[tool] || {};
             const k = toolKey(tool);
-            setColor('color' + k, cfg.color);
+            setColorSafe('color' + k, cfg.color);
             const th = _el('thickness' + k); if (th && cfg.thickness) th.value = String(cfg.thickness);
             const op = _el('opacity' + k); if (op && cfg.opacity !== undefined) op.value = cfg.opacity;
-            const opVal = _el('opacityVal' + k); if (opVal) opVal.textContent = (cfg.opacity !== undefined ? cfg.opacity : 100) + ' %';
+            const opVal = _el('opacityVal' + k); if (opVal) opVal.value = (cfg.opacity !== undefined ? cfg.opacity : 100) + ' %';
             setLineStyle(tool, cfg.lineStyle);
         }
     }
-    syncHexInputs();
     _chartSettingsCache = s;
     if (typeof applyChartSettingsToChart === 'function') applyChartSettingsToChart(s);
 }
 
-function syncHexInputs() {
-    document.querySelectorAll('input[type="color"]').forEach(colorEl => {
-        const hexId = 'hex' + colorEl.id.charAt(0).toUpperCase() + colorEl.id.slice(1);
-        const hexEl = _el(hexId);
-        if (hexEl) hexEl.value = colorEl.value.toUpperCase();
+function applyPresetByName(name) {
+    const p = getPresets().find(x => x.name === name);
+    if (!p) return;
+    const set = (id, val) => {
+        const el = _el(id); if (el && val) el.value = val;
+        const hexEl = _el('hex' + id.charAt(0).toUpperCase() + id.slice(1));
+        if (hexEl && val) hexEl.value = val.toUpperCase();
+    };
+    set('colorCandleUp', p.up); set('colorVolumeUp', p.up);
+    set('colorCandleDown', p.down); set('colorVolumeDown', p.down);
+    if (typeof applyChartSettingsToChart === 'function') applyChartSettingsToChart(collectChartSettings());
+}
+
+function getPresets() {
+    try {
+        const raw = localStorage.getItem(PRESETS_KEY);
+        if (raw) {
+            const arr = JSON.parse(raw);
+            if (Array.isArray(arr) && arr.length >= 4) return arr.slice(0, 4);
+        }
+    } catch (e) { /* ignore */ }
+    return DEFAULT_PRESETS.slice();
+}
+
+function savePresets(list) {
+    try { localStorage.setItem(PRESETS_KEY, JSON.stringify(list)); } catch (e) { /* ignore */ }
+}
+
+function renderPresetButtons() {
+    const row = _el('presetsRow');
+    if (!row) return;
+    row.innerHTML = '';
+    getPresets().forEach(p => {
+        const b = document.createElement('div');
+        b.className = 'preset-btn';
+        b.dataset.up = p.up;
+        b.dataset.down = p.down;
+        b.dataset.name = p.name;
+        b.title = p.name;
+        b.innerHTML = '<div class="preset-color" style="background:' + p.up + '"></div><div class="preset-color" style="background:' + p.down + '"></div>';
+        b.addEventListener('click', () => {
+            document.querySelectorAll('.preset-btn').forEach(x => x.classList.remove('active'));
+            b.classList.add('active');
+            applyPresetByName(p.name);
+            scheduleSave();
+        });
+        row.appendChild(b);
     });
 }
 
-function applyPreset(name) {
-    const p = PRESET_COLORS[name];
-    if (!p) return;
-    for (const key in p) {
-        const colorEl = _el(key);
-        if (colorEl) colorEl.value = p[key];
-        const hexEl = _el('hex' + key.charAt(0).toUpperCase() + key.slice(1));
-        if (hexEl) hexEl.value = p[key].toUpperCase();
-    }
-    document.querySelectorAll('.preset').forEach(b => b.classList.toggle('active', b.dataset.preset === name));
+function renderPresetEditor() {
+    const list = _el('presetsEditorList');
+    if (!list) return;
+    const presets = getPresets();
+    list.innerHTML = '';
+    presets.forEach((p, idx) => {
+        const row = document.createElement('div');
+        row.className = 'preset-editor-row';
+
+        const nameInput = document.createElement('input');
+        nameInput.type = 'text';
+        nameInput.className = 'preset-editor-name';
+        nameInput.value = p.name;
+        nameInput.title = 'Имя пресета';
+        nameInput.addEventListener('input', () => {
+            p.name = nameInput.value.trim() || ('Пресет ' + (idx + 1));
+            savePresets(presets);
+            renderPresetButtons();
+        });
+
+        const upColor = document.createElement('input');
+        upColor.type = 'color';
+        upColor.className = 'preset-editor-color';
+        upColor.value = p.up;
+        upColor.addEventListener('input', () => { p.up = upColor.value; savePresets(presets); renderPresetButtons(); });
+
+        const upHex = document.createElement('input');
+        upHex.type = 'text';
+        upHex.className = 'preset-editor-hex';
+        upHex.value = p.up.toUpperCase();
+        upHex.addEventListener('change', () => {
+            if (/^#[0-9a-fA-F]{6}$/.test(upHex.value)) { p.up = upHex.value; savePresets(presets); renderPresetButtons(); }
+        });
+
+        const downColor = document.createElement('input');
+        downColor.type = 'color';
+        downColor.className = 'preset-editor-color';
+        downColor.value = p.down;
+        downColor.addEventListener('input', () => { p.down = downColor.value; savePresets(presets); renderPresetButtons(); });
+
+        const downHex = document.createElement('input');
+        downHex.type = 'text';
+        downHex.className = 'preset-editor-hex';
+        downHex.value = p.down.toUpperCase();
+        downHex.addEventListener('change', () => {
+            if (/^#[0-9a-fA-F]{6}$/.test(downHex.value)) { p.down = downHex.value; savePresets(presets); renderPresetButtons(); }
+        });
+
+        row.appendChild(nameInput);
+        row.appendChild(upColor);
+        row.appendChild(upHex);
+        row.appendChild(downColor);
+        row.appendChild(downHex);
+        list.appendChild(row);
+    });
 }
+
+function initPresetEditor() {
+    renderPresetButtons();
+    renderPresetEditor();
+  }
 
 function getCookie(name) {
     const m = document.cookie.match(new RegExp('(^|; )' + name + '=([^;]*)'));
@@ -149,8 +254,6 @@ function getCookie(name) {
 
 async function saveChartSettings() {
     const s = collectChartSettings();
-    // Apply locally to the open chart immediately (independent of network),
-    // then persist in the background.
     if (typeof applyChartSettingsToChart === 'function') applyChartSettingsToChart(s);
     try {
         const headers = { 'Content-Type': 'application/json' };
@@ -161,11 +264,8 @@ async function saveChartSettings() {
             headers: headers,
             body: JSON.stringify(s),
         });
-        if (res.ok) {
-            _chartSettingsCache = s;
-        } else {
-            console.warn('saveChartSettings: server responded', res.status);
-        }
+        if (res.ok) _chartSettingsCache = s;
+        else console.warn('saveChartSettings: server responded', res.status);
     } catch (e) {
         console.error('saveChartSettings error:', e);
     }
@@ -177,15 +277,36 @@ function scheduleSave() {
 }
 
 function initHexSync() {
-    document.querySelectorAll('input[type="color"]').forEach(colorEl => {
+    document.querySelectorAll('#tab-display input[type="color"]').forEach(colorEl => {
         const hexId = 'hex' + colorEl.id.charAt(0).toUpperCase() + colorEl.id.slice(1);
         const hexEl = _el(hexId);
-        if (hexEl) {
-            colorEl.addEventListener('input', () => { hexEl.value = colorEl.value.toUpperCase(); });
-            hexEl.addEventListener('change', () => {
-                if (/^#[0-9a-fA-F]{6}$/.test(hexEl.value)) colorEl.value = hexEl.value;
-            });
-        }
+        if (!hexEl) return;
+        const sync = () => { hexEl.value = colorEl.value.toUpperCase(); };
+        colorEl.addEventListener('input', sync);
+        colorEl.addEventListener('change', sync);
+        hexEl.addEventListener('change', () => {
+            if (/^#[0-9a-fA-F]{6}$/.test(hexEl.value)) colorEl.value = hexEl.value;
+        });
+        sync();
+    });
+}
+
+function initOpacitySync() {
+    ['trend', 'hline', 'pencil', 'alert'].forEach(tool => {
+        const k = toolKey(tool);
+        const slider = _el('opacity' + k);
+        const valEl = _el('opacityVal' + k);
+        if (!slider || !valEl) return;
+        const sync = () => { valEl.value = slider.value + ' %'; };
+        slider.addEventListener('input', sync);
+        valEl.addEventListener('input', () => {
+            let v = parseInt(valEl.value, 10);
+            if (isNaN(v)) return;
+            v = Math.max(0, Math.min(100, v));
+            slider.value = v;
+            sync();
+        });
+        sync();
     });
 }
 
@@ -199,25 +320,18 @@ function initChartSettingsListeners() {
     tab.querySelectorAll('input[type="range"]').forEach(el => {
         el.addEventListener('input', () => {
             const valEl = _el('opacityVal' + el.id.replace('opacity', ''));
-            if (valEl) valEl.textContent = el.value + ' %';
+            if (valEl) valEl.value = el.value + ' %';
             scheduleSave();
         });
     });
 
-    tab.querySelectorAll('.line-type').forEach(btn => {
+    tab.querySelectorAll('.line-type-btn').forEach(btn => {
         btn.addEventListener('click', () => {
-            const group = btn.closest('.line-types');
+            const group = btn.closest('.line-type-btns');
             if (group) {
-                group.querySelectorAll('.line-type').forEach(b => b.classList.remove('active'));
+                group.querySelectorAll('.line-type-btn').forEach(b => b.classList.remove('active'));
                 btn.classList.add('active');
             }
-            scheduleSave();
-        });
-    });
-
-    tab.querySelectorAll('.preset').forEach(btn => {
-        btn.addEventListener('click', () => {
-            applyPreset(btn.dataset.preset);
             scheduleSave();
         });
     });
@@ -225,7 +339,10 @@ function initChartSettingsListeners() {
     const resetBtn = _el('resetColorsBtn');
     if (resetBtn) {
         resetBtn.addEventListener('click', () => {
-            applyPreset('default');
+            applyPresetByName('default');
+            document.querySelectorAll('.preset-btn').forEach(b => b.classList.remove('active'));
+            const def = document.querySelector('.preset-btn');
+            if (def) def.classList.add('active');
             scheduleSave();
         });
     }
@@ -245,12 +362,13 @@ async function loadChartSettings() {
 }
 
 function initChartSettings() {
-    // wire showVolumeHistogram/showGrid toggles if present
     const vol = _el('showVolumeHistogram');
     if (vol) vol.addEventListener('change', scheduleSave);
     const grid = _el('showGrid');
     if (grid) grid.addEventListener('change', scheduleSave);
     initHexSync();
+    initOpacitySync();
+    initPresetEditor();
     initChartSettingsListeners();
 }
 
