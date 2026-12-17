@@ -27,7 +27,7 @@ SESSION_COOKIE_NAME = 'sessionid_screener'
 # ==========================================
 # AUTH & SECURITY
 # ==========================================
-LOGIN_URL = 'login'
+LOGIN_URL = '/landing/'
 LOGIN_REDIRECT_URL = 'index'
 LOGOUT_REDIRECT_URL = 'landing'
 

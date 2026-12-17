@@ -720,7 +720,7 @@ def api_health_memory(request):
 def index(request):
     """Главная страница"""
     if not request.user.is_authenticated:
-        return redirect('/landing/?error=auth_required')
+        return redirect('/landing/')
     return render(request, 'screener/index.html')
 
 
