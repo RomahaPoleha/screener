@@ -7,6 +7,8 @@
 // .thickness-select, .opacity-slider/.opacity-value,
 // .preset-btn[data-up][data-down][data-name], #resetColorsBtn.
 // ==========================================
+// Обёртка в IIFE: защита от повторного выполнения (Identifier already declared)
+(function () {
 const CHART_DEFAULT_SETTINGS = {
     showVolumeHistogram: true,
     showGrid: true,
@@ -385,3 +387,4 @@ document.addEventListener('DOMContentLoaded', () => {
 window.loadChartSettings = loadChartSettings;
 window.saveChartSettings = saveChartSettings;
 window.getChartSettings = () => _chartSettingsCache || CHART_DEFAULT_SETTINGS;
+})();

@@ -20,6 +20,10 @@ staticfiles/
 media/
 django_cache/
 
+# Local env overrides (local secrets)
+.env
+.env.local
+
 # OS
 .DS_Store
 Thumbs.db
