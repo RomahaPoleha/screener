@@ -253,9 +253,9 @@ function destroyCollageCharts() {
         try { if (entry.ws) { entry.ws.onclose = null; entry.ws.close(); } } catch(e) {}
         try { entry.chart.remove(); } catch(e) {}
         try {
-            const container = entry.container;
+                const container = entry.container;
             if (container) {
-                container.querySelectorAll('.collage-drawing-canvas').forEach(canvas => canvas.remove());
+                container.querySelectorAll('.collage-drawing-canvas, .collage-density-canvas').forEach(canvas => canvas.remove());
             }
         } catch(e) {}
     }
@@ -333,9 +333,47 @@ function initCollageChart(index, symbol) {
     const volumeSeries = chart.addHistogramSeries({ priceFormat: { type: 'volume' }, priceScaleId: 'volume' });
     chart.priceScale('volume').applyOptions({ visible: false, scaleMargins: { top: 0.85, bottom: 0 } });
 
+    // 🔹 Canvas-overlay плотностей (как в обычном режиме: градиент + подписи)
+    let densityCanvas = container.querySelector('.collage-density-canvas');
+    if (!densityCanvas) {
+        densityCanvas = document.createElement('canvas');
+        densityCanvas.className = 'collage-density-canvas';
+        densityCanvas.style.cssText = 'position:absolute; top:0; left:0; width:100%; height:100%; pointer-events:none; z-index:6;';
+        container.appendChild(densityCanvas);
+    }
+
+    function resizeCollageDensityCanvas() {
+        if (!densityCanvas) return;
+        const rect = container.getBoundingClientRect();
+        const dpr = window.devicePixelRatio || 1;
+        densityCanvas.width = Math.max(1, rect.width * dpr);
+        densityCanvas.height = Math.max(1, rect.height * dpr);
+        if (densityCanvas._ctx) densityCanvas._ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+
+    function redrawCollageDensityOverlay() {
+        if (!densityCanvas) return;
+        if (!densityCanvas._ctx) densityCanvas._ctx = densityCanvas.getContext('2d');
+        resizeCollageDensityCanvas();
+        if (typeof drawReconLinesOnCanvas !== 'function') return;
+        drawReconLinesOnCanvas(densityCanvas._ctx, {
+            chart, series: candleSeries,
+            width: container.clientWidth,
+            height: container.clientHeight,
+            lines: entry.densityLevels || []
+        });
+    }
+
     // 🔹 Добавлен массив scalpLines для отслеживания и очистки линий
-    const entry = { chart, candleSeries, volumeSeries, ws: null, symbol, container, data: null, scalpLinesMap: new Map(), reconLinesMap: new Map() };
+    const entry = {
+        chart, candleSeries, volumeSeries, ws: null, symbol, container, data: null,
+        scalpLinesMap: new Map(), reconLinesMap: new Map(),
+        densityCanvas, densityLevels: [],
+        redrawDensityOverlay: redrawCollageDensityOverlay
+    };
     collageCharts.push(entry);
+
+    window.addEventListener('resize', () => { if (entry.redrawDensityOverlay) entry.redrawDensityOverlay(); });
 
     const coin = allCoins.find(c => c.symbol === symbol);
     const change = coin ? coin.change : 0;
@@ -398,6 +436,12 @@ function initCollageChart(index, symbol) {
             chart.timeScale().subscribeVisibleLogicalRangeChange(() => {
                 requestAnimationFrame(() => {
                     drawCollageDrawings(chart, candleSeries, container, symbol, entry.data);
+                    if (entry.redrawDensityOverlay) entry.redrawDensityOverlay();
+                });
+            });
+            chart.timeScale().subscribeVisibleTimeRangeChange(() => {
+                requestAnimationFrame(() => {
+                    if (entry.redrawDensityOverlay) entry.redrawDensityOverlay();
                 });
             });
         })
@@ -524,18 +568,12 @@ function stopCollageScalpUpdates() {
     collageScalpCache = {};
 }
 
-// ==========================================
-// ОТРИСОВКА RECON-ПЛОТНОСТЕЙ НА МИНИ-ГРАФИКЕ
-// ==========================================
-async function drawReconOnCollageChart(symbol, candleSeries, entry) {
-    if (typeof reconEnabled === 'undefined' || !reconEnabled || (typeof reconAllEnabled !== 'undefined' && !reconAllEnabled) || !entry || !entry.reconLinesMap) return;
+// Загружает recon-уровни и пишет их в entry.densityLevels (canvas-оверлей).
+async function refreshCollageDensityLevels(symbol, entry) {
+    if (typeof reconEnabled === 'undefined' || !reconEnabled || (typeof reconAllEnabled !== 'undefined' && !reconAllEnabled) || !entry) return;
     if (typeof RECON_EXCHANGES === 'undefined') return;
 
-    // Очистить старые recon-линии
-    entry.reconLinesMap.forEach((line) => { try { candleSeries.removePriceLine(line); } catch(e) {} });
-    entry.reconLinesMap.clear();
-
-    const allDensities = [];
+    entry.densityLevels = [];
     const tasks = [];
     for (const ex of RECON_EXCHANGES) {
         for (const market of ['spot', 'futures']) {
@@ -552,23 +590,19 @@ async function drawReconOnCollageChart(symbol, candleSeries, entry) {
     const results = await Promise.all(tasks);
     for (const r of results) {
         if (!r.data || !Array.isArray(r.data)) continue;
-        const ex = RECON_EXCHANGES.find(e => e.id === r.ex);
-        if (!ex) continue;
-        const isAlpha = r.ex === 'binance_alpha';
-        const suffix = isAlpha ? 'A' : (r.market === 'futures' ? 'F' : 'S');
         const top = r.data.slice().sort((a, b) => b.volume - a.volume).slice(0, 20);
-        top.forEach(d => {
-            try {
-                const line = candleSeries.createPriceLine({
-                    price: d.price, color: 'rgba(255, 255, 255, 0.5)', lineWidth: 1,
-                    lineStyle: LightweightCharts.LineStyle.Solid, axisLabelVisible: true,
-                    axisLabelColor: '#ffffff', axisLabelBackgroundColor: 'rgba(100, 100, 100, 0.7)',
-                    title: `${ex.label}-${suffix} ${typeof formatVolumeText === 'function' ? formatVolumeText(d.volume) : d.volume}`
-                });
-                entry.reconLinesMap.set(`${r.ex}-${r.market}-${d.price}`, line);
-            } catch (e) {}
-        });
+        top.forEach(d => entry.densityLevels.push({ ...d, exchange: r.ex, market: r.market }));
     }
+    if (entry.redrawDensityOverlay) entry.redrawDensityOverlay();
+}
+
+async function drawReconOnCollageChart(symbol, candleSeries, entry) {
+    if (typeof reconEnabled === 'undefined' || !reconEnabled || (typeof reconAllEnabled !== 'undefined' && !reconAllEnabled) || !entry || !entry.reconLinesMap) return;
+    if (typeof RECON_EXCHANGES === 'undefined') return;
+
+    // Линии рисует canvas-оверлей; priceLine не создаём, чтобы не дублировать с overlay
+    entry.reconLinesMap.clear();
+    await refreshCollageDensityLevels(symbol, entry);
 }
 
 // ==========================================
@@ -584,12 +618,11 @@ function startCollageReconUpdates(symbols) {
     collageReconTimer = setInterval(async () => {
         if (!window.collageState) { stopCollageReconUpdates(); return; }
         if (typeof reconEnabled === 'undefined' || !reconEnabled || (typeof reconAllEnabled !== 'undefined' && !reconAllEnabled)) {
-            // Recon выключен — очистить все линии
+            // Recon выключен — очистить уровни и линии
             for (const entry of collageCharts) {
-                if (entry.reconLinesMap) {
-                    entry.reconLinesMap.forEach((line) => { try { entry.candleSeries.removePriceLine(line); } catch(e) {} });
-                    entry.reconLinesMap.clear();
-                }
+                if (entry.densityLevels) entry.densityLevels = [];
+                if (entry.reconLinesMap) entry.reconLinesMap.clear();
+                if (entry.redrawDensityOverlay) entry.redrawDensityOverlay();
             }
             collageReconCache = {};
             return;
@@ -625,38 +658,8 @@ function startCollageReconUpdates(symbols) {
                 if (collageReconCache[sym] === signature) continue;
                 collageReconCache[sym] = signature;
 
-                // Обновить линии (без мерцания)
-                const newKeys = new Set();
-                const newDataMap = new Map();
-                allDensities.forEach(d => {
-                    const key = `${d.exchange}-${d.market}-${d.price}`;
-                    newKeys.add(key);
-                    newDataMap.set(key, d);
-                });
-
-                for (const [key, line] of entry.reconLinesMap) {
-                    if (!newKeys.has(key)) {
-                        try { entry.candleSeries.removePriceLine(line); } catch(e) {}
-                        entry.reconLinesMap.delete(key);
-                    }
-                }
-
-                for (const [key, d] of newDataMap) {
-                    if (entry.reconLinesMap.has(key)) continue;
-                    const ex = (typeof RECON_EXCHANGES !== 'undefined' ? RECON_EXCHANGES : []).find(e => e.id === d.exchange);
-                    const isAlpha = d.exchange === 'binance_alpha';
-                    const suffix = isAlpha ? 'A' : (d.market === 'futures' ? 'F' : 'S');
-                    const volumeText = typeof formatVolumeText === 'function' ? formatVolumeText(d.volume) : d.volume;
-                    try {
-                        const line = entry.candleSeries.createPriceLine({
-                            price: d.price, color: 'rgba(255, 255, 255, 0.5)', lineWidth: 1,
-                            lineStyle: LightweightCharts.LineStyle.Solid, axisLabelVisible: true,
-                            axisLabelColor: '#ffffff', axisLabelBackgroundColor: 'rgba(100, 100, 100, 0.7)',
-                            title: `${ex ? ex.label : d.exchange}-${suffix} ${volumeText}`
-                        });
-                        entry.reconLinesMap.set(key, line);
-                    } catch (e) {}
-                }
+                entry.densityLevels = allDensities;
+                if (entry.redrawDensityOverlay) entry.redrawDensityOverlay();
             } catch (e) {}
         }
     }, 5000);
@@ -671,174 +674,11 @@ function stopCollageReconUpdates() {
 function syncCollageReconState() {
     if (!window.collageState) return;
     const enabled = (typeof reconEnabled !== 'undefined' && reconEnabled) && (typeof reconAllEnabled === 'undefined' || reconAllEnabled);
-    // Всегда очищаем все линии сначала
+    // Всегда очищаем уровни и линии сначала
     for (const entry of collageCharts) {
-        if (entry.reconLinesMap) {
-            entry.reconLinesMap.forEach((line) => { try { entry.candleSeries.removePriceLine(line); } catch(e) {} });
-            entry.reconLinesMap.clear();
-        }
-    }
-    collageReconCache = {};
-    if (!enabled) return;
-    // Перерисовать только включённые
-    const symbols = collageCharts.map(e => e.symbol);
-    for (const sym of symbols) {
-        const entry = collageCharts.find(e => e.symbol === sym);
-        if (entry) drawReconOnCollageChart(sym, entry.candleSeries, entry);
-    }
-}
-
-// ==========================================
-// ОТРИСОВКА RECON-ПЛОТНОСТЕЙ НА МИНИ-ГРАФИКЕ
-// ==========================================
-async function drawReconOnCollageChart(symbol, candleSeries, entry) {
-    if (typeof reconEnabled === 'undefined' || !reconEnabled || (typeof reconAllEnabled !== 'undefined' && !reconAllEnabled) || !entry || !entry.reconLinesMap) return;
-    if (typeof RECON_EXCHANGES === 'undefined') return;
-
-    // Очистить старые recon-линии
-    entry.reconLinesMap.forEach((line) => { try { candleSeries.removePriceLine(line); } catch(e) {} });
-    entry.reconLinesMap.clear();
-
-    const allDensities = [];
-    const tasks = [];
-    for (const ex of RECON_EXCHANGES) {
-        for (const market of ['spot', 'futures']) {
-            if (typeof reconMarkets !== 'undefined' && reconMarkets[ex.id] && !reconMarkets[ex.id][market]) continue;
-            tasks.push(
-                (typeof fetchReconMarket === 'function' ? fetchReconMarket(ex.id, symbol, market) : Promise.resolve([]))
-                    .then(d => ({ ex: ex.id, market, data: d }))
-                    .catch(() => ({ ex: ex.id, market, data: null }))
-            );
-        }
-    }
-    if (tasks.length === 0) return;
-
-    const results = await Promise.all(tasks);
-    for (const r of results) {
-        if (!r.data || !Array.isArray(r.data)) continue;
-        const ex = RECON_EXCHANGES.find(e => e.id === r.ex);
-        if (!ex) continue;
-        const isAlpha = r.ex === 'binance_alpha';
-        const suffix = isAlpha ? 'A' : (r.market === 'futures' ? 'F' : 'S');
-        const top = r.data.slice().sort((a, b) => b.volume - a.volume).slice(0, 20);
-        top.forEach(d => {
-            try {
-                const line = candleSeries.createPriceLine({
-                    price: d.price, color: 'rgba(255, 255, 255, 0.5)', lineWidth: 1,
-                    lineStyle: LightweightCharts.LineStyle.Solid, axisLabelVisible: true,
-                    axisLabelColor: '#ffffff', axisLabelBackgroundColor: 'rgba(100, 100, 100, 0.7)',
-                    title: `${ex.label}-${suffix} ${typeof formatVolumeText === 'function' ? formatVolumeText(d.volume) : d.volume}`
-                });
-                entry.reconLinesMap.set(`${r.ex}-${r.market}-${d.price}`, line);
-            } catch (e) {}
-        });
-    }
-}
-
-// ==========================================
-// УМНОЕ ОБНОВЛЕНИЕ RECON В КОЛЛАЖЕ
-// ==========================================
-
-function startCollageReconUpdates(symbols) {
-    if (collageReconTimer) clearInterval(collageReconTimer);
-    collageReconCache = {};
-
-    collageReconTimer = setInterval(async () => {
-        if (!window.collageState) { stopCollageReconUpdates(); return; }
-        if (typeof reconEnabled === 'undefined' || !reconEnabled || (typeof reconAllEnabled !== 'undefined' && !reconAllEnabled)) {
-            // Recon выключен — очистить все линии
-            for (const entry of collageCharts) {
-                if (entry.reconLinesMap) {
-                    entry.reconLinesMap.forEach((line) => { try { entry.candleSeries.removePriceLine(line); } catch(e) {} });
-                    entry.reconLinesMap.clear();
-                }
-            }
-            collageReconCache = {};
-            return;
-        }
-
-        for (const sym of symbols) {
-            try {
-                const entry = collageCharts.find(e => e.symbol === sym);
-                if (!entry || !entry.candleSeries || !entry.reconLinesMap) continue;
-
-                const allDensities = [];
-                const tasks = [];
-                for (const ex of (typeof RECON_EXCHANGES !== 'undefined' ? RECON_EXCHANGES : [])) {
-                    for (const market of ['spot', 'futures']) {
-                        if (typeof reconMarkets !== 'undefined' && reconMarkets[ex.id] && !reconMarkets[ex.id][market]) continue;
-                        tasks.push(
-                            (typeof fetchReconMarket === 'function' ? fetchReconMarket(ex.id, sym, market) : Promise.resolve([]))
-                                .then(d => ({ ex: ex.id, market, data: d }))
-                                .catch(() => ({ ex: ex.id, market, data: null }))
-                        );
-                    }
-                }
-                if (tasks.length === 0) continue;
-
-                const results = await Promise.all(tasks);
-                for (const r of results) {
-                    if (!r.data || !Array.isArray(r.data)) continue;
-                    const top = r.data.slice().sort((a, b) => b.volume - a.volume).slice(0, 20);
-                    top.forEach(d => allDensities.push({ ...d, exchange: r.ex, market: r.market }));
-                }
-
-                const signature = allDensities.map(d => `${d.exchange}-${d.price}-${d.volume}`).join('|');
-                if (collageReconCache[sym] === signature) continue;
-                collageReconCache[sym] = signature;
-
-                // Обновить линии (без мерцания)
-                const newKeys = new Set();
-                const newDataMap = new Map();
-                allDensities.forEach(d => {
-                    const key = `${d.exchange}-${d.market}-${d.price}`;
-                    newKeys.add(key);
-                    newDataMap.set(key, d);
-                });
-
-                for (const [key, line] of entry.reconLinesMap) {
-                    if (!newKeys.has(key)) {
-                        try { entry.candleSeries.removePriceLine(line); } catch(e) {}
-                        entry.reconLinesMap.delete(key);
-                    }
-                }
-
-                for (const [key, d] of newDataMap) {
-                    if (entry.reconLinesMap.has(key)) continue;
-                    const ex = (typeof RECON_EXCHANGES !== 'undefined' ? RECON_EXCHANGES : []).find(e => e.id === d.exchange);
-                    const isAlpha = d.exchange === 'binance_alpha';
-                    const suffix = isAlpha ? 'A' : (d.market === 'futures' ? 'F' : 'S');
-                    const volumeText = typeof formatVolumeText === 'function' ? formatVolumeText(d.volume) : d.volume;
-                    try {
-                        const line = entry.candleSeries.createPriceLine({
-                            price: d.price, color: 'rgba(255, 255, 255, 0.5)', lineWidth: 1,
-                            lineStyle: LightweightCharts.LineStyle.Solid, axisLabelVisible: true,
-                            axisLabelColor: '#ffffff', axisLabelBackgroundColor: 'rgba(100, 100, 100, 0.7)',
-                            title: `${ex ? ex.label : d.exchange}-${suffix} ${volumeText}`
-                        });
-                        entry.reconLinesMap.set(key, line);
-                    } catch (e) {}
-                }
-            } catch (e) {}
-        }
-    }, 5000);
-}
-
-function stopCollageReconUpdates() {
-    if (collageReconTimer) { clearInterval(collageReconTimer); collageReconTimer = null; }
-    collageReconCache = {};
-}
-
-// Синхронизация Recon-состояния с коллажем (вызывается при переключении в панели Recon)
-function syncCollageReconState() {
-    if (!window.collageState) return;
-    const enabled = (typeof reconEnabled !== 'undefined' && reconEnabled) && (typeof reconAllEnabled === 'undefined' || reconAllEnabled);
-    // Всегда очищаем все линии сначала
-    for (const entry of collageCharts) {
-        if (entry.reconLinesMap) {
-            entry.reconLinesMap.forEach((line) => { try { entry.candleSeries.removePriceLine(line); } catch(e) {} });
-            entry.reconLinesMap.clear();
-        }
+        if (entry.reconLinesMap) entry.reconLinesMap.clear();
+        if (entry.densityLevels) entry.densityLevels = [];
+        if (entry.redrawDensityOverlay) entry.redrawDensityOverlay();
     }
     collageReconCache = {};
     if (!enabled) return;

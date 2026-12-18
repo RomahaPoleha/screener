@@ -623,17 +623,17 @@ function getReconExIcon(exId) {
     return img;
 }
 
-function drawReconOverlay() {
-    if (!reconCtx || !chart || !candleSeries || (typeof els === 'undefined') || !els.chartWrapper) return;
-    ensureReconCanvas();
-    resizeReconCanvas();
-    const ctx = reconCtx;
-    const w = els.chartWrapper.clientWidth;
-    const h = els.chartWrapper.clientHeight;
+// Рисует плотности поверх произвольного контекста (обычный график или ячейка коллажа).
+function drawReconLinesOnCanvas(ctx, opts) {
+    if (!ctx || !opts || !opts.chart || !opts.series || !opts.lines) return;
+    const chart = opts.chart;
+    const series = opts.series;
+    const w = opts.width;
+    const h = opts.height;
     ctx.clearRect(0, 0, w, h);
 
     const ts = chart.timeScale();
-    const data = candleSeries.data();
+    const data = series.data();
     if (!data || data.length < 2) return;
     const last = data[data.length - 1];
     const prev = data[data.length - 2];
@@ -642,10 +642,10 @@ function drawReconOverlay() {
     const xEnd = w;
     if (xStart === null || xStart >= xEnd) return;
 
-    reconLines.forEach(item => {
+    opts.lines.forEach(item => {
         const price = item.price;
         if (price === undefined) return;
-        const y = candleSeries.priceToCoordinate(price);
+        const y = series.priceToCoordinate(price);
         if (y === null) return;
         const grad = ctx.createLinearGradient(xStart, y, xEnd, y);
         grad.addColorStop(0, 'rgba(255, 255, 255, 0)');
@@ -659,10 +659,11 @@ function drawReconOverlay() {
         ctx.stroke();
 
         // label above the line (white): [icon] NAME F/S VOLUME
-        const exCfg = RECON_EXCHANGES.find(e => e.id === item.ex);
+        // Для Binance Alpha суффикс — 'A' (как в обычном режиме)
+        const exCfg = (typeof RECON_EXCHANGES !== 'undefined') ? RECON_EXCHANGES.find(e => e.id === item.ex) : null;
         const exLabel = exCfg ? (exCfg.label || exCfg.id) : (item.ex || '').slice(0, 2).toUpperCase();
-        const mSuffix = item.market === 'futures' ? 'F' : 'S';
-        const label = `${exLabel} ${mSuffix} ${formatVolumeText(item.volume || 0)}`;
+        const mSuffix = (item.ex === 'binance_alpha') ? 'A' : (item.market === 'futures' ? 'F' : 'S');
+        const label = `${exLabel} ${mSuffix} ${typeof formatVolumeText === 'function' ? formatVolumeText(item.volume || 0) : item.volume}`;
 
         ctx.font = '12px Segoe UI, Arial';
         const tw = ctx.measureText(label).width;
@@ -672,7 +673,7 @@ function drawReconOverlay() {
         const bx = (w - 84) - totalW;
         const by = y - 22;
 
-        const icon = getReconExIcon(item.ex);
+        const icon = (typeof getReconExIcon === 'function') ? getReconExIcon(item.ex) : null;
         if (icon && icon.complete && icon.naturalWidth > 0) {
             ctx.drawImage(icon, bx, by, iconSize, iconSize);
         }
@@ -680,6 +681,18 @@ function drawReconOverlay() {
         ctx.textAlign = 'left';
         ctx.textBaseline = 'middle';
         ctx.fillText(label, bx + iconSize + gap, by + iconSize / 2);
+    });
+}
+
+function drawReconOverlay() {
+    if (!reconCtx || !chart || !candleSeries || (typeof els === 'undefined') || !els.chartWrapper) return;
+    ensureReconCanvas();
+    resizeReconCanvas();
+    drawReconLinesOnCanvas(reconCtx, {
+        chart, series: candleSeries,
+        width: els.chartWrapper.clientWidth,
+        height: els.chartWrapper.clientHeight,
+        lines: reconLines
     });
 }
 
