@@ -367,13 +367,17 @@ function initCollageChart(index, symbol) {
     // 🔹 Добавлен массив scalpLines для отслеживания и очистки линий
     const entry = {
         chart, candleSeries, volumeSeries, ws: null, symbol, container, data: null,
-        scalpLinesMap: new Map(), reconLinesMap: new Map(),
-        densityCanvas, densityLevels: [],
-        redrawDensityOverlay: redrawCollageDensityOverlay
+        reconLinesMap: new Map(),
+        densityCanvas, densityLevels: [], scalpDensityLevels: [],
+        redrawDensityOverlay: redrawCollageDensityOverlay,
+        redrawScalpOverlay: () => redrawCollageScalpOverlay(entry)
     };
     collageCharts.push(entry);
 
-    window.addEventListener('resize', () => { if (entry.redrawDensityOverlay) entry.redrawDensityOverlay(); });
+    window.addEventListener('resize', () => { 
+        if (entry.redrawDensityOverlay) entry.redrawDensityOverlay(); 
+        if (entry.redrawScalpOverlay) entry.redrawScalpOverlay();
+    });
 
     const coin = allCoins.find(c => c.symbol === symbol);
     const change = coin ? coin.change : 0;
@@ -437,11 +441,13 @@ function initCollageChart(index, symbol) {
                 requestAnimationFrame(() => {
                     drawCollageDrawings(chart, candleSeries, container, symbol, entry.data);
                     if (entry.redrawDensityOverlay) entry.redrawDensityOverlay();
+                    if (entry.redrawScalpOverlay) entry.redrawScalpOverlay();
                 });
             });
             chart.timeScale().subscribeVisibleTimeRangeChange(() => {
                 requestAnimationFrame(() => {
                     if (entry.redrawDensityOverlay) entry.redrawDensityOverlay();
+                    if (entry.redrawScalpOverlay) entry.redrawScalpOverlay();
                 });
             });
         })
@@ -472,11 +478,15 @@ function initCollageChart(index, symbol) {
 // ==========================================
 function clearAllCollageScalpLines() {
     for (const entry of collageCharts) {
-        if (entry && entry.scalpLinesMap && entry.scalpLinesMap.size > 0) {
-            for (const [key, line] of entry.scalpLinesMap) {
-                try { entry.candleSeries.removePriceLine(line); } catch(e) {}
+        if (entry && entry.scalpDensityLevels) {
+            entry.scalpDensityLevels = [];
+        }
+        if (entry && entry.densityCanvas) {
+            const ctx = entry.densityCanvas.getContext('2d');
+            if (ctx) {
+                const rect = entry.densityCanvas.parentElement.getBoundingClientRect();
+                ctx.clearRect(0, 0, rect.width, rect.height);
             }
-            entry.scalpLinesMap.clear();
         }
     }
     collageScalpCache = {};
@@ -695,9 +705,8 @@ function syncCollageReconState() {
 // ==========================================
 async function drawScalpOnCollageChart(symbol, candleSeries, entry) {
     if (typeof scalpExchanges === 'undefined' || typeof scalpEnabled === 'undefined' || !scalpEnabled) return;
-    if (!entry || !entry.scalpLinesMap) return;
+    if (!entry || !entry.densityCanvas) return;
 
-    // 1. СНАЧАЛА загружаем новые данные (старые линии остаются на месте!)
     const loadList = [];
     for (const exId in scalpExchanges) {
         const ex = scalpExchanges[exId];
@@ -722,63 +731,97 @@ async function drawScalpOnCollageChart(symbol, candleSeries, entry) {
         } catch (e) {}
     }
 
-    // Сортируем и берём топ-15
     allDensities.sort((a, b) => parseFloat(b.volume) - parseFloat(a.volume));
     const topDensities = allDensities.slice(0, 15);
 
+    entry.scalpDensityLevels = topDensities.map(d => ({
+        price: d.price,
+        volume: parseFloat(d.volume) || 0,
+        side: d.side,
+        exchange: d.exchange,
+        market: d.market,
+        age_seconds: d.age_seconds || 0
+    }));
+
+    redrawCollageScalpOverlay(entry);
+}
+
+function redrawCollageScalpOverlay(entry) {
+    const { densityCanvas, chart, candleSeries, symbol } = entry;
+    if (!densityCanvas || !chart || !candleSeries) return;
+
+    const ctx = densityCanvas.getContext('2d');
+    const rect = densityCanvas.parentElement.getBoundingClientRect();
+    const dpr = window.devicePixelRatio || 1;
+
+    densityCanvas.width = Math.max(1, rect.width * dpr);
+    densityCanvas.height = Math.max(1, rect.height * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    ctx.clearRect(0, 0, rect.width, rect.height);
+
+    const lines = entry.scalpDensityLevels || [];
+    if (!lines.length) return;
+
     const PREFIX = { binance: 'BI', bybit: 'BY', okx: 'OK', gate: 'G', mexc: 'MX', bitget: 'BG' };
 
-    // 2. Строим набор новых ключей
-    const newKeys = new Set();
-    const newDataMap = new Map();
+    const axisW = 80;
+    const xEnd = rect.width - axisW - 4;
+    const lineW = xEnd * 0.5;
+    const xStart = Math.max(0, xEnd - lineW);
 
-    topDensities.forEach(d => {
-        const priceKey = `${d.exchange}-${d.price}`;
-        newKeys.add(priceKey);
-        newDataMap.set(priceKey, d);
+    lines.forEach(item => {
+        const price = item.price;
+        if (price === undefined) return;
+        const y = candleSeries.priceToCoordinate(price);
+        if (y === null) return;
+
+        const vol = item.volume;
+        const gradColor = vol < 600000 ? '#c9a24b' : '#9a7bb0';
+        const gradRgb = vol < 600000 ? '201, 162, 75' : '154, 123, 176';
+
+        if (xStart >= xEnd) return;
+
+        ctx.save();
+        ctx.shadowColor = gradColor;
+        ctx.shadowBlur = 4;
+        const grad = ctx.createLinearGradient(xStart, y, xEnd, y);
+        grad.addColorStop(0, `rgba(${gradRgb}, 0)`);
+        grad.addColorStop(0.1, `rgba(${gradRgb}, 0)`);
+        grad.addColorStop(0.6, gradColor);
+        grad.addColorStop(1, gradColor);
+        ctx.strokeStyle = grad;
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(xStart, y);
+        ctx.lineTo(xEnd, y);
+        ctx.stroke();
+        ctx.restore();
+
+        const exCfg = (typeof EXCHANGES_CONFIG !== 'undefined') ? EXCHANGES_CONFIG.find(e => e.id === item.exchange) : null;
+        const exLabel = exCfg ? (exCfg.label || exCfg.name) : (item.exchange || '').slice(0, 2).toUpperCase();
+        const mSuffix = item.market === 'futures' ? 'F' : 'S';
+        const ageText = typeof formatAge === 'function' ? formatAge(item.age_seconds || 0) : '';
+        const volText = vol >= 1000000 ? (vol / 1000000).toFixed(2) + 'M' : vol >= 1000 ? (vol / 1000).toFixed(1) + 'K' : vol.toFixed(0);
+        const label = `${exLabel} ${mSuffix} ${volText} ${ageText}`;
+
+        ctx.font = '12px Segoe UI, Arial';
+        const tw = ctx.measureText(label).width;
+        const iconSize = 14;
+        const gap = 4;
+        const totalW = iconSize + gap + tw;
+        const bx = xEnd - totalW - 6;
+        const by = y - 22;
+
+        const icon = (typeof getScalpExIcon === 'function') ? getScalpExIcon(item.exchange) : null;
+        if (icon && icon.complete && icon.naturalWidth > 0) {
+            ctx.drawImage(icon, bx, by, iconSize, iconSize);
+        }
+        ctx.fillStyle = gradColor;
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(label, bx + iconSize + gap, by + iconSize / 2);
     });
-
-    // 3. Удаляем ТОЛЬКО те линии, которых больше нет в новых данных
-    for (const [key, line] of entry.scalpLinesMap) {
-        if (!newKeys.has(key)) {
-            try { candleSeries.removePriceLine(line); } catch(e) {}
-            entry.scalpLinesMap.delete(key);
-        }
-    }
-
-    // 4. Для каждой новой плотности: обновляем существующую или создаём новую
-    for (const [key, d] of newDataMap) {
-        const volumeNum = parseFloat(d.volume) || 0;
-        let volumeText = volumeNum >= 1000000
-            ? (volumeNum / 1000000).toFixed(1) + 'M'
-            : (volumeNum / 1000).toFixed(0) + 'K';
-        const lineColor = volumeNum < 500000 ? 'rgba(251, 191, 36, 0.9)' : 'rgba(186, 85, 211, 0.9)';
-        const exchangePrefix = PREFIX[d.exchange] || d.exchange.slice(0, 2).toUpperCase();
-        const title = `${exchangePrefix} ${volumeText}`;
-
-        if (entry.scalpLinesMap.has(key)) {
-            // 🔹 Линия уже существует — просто обновляем цвет и заголовок (БЕЗ пересоздания!)
-            try {
-                entry.scalpLinesMap.get(key).applyOptions({
-                    color: lineColor,
-                    title: title
-                });
-            } catch(e) {}
-        } else {
-            // 🔹 Новая линия — создаём
-            try {
-                const line = candleSeries.createPriceLine({
-                    price: d.price,
-                    color: lineColor,
-                    lineWidth: 1,
-                    lineStyle: LightweightCharts.LineStyle.Solid,
-                    axisLabelVisible: true,
-                    title: title
-                });
-                entry.scalpLinesMap.set(key, line);
-            } catch (e) {}
-        }
-    }
 }
 
 // ==========================================

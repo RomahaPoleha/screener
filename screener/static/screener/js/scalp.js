@@ -493,3 +493,5 @@ setInterval(() => {
         }
     } catch (e) { /* backend недоступен — используем дефолты */ }
 })();
+
+window.getScalpExIcon = getScalpExIcon;
