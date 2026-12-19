@@ -765,10 +765,19 @@ function redrawCollageScalpOverlay(entry) {
 
     const PREFIX = { binance: 'BI', bybit: 'BY', okx: 'OK', gate: 'G', mexc: 'MX', bitget: 'BG' };
 
+    // 🔹 Привязка к таймскейлу как в реконе: старт от 2-х баров назад
+    const ts = chart.timeScale();
+    const data = candleSeries.data();
+    if (!data || data.length < 2) return;
+    const last = data[data.length - 1];
+    const prev = data[data.length - 2];
+    const bar = Math.max(1, last.time - prev.time);
+    const xStart = ts.timeToCoordinate(last.time - 2 * bar);
+    const xEnd = rect.width;
+    if (xStart === null || xStart >= xEnd) return;
+
     const axisW = 80;
-    const xEnd = rect.width - axisW - 4;
-    const lineW = xEnd * 0.5;
-    const xStart = Math.max(0, xEnd - lineW);
+    const labelXEnd = xEnd - axisW - 4;
 
     lines.forEach(item => {
         const price = item.price;
@@ -810,7 +819,7 @@ function redrawCollageScalpOverlay(entry) {
         const iconSize = 14;
         const gap = 4;
         const totalW = iconSize + gap + tw;
-        const bx = xEnd - totalW - 6;
+        const bx = labelXEnd - totalW - 6;
         const by = y - 22;
 
         const icon = (typeof getScalpExIcon === 'function') ? getScalpExIcon(item.exchange) : null;
