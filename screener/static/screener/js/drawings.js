@@ -17,17 +17,21 @@ let trendLineHotkeyActive = false;
 let horizontalLineHotkeyActive = false;
 let pencilHotkeyActive = false;
 let isHorizontalLineEnabled = false, activeHorizontalLines = [];
+let isVerticalLineEnabled = false, activeVerticalLines = [];
 let pencilStrokes = [];
 let currentStroke = null;
 let horizontalLinePreview = null;
+let verticalLinePreview = null;
 
 window.savedTrendLines = {};
 window.savedHorizontalLines = {};
+window.savedVerticalLines = {};
 window.savedPencilDrawings = {};
 
 try {
     window.savedTrendLines = JSON.parse(localStorage.getItem('savedTrendLines') || '{}');
     window.savedHorizontalLines = JSON.parse(localStorage.getItem('savedHorizontalLines') || '{}');
+    window.savedVerticalLines = JSON.parse(localStorage.getItem('savedVerticalLines') || '{}');
     window.savedPencilDrawings = JSON.parse(localStorage.getItem('savedPencilDrawings') || '{}');
 } catch(e) {
     window.savedTrendLines = {};
@@ -49,6 +53,10 @@ function clearSpecificDrawings(type) {
         if (currentSymbol) window.savedHorizontalLines[currentSymbol] = [];
         activeHorizontalLines = [];
         redrawAllPersistentDrawings();
+    } else if (type === 'verticalLines') {
+        if (currentSymbol) window.savedVerticalLines[currentSymbol] = [];
+        activeVerticalLines = [];
+        redrawAllPersistentDrawings();
     } else if (type === 'pencil') {
         if (currentSymbol) window.savedPencilDrawings[currentSymbol] = [];
         pencilStrokes = [];
@@ -66,6 +74,7 @@ function clearSpecificDrawings(type) {
     if (currentSymbol) {
         localStorage.setItem('savedTrendLines', JSON.stringify(window.savedTrendLines));
         localStorage.setItem('savedHorizontalLines', JSON.stringify(window.savedHorizontalLines));
+        localStorage.setItem('savedVerticalLines', JSON.stringify(window.savedVerticalLines));
         localStorage.setItem('savedPencilDrawings', JSON.stringify(window.savedPencilDrawings));
     }
 }
@@ -85,6 +94,7 @@ function clearAllDrawings() {
     clearSpecificDrawings('alerts');
     clearSpecificDrawings('trendlines');
     clearSpecificDrawings('horizontalLines');
+    clearSpecificDrawings('verticalLines');
     clearSpecificDrawings('pencil');
     clearSpecificDrawings('ruler');
 }
@@ -101,9 +111,9 @@ function toggleAlertMode() {
     isAlertModeEnabled = !isAlertModeEnabled;
     updateToolUI('alertBtn', isAlertModeEnabled);
     if (isAlertModeEnabled) {
-        isTrendLineEnabled = false; isPencilEnabled = false; isRulerEnabled = false; isHorizontalLineEnabled = false; isEraserEnabled = false;
+        isTrendLineEnabled = false; isPencilEnabled = false; isRulerEnabled = false; isHorizontalLineEnabled = false; isVerticalLineEnabled = false; isEraserEnabled = false;
         updateToolUI('trendLineBtn', false); updateToolUI('pencilBtn', false); updateToolUI('rulerBtn', false);
-        updateToolUI('horizontalLineBtn', false); updateToolUI('eraserBtn', false);
+        updateToolUI('horizontalLineBtn', false); updateToolUI('verticalLineBtn', false); updateToolUI('eraserBtn', false);
     }
 }
 
@@ -111,9 +121,9 @@ function toggleTrendLine() {
     isTrendLineEnabled = !isTrendLineEnabled;
     updateToolUI('trendLineBtn', isTrendLineEnabled);
     if (isTrendLineEnabled) {
-        isAlertModeEnabled = false; isPencilEnabled = false; isRulerEnabled = false; isHorizontalLineEnabled = false; isEraserEnabled = false;
+        isAlertModeEnabled = false; isPencilEnabled = false; isRulerEnabled = false; isHorizontalLineEnabled = false; isVerticalLineEnabled = false; isEraserEnabled = false;
         updateToolUI('alertBtn', false); updateToolUI('pencilBtn', false); updateToolUI('rulerBtn', false);
-        updateToolUI('horizontalLineBtn', false); updateToolUI('eraserBtn', false);
+        updateToolUI('horizontalLineBtn', false); updateToolUI('verticalLineBtn', false); updateToolUI('eraserBtn', false);
         if (chart) chart.applyOptions({ handleScroll: { mouseWheel: true, pressedMouseMove: false } });
     } else {
         trendLineStart = null; isDrawingTrendLine = false; trendLinePreview = null;
@@ -126,12 +136,27 @@ function toggleHorizontalLine() {
     isHorizontalLineEnabled = !isHorizontalLineEnabled;
     updateToolUI('horizontalLineBtn', isHorizontalLineEnabled);
     if (isHorizontalLineEnabled) {
-        isAlertModeEnabled = false; isTrendLineEnabled = false; isPencilEnabled = false; isRulerEnabled = false; isEraserEnabled = false;
+        isAlertModeEnabled = false; isTrendLineEnabled = false; isPencilEnabled = false; isRulerEnabled = false; isVerticalLineEnabled = false; isEraserEnabled = false;
         updateToolUI('alertBtn', false); updateToolUI('trendLineBtn', false); updateToolUI('pencilBtn', false);
-        updateToolUI('rulerBtn', false); updateToolUI('eraserBtn', false);
+        updateToolUI('rulerBtn', false); updateToolUI('verticalLineBtn', false); updateToolUI('eraserBtn', false);
         if (chart) chart.applyOptions({ handleScroll: { mouseWheel: true, pressedMouseMove: false } });
     } else {
         horizontalLinePreview = null;
+        if (chart) chart.applyOptions({ handleScroll: { mouseWheel: true, pressedMouseMove: true } });
+        redrawAllPersistentDrawings();
+    }
+}
+
+function toggleVerticalLine() {
+    isVerticalLineEnabled = !isVerticalLineEnabled;
+    updateToolUI('verticalLineBtn', isVerticalLineEnabled);
+    if (isVerticalLineEnabled) {
+        isAlertModeEnabled = false; isTrendLineEnabled = false; isPencilEnabled = false; isRulerEnabled = false; isHorizontalLineEnabled = false; isEraserEnabled = false;
+        updateToolUI('alertBtn', false); updateToolUI('trendLineBtn', false); updateToolUI('pencilBtn', false);
+        updateToolUI('rulerBtn', false); updateToolUI('horizontalLineBtn', false); updateToolUI('eraserBtn', false);
+        if (chart) chart.applyOptions({ handleScroll: { mouseWheel: true, pressedMouseMove: false } });
+    } else {
+        verticalLinePreview = null;
         if (chart) chart.applyOptions({ handleScroll: { mouseWheel: true, pressedMouseMove: true } });
         redrawAllPersistentDrawings();
     }
@@ -141,9 +166,9 @@ function togglePencil() {
     isPencilEnabled = !isPencilEnabled;
     updateToolUI('pencilBtn', isPencilEnabled);
     if (isPencilEnabled) {
-        isAlertModeEnabled = false; isTrendLineEnabled = false; isRulerEnabled = false; isHorizontalLineEnabled = false; isEraserEnabled = false;
+        isAlertModeEnabled = false; isTrendLineEnabled = false; isRulerEnabled = false; isHorizontalLineEnabled = false; isVerticalLineEnabled = false; isEraserEnabled = false;
         updateToolUI('alertBtn', false); updateToolUI('trendLineBtn', false); updateToolUI('rulerBtn', false);
-        updateToolUI('horizontalLineBtn', false); updateToolUI('eraserBtn', false);
+        updateToolUI('horizontalLineBtn', false); updateToolUI('verticalLineBtn', false); updateToolUI('eraserBtn', false);
         if (chart) chart.applyOptions({ handleScroll: { mouseWheel: true, pressedMouseMove: false } });
         initPencilCanvas();
     } else {
@@ -157,9 +182,9 @@ function toggleRuler() {
     isRulerEnabled = !isRulerEnabled;
     updateToolUI('rulerBtn', isRulerEnabled);
     if (isRulerEnabled) {
-        isAlertModeEnabled = false; isTrendLineEnabled = false; isPencilEnabled = false; isHorizontalLineEnabled = false; isEraserEnabled = false;
+        isAlertModeEnabled = false; isTrendLineEnabled = false; isPencilEnabled = false; isHorizontalLineEnabled = false; isVerticalLineEnabled = false; isEraserEnabled = false;
         updateToolUI('alertBtn', false); updateToolUI('trendLineBtn', false); updateToolUI('pencilBtn', false);
-        updateToolUI('horizontalLineBtn', false); updateToolUI('eraserBtn', false);
+        updateToolUI('horizontalLineBtn', false); updateToolUI('verticalLineBtn', false); updateToolUI('eraserBtn', false);
         if (chart) chart.applyOptions({ handleScroll: { mouseWheel: true, pressedMouseMove: false } });
     } else {
         if (chart) chart.applyOptions({ handleScroll: { mouseWheel: true, pressedMouseMove: true } });
@@ -172,9 +197,9 @@ function toggleEraser() {
     updateToolUI('eraserBtn', isEraserEnabled);
     if (isEraserEnabled) {
         isAlertModeEnabled = false; isTrendLineEnabled = false; isPencilEnabled = false;
-        isRulerEnabled = false; isHorizontalLineEnabled = false;
+        isRulerEnabled = false; isHorizontalLineEnabled = false; isVerticalLineEnabled = false;
         updateToolUI('alertBtn', false); updateToolUI('trendLineBtn', false); updateToolUI('pencilBtn', false);
-        updateToolUI('rulerBtn', false); updateToolUI('horizontalLineBtn', false);
+        updateToolUI('rulerBtn', false); updateToolUI('horizontalLineBtn', false); updateToolUI('verticalLineBtn', false);
         if (chart) chart.applyOptions({ handleScroll: { mouseWheel: true, pressedMouseMove: false } });
     } else {
         if (chart) chart.applyOptions({ handleScroll: { mouseWheel: true, pressedMouseMove: true } });
@@ -430,6 +455,55 @@ function redrawAllPersistentDrawings() {
         pencilCtx.stroke();
     });
     pencilCtx.setLineDash([]);
+
+    const vlineDef = getToolSettings('vline');
+    activeVerticalLines.forEach(vl => {
+        const st = Object.assign({}, vlineDef, vl.style || {});
+        const x = vl.time ? getXByTime(vl.time) : null;
+        if (x === null) return;
+        pencilCtx.save();
+        pencilCtx.strokeStyle = st.color;
+        pencilCtx.globalAlpha = st.opacity;
+        pencilCtx.lineWidth = st.lineWidth;
+        applyLineStyleToCtx(pencilCtx, st.lineStyle);
+        pencilCtx.beginPath();
+        pencilCtx.moveTo(x, 0);
+        pencilCtx.lineTo(x, els.pencilCanvas.height);
+        pencilCtx.stroke();
+        pencilCtx.restore();
+
+        // Временная метка сверху
+        const vTimeText = new Date(vl.time * 1000).toLocaleString('ru-RU', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false });
+        pencilCtx.font = '14px sans-serif';
+        const textMetrics = pencilCtx.measureText(vTimeText);
+        const textWidth = textMetrics.width;
+        const textHeight = 14;
+        const padX = 7;
+        const padY = 4;
+        const cx = x;
+        const cy = 18 + textHeight / 2;
+        pencilCtx.setLineDash([]);
+        pencilCtx.strokeStyle = st.color;
+        pencilCtx.lineWidth = 1;
+        const rectX = cx - (textWidth / 2 + padX);
+        const rectY = cy - (textHeight / 2 + padY);
+        const rectW = textWidth + padX * 2;
+        const rectH = textHeight + padY * 2;
+        const radius = 5;
+        pencilCtx.beginPath();
+        pencilCtx.roundRect(rectX, rectY, rectW, rectH, radius);
+        pencilCtx.stroke();
+        pencilCtx.fillStyle = '#ffffff';
+        pencilCtx.textAlign = 'center';
+        pencilCtx.textBaseline = 'middle';
+        pencilCtx.fillText(vTimeText, cx, cy);
+        // Жирная точка на верхнем конце вертикальной линии
+        const dotColor = vl.color || '#f59e0b';
+        pencilCtx.fillStyle = dotColor;
+        pencilCtx.beginPath();
+        pencilCtx.arc(x, 0, 4, 0, Math.PI * 2);
+        pencilCtx.fill();
+    });
     if (isDrawingTrendLine && trendLinePreview) {
         const x1 = getXByTime(trendLinePreview.time1);
         const x2 = getXByTime(trendLinePreview.time2);
@@ -442,6 +516,19 @@ function redrawAllPersistentDrawings() {
             pencilCtx.beginPath();
             pencilCtx.moveTo(x1, y1);
             pencilCtx.lineTo(x2, y2);
+            pencilCtx.stroke();
+        }
+    }
+
+    if (isVerticalLineEnabled && verticalLinePreview) {
+        const x = getXByTime(verticalLinePreview.time);
+        if (x !== null) {
+            pencilCtx.strokeStyle = 'rgba(59, 130, 246, 0.7)';
+            pencilCtx.lineWidth = 1.5;
+            pencilCtx.setLineDash([3, 3]);
+            pencilCtx.beginPath();
+            pencilCtx.moveTo(x, 0);
+            pencilCtx.lineTo(x, els.pencilCanvas.height);
             pencilCtx.stroke();
         }
     }
@@ -487,6 +574,16 @@ function redrawAllPersistentDrawings() {
                 drawHandle(x2, y2);
                 if (x1 !== null && y1 !== null && x2 !== null && y2 !== null) {
                     drawHandle((x1 + x2) / 2, (y1 + y2) / 2);
+                }
+            }
+        } else if (selectedDrawing.type === 'vertical') {
+            const vl = activeVerticalLines[selectedDrawing.index];
+            if (vl) {
+                const vx = vl.time ? getXByTime(vl.time) : null;
+                if (vx !== null) {
+                    drawHandle(vx, 0);
+                    drawHandle(vx, els.pencilCanvas.height);
+                    drawHandle(vx, els.pencilCanvas.height / 2);
                 }
             }
         }
@@ -544,6 +641,24 @@ function deleteLineAtPoint(x, y) {
         }
     }
 
+    for (let i = activeVerticalLines.length - 1; i >= 0; i--) {
+        const vl = activeVerticalLines[i];
+        const vx = vl.time ? getXByTime(vl.time) : null;
+        if (vx !== null && Math.abs(x - vx) < threshold) {
+            activeVerticalLines.splice(i, 1);
+            if (currentSymbol) {
+                window.savedVerticalLines[currentSymbol] = activeVerticalLines.map(v => ({
+                    time: v.time,
+                    color: v.color || '#f59e0b',
+                    style: v.style || null
+                }));
+                localStorage.setItem('savedVerticalLines', JSON.stringify(window.savedVerticalLines));
+            }
+            redrawAllPersistentDrawings();
+            return;
+        }
+    }
+
     for (let i = activeTrendlines.length - 1; i >= 0; i--) {
         const tl = activeTrendlines[i];
         const x1 = getXByTime(tl.time1);
@@ -578,7 +693,7 @@ function deleteLineAtPoint(x, y) {
 }
 
 function isAnyDrawingToolEnabled() {
-    return isAlertModeEnabled || isTrendLineEnabled || isHorizontalLineEnabled || isPencilEnabled || isRulerEnabled || isEraserEnabled;
+    return isAlertModeEnabled || isTrendLineEnabled || isHorizontalLineEnabled || isVerticalLineEnabled || isPencilEnabled || isRulerEnabled || isEraserEnabled;
 }
 
 function findDrawingAt(x, y) {
@@ -606,6 +721,16 @@ function findDrawingAt(x, y) {
             if (x >= Math.min(left, right) - threshold && x <= Math.max(left, right) + threshold) {
                 return { type: 'horizontal', index: i, handle: 'move' };
             }
+        }
+    }
+    // Vertical lines
+    for (let i = activeVerticalLines.length - 1; i >= 0; i--) {
+        const vl = activeVerticalLines[i];
+        const vx = vl.time ? getXByTime(vl.time) : null;
+        if (vx !== null && Math.abs(x - vx) <= 8) {
+            if (Math.abs(y - 0) <= 8) return { type: 'vertical', index: i, handle: 'start' };
+            if (Math.abs(y - els.pencilCanvas.height) <= 8) return { type: 'vertical', index: i, handle: 'end' };
+            return { type: 'vertical', index: i, handle: 'move' };
         }
     }
     // Trendlines
@@ -673,12 +798,23 @@ function updateDrawing(sel, price, time) {
                 tl.time2 = dragStart.orig.time2 + dTime;
             }
         }
+    } else if (sel.type === 'vertical') {
+        const vl = activeVerticalLines[sel.index];
+        if (!vl) return;
+        if (sel.handle === 'start' || sel.handle === 'end' || sel.handle === 'move') {
+            if (dragStart && dragStart.orig) {
+                const dTime = time - dragStart.time;
+                vl.time = dragStart.orig.time + dTime;
+            } else {
+                vl.time = time;
+            }
+        }
     }
 }
 
 function saveDrawingChanges() {
     if (!currentSymbol) return;
-    if (selectedDrawing && (selectedDrawing.type === 'horizontal' || selectedDrawing.type === 'trendline')) {
+    if (selectedDrawing && (selectedDrawing.type === 'horizontal' || selectedDrawing.type === 'trendline' || selectedDrawing.type === 'vertical')) {
         saveCurrentDrawings(currentSymbol);
     }
     if (selectedDrawing && selectedDrawing.type === 'alert') {
@@ -715,6 +851,22 @@ function handleChartClick(param) {
             localStorage.setItem('savedHorizontalLines', JSON.stringify(window.savedHorizontalLines));
         }
         toggleHorizontalLine();
+    }
+    else if (isVerticalLineEnabled) {
+        const time = param.time || getTimeByX(param.point.x);
+        if (!time) return;
+        const vlineDef = getToolSettings('vline');
+        activeVerticalLines.push({ time: time, color: vlineDef.color, style: { color: vlineDef.color, lineWidth: vlineDef.lineWidth, lineStyle: vlineDef.lineStyle, opacity: Math.round(vlineDef.opacity * 100) } });
+
+        if (currentSymbol) {
+            window.savedVerticalLines[currentSymbol] = activeVerticalLines.map(vl => ({
+                time: vl.time,
+                color: vl.color || '#f59e0b',
+                style: vl.style || null
+            }));
+            localStorage.setItem('savedVerticalLines', JSON.stringify(window.savedVerticalLines));
+        }
+        toggleVerticalLine();
     }
     else if (isTrendLineEnabled) {
         const price = candleSeries.coordinateToPrice(param.point.y);
@@ -955,9 +1107,15 @@ function saveCurrentDrawings(symbol) {
         time2: hl.time2 || null
     }));
     window.savedPencilDrawings[symbol] = pencilStrokes;
+    window.savedVerticalLines[symbol] = activeVerticalLines.map(vl => ({
+        time: vl.time,
+        color: vl.color || '#f59e0b',
+        style: vl.style || null
+    }));
 
     localStorage.setItem('savedTrendLines', JSON.stringify(window.savedTrendLines));
     localStorage.setItem('savedHorizontalLines', JSON.stringify(window.savedHorizontalLines));
+    localStorage.setItem('savedVerticalLines', JSON.stringify(window.savedVerticalLines));
     localStorage.setItem('savedPencilDrawings', JSON.stringify(window.savedPencilDrawings));
 }
 
@@ -970,6 +1128,11 @@ function restoreDrawingsForSymbol(symbol) {
         time2: hl.time2 || null
     }));
     pencilStrokes = window.savedPencilDrawings[symbol] || [];
+    activeVerticalLines = (window.savedVerticalLines[symbol] || []).map(vl => ({
+        time: vl.time,
+        color: vl.color || '#f59e0b',
+        style: vl.style || null
+    }));
 
     redrawAllPersistentDrawings();
 }
@@ -977,8 +1140,10 @@ function restoreDrawingsForSymbol(symbol) {
 function clearDrawingsForSymbol(symbol) {
     if (window.savedTrendLines[symbol]) delete window.savedTrendLines[symbol];
     if (window.savedHorizontalLines[symbol]) delete window.savedHorizontalLines[symbol];
+    if (window.savedVerticalLines[symbol]) delete window.savedVerticalLines[symbol];
     if (window.savedPencilDrawings[symbol]) delete window.savedPencilDrawings[symbol];
     localStorage.setItem('savedTrendLines', JSON.stringify(window.savedTrendLines));
     localStorage.setItem('savedHorizontalLines', JSON.stringify(window.savedHorizontalLines));
+    localStorage.setItem('savedVerticalLines', JSON.stringify(window.savedVerticalLines));
     localStorage.setItem('savedPencilDrawings', JSON.stringify(window.savedPencilDrawings));
 }

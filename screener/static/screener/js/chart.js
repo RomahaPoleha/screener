@@ -107,36 +107,44 @@ function applyChartSettingsToChart(settings) {
     if (!chart || !settings) return;
     window.__lastChartSettings = settings;
     try {
-        if (settings.colorChartBg) {
-            chart.applyOptions({ layout: { background: { color: settings.colorChartBg } } });
+        // Поддержка новой вложенной структуры и обратная совместимость со старой плоской
+        const colors = settings.colors || {};
+        const display = settings.display || {};
+        const chartBg = colors.chartBg || settings.colorChartBg;
+        const colorGrid = colors.grid || display.colorGrid || settings.colorGrid || '#1f1f1f';
+        const candleUp = colors.candleUp || settings.colorCandleUp;
+        const candleDown = colors.candleDown || settings.colorCandleDown;
+        const volumeUp = colors.volumeUp || settings.colorVolumeUp || 'rgba(200, 200, 200, 0.6)';
+        const volumeDown = colors.volumeDown || settings.colorVolumeDown || 'rgba(80, 80, 80, 0.7)';
+        const showGrid = typeof display.showGrid === 'boolean' ? display.showGrid : typeof settings.showGrid === 'boolean' ? settings.showGrid : true;
+        const volumeHistogram = typeof display.volumeHistogram === 'boolean' ? display.volumeHistogram : typeof settings.showVolumeHistogram === 'boolean' ? settings.showVolumeHistogram : true;
+
+        if (chartBg) {
+            chart.applyOptions({ layout: { background: { color: chartBg } } });
         }
-        if (typeof settings.showGrid === 'boolean') {
-            const gc = settings.colorGrid || '#1f1f1f';
+        if (typeof showGrid === 'boolean') {
             chart.applyOptions({
                 grid: {
-                    vertLines: { color: gc, visible: settings.showGrid },
-                    horzLines: { color: gc, visible: settings.showGrid }
+                    vertLines: { color: colorGrid, visible: showGrid },
+                    horzLines: { color: colorGrid, visible: showGrid }
                 }
             });
         }
         if (candleSeries) {
-            if (settings.colorCandleUp) candleSeries.applyOptions({ upColor: settings.colorCandleUp });
-            if (settings.colorCandleDown) candleSeries.applyOptions({ downColor: settings.colorCandleDown });
-            if (settings.colorCandleUp) candleSeries.applyOptions({ wickUpColor: settings.colorCandleUp });
-            if (settings.colorCandleDown) candleSeries.applyOptions({ wickDownColor: settings.colorCandleDown });
+            if (candleUp) candleSeries.applyOptions({ upColor: candleUp });
+            if (candleDown) candleSeries.applyOptions({ downColor: candleDown });
+            if (candleUp) candleSeries.applyOptions({ wickUpColor: candleUp });
+            if (candleDown) candleSeries.applyOptions({ wickDownColor: candleDown });
         }
         if (volumeSeries) {
-            if (typeof settings.showVolumeHistogram === 'boolean') {
-                volumeSeries.applyOptions({ visible: settings.showVolumeHistogram });
+            if (typeof volumeHistogram === 'boolean') {
+                volumeSeries.applyOptions({ visible: volumeHistogram });
             }
-            // Перекрасить столбики объёма по цветам "вверх/вниз"
             if (window.candleData && volumeSeries) {
-                const vUp = settings.colorVolumeUp || 'rgba(200, 200, 200, 0.6)';
-                const vDown = settings.colorVolumeDown || 'rgba(80, 80, 80, 0.7)';
                 volumeSeries.setData(window.candleData.filter(c => c.volume !== undefined).map(c => ({
                     time: safeTime(c.time),
                     value: c.volume,
-                    color: c.close >= c.open ? vUp : vDown
+                    color: c.close >= c.open ? volumeUp : volumeDown
                 })));
             }
         }

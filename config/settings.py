@@ -20,6 +20,8 @@ ALLOWED_HOSTS = [h for h in (os.getenv('ALLOWED_HOSTS') or '*').split(',') if h]
 CSRF_TRUSTED_ORIGINS = [o for o in (os.getenv('CSRF_TRUSTED_ORIGINS') or '').split(',') if o]
 if not CSRF_TRUSTED_ORIGINS:
     CSRF_TRUSTED_ORIGINS = [f"https://{h}" for h in ALLOWED_HOSTS if h and h != '*']
+    if DEBUG:
+        CSRF_TRUSTED_ORIGINS += ['http://127.0.0.1:8000', 'http://localhost:8000']
 
 CSRF_COOKIE_NAME = 'csrftoken_screener'
 SESSION_COOKIE_NAME = 'sessionid_screener'
@@ -164,6 +166,11 @@ STORAGES = {
         "BACKEND": "whitenoise.storage.CompressedStaticFilesStorage",
     },
 }
+
+# WhiteNoise для локальной разработки (Windows + Daphne/ASGI)
+if DEBUG:
+    WHITENOISE_AUTOREFRESH = True
+    WHITENOISE_USE_FINDERS = True
 
 # ==========================================
 # REDIS & CACHING

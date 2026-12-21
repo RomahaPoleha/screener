@@ -10,23 +10,65 @@
 // Обёртка в IIFE: защита от повторного выполнения (Identifier already declared)
 (function () {
 const CHART_DEFAULT_SETTINGS = {
-    showVolumeHistogram: true,
-    showGrid: true,
-    colorCandleUp: '#00c087',
-    colorCandleDown: '#ff4d4f',
-    colorChartBg: '#0b0d12',
-    colorVolumeUp: '#00c087',
-    colorVolumeDown: '#ff4d4f',
-    colorGrid: '#2a2f3a',
+    display: {
+        volumeHistogram: true,
+        showGrid: true,
+        colorGrid: '#2a2f3a',
+        drawingTools: true,
+    },
+    colors: {
+        candleUp: '#00c087',
+        candleDown: '#ff4d4f',
+        chartBg: '#0b0d12',
+        volumeUp: '#00c087',
+        volumeDown: '#ff4d4f',
+    },
     tools: {
         trend:  { color: '#ffa800', lineStyle: 'solid',  thickness: 2, opacity: 100 },
         hline:  { color: '#3b82f6', lineStyle: 'dashed', thickness: 1, opacity: 70 },
+        vline:  { color: '#3b82f6', lineStyle: 'dashed', thickness: 4, opacity: 70 },
         pencil: { color: '#00c087', lineStyle: 'dotted', thickness: 3, opacity: 80 },
         alert:  { color: '#ff4d4f', lineStyle: 'dashed', thickness: 2, opacity: 60 }
+    },
+    tiger: {
+        enabled: true,
+        autoLink: false,
+        autoLinkGroups: [],
+        manualLinkGroup: 'A',
+        groupCooldown: 60,
+    },
+    colorGroups: {
+        red: 'Красный',
+        green: 'Зелёный',
+        blue: 'Синий',
+        yellow: 'Жёлтый',
+    },
+    menu: {
+        tradesBtn: true,
+        densitiesBtn: true,
+    },
+    recon: {
+        enabled: true,
+        minVolumes: {},
+    },
+    scalp: {
+        minVolumes: {},
+    },
+    alerts: {
+        impulse: {
+            enabled: false,
+            window: 60,
+            threshold: 3,
+            volume: 0.5,
+        },
+        hourly: {
+            enabled: false,
+            volume: 0.5,
+        },
     }
 };
 
-const TOOLS = ['trend', 'hline', 'pencil', 'alert'];
+const TOOLS = ['trend', 'hline', 'vline', 'pencil', 'alert'];
 const toolKey = (t) => t.charAt(0).toUpperCase() + t.slice(1);
 
 const PRESETS_KEY = 'chartPresets';
@@ -85,14 +127,19 @@ function setLineStyle(tool, style) {
 
 function collectChartSettings() {
     const s = {
-        showVolumeHistogram: getCheckbox('showVolumeHistogram'),
-        showGrid: getCheckbox('showGrid'),
-        colorCandleUp: getColor('colorCandleUp'),
-        colorCandleDown: getColor('colorCandleDown'),
-        colorChartBg: getColor('colorChartBg'),
-        colorVolumeUp: getColor('colorVolumeUp'),
-        colorVolumeDown: getColor('colorVolumeDown'),
-        colorGrid: getColor('colorGrid'),
+        display: {
+            volumeHistogram: getCheckbox('showVolumeHistogram'),
+            showGrid: getCheckbox('showGrid'),
+            colorGrid: getColor('colorGrid'),
+            drawingTools: getCheckbox('showDrawingTools'),
+        },
+        colors: {
+            candleUp: getColor('colorCandleUp'),
+            candleDown: getColor('colorCandleDown'),
+            chartBg: getColor('colorChartBg'),
+            volumeUp: getColor('colorVolumeUp'),
+            volumeDown: getColor('colorVolumeDown'),
+        },
         tools: {}
     };
     for (const tool of TOOLS) {
@@ -103,24 +150,98 @@ function collectChartSettings() {
             opacity: getRange('opacity' + toolKey(tool))
         };
     }
+    s.tiger = {
+        enabled: getCheckbox('tigerLinkEnabled'),
+        autoLink: getCheckbox('tigerAutoLinkEnabled'),
+        autoLinkGroups: [],
+        manualLinkGroup: (() => { const el = _el('tigerManualLinkGroup'); return el ? el.value : 'A'; })(),
+        groupCooldown: (() => { const el = _el('tigerGroupCooldown'); return el ? parseInt(el.value, 10) || 60 : 60; })(),
+    };
+    s.colorGroups = {};
+    try {
+        const raw = localStorage.getItem('colorGroupNames');
+        if (raw) s.colorGroups = JSON.parse(raw);
+    } catch (e) { /* ignore */ }
+    s.menu = {
+        tradesBtn: getCheckbox('showTradesBtnToggle'),
+        densitiesBtn: getCheckbox('showDensitiesBtnToggle'),
+    };
+    // Recon — читаем значения напрямую из DOM (не из глобальных переменных)
+    const reconVolumes = {};
+    if (typeof RECON_EXCHANGES !== 'undefined') {
+        RECON_EXCHANGES.forEach(ex => {
+            const isAlpha = ex.id === 'binance_alpha';
+            const fEl = document.getElementById(`reconMinF_${ex.id}`);
+            const sEl = document.getElementById(`reconMinS_${ex.id}`);
+            if (isAlpha) {
+                reconVolumes[ex.id] = { spot: fEl ? Math.max(1000, parseInt(fEl.value) || 1000) : 1000, futures: 0 };
+            } else {
+                reconVolumes[ex.id] = {
+                    futures: fEl ? Math.max(50000, parseInt(fEl.value) || 50000) : 50000,
+                    spot: sEl ? Math.max(10000, parseInt(sEl.value) || 10000) : 10000
+                };
+            }
+        });
+    }
+    s.recon = {
+        enabled: getCheckbox('reconPanelToggle'),
+        minVolumes: reconVolumes,
+    };
+    // Scalp — читаем значения напрямую из DOM
+    const scalpVolumes = {};
+    if (typeof EXCHANGES_CONFIG !== 'undefined') {
+        EXCHANGES_CONFIG.forEach(ex => {
+            const isAlpha = ex.id === 'binance_alpha';
+            const toggleEl = document.getElementById(`scalp-${ex.id}-toggle`);
+            const fCb = document.getElementById(`scalp-${ex.id}-f`);
+            const sCb = document.getElementById(`scalp-${ex.id}-s`);
+            const fIn = document.getElementById(`scalp-${ex.id}-fv`);
+            const sIn = document.getElementById(`scalp-${ex.id}-sv`);
+            const minF = SCALP_THRESHOLDS.futures;
+            const minS = isAlpha ? SCALP_THRESHOLDS.alpha : SCALP_THRESHOLDS.spot;
+            scalpVolumes[ex.id] = {
+                enabled: toggleEl ? toggleEl.checked : false,
+                markets: {
+                    futures: fCb ? fCb.checked : false,
+                    spot: sCb ? sCb.checked : false
+                },
+                minVolumeFutures: fIn ? Math.max(minF, parseInt(fIn.value) || minF) : minF,
+                minVolumeSpot: sIn ? Math.max(minS, parseInt(sIn.value) || minS) : minS
+            };
+        });
+    }
+    s.scalp = {
+        minVolumes: scalpVolumes,
+    };
+    s.alerts = {
+        impulse: {
+            enabled: getCheckbox('volumeAlertToggle'),
+            window: (() => { const el = _el('priceImpulseWindow'); return el ? parseInt(el.value, 10) || 60 : 60; })(),
+            threshold: (() => { const el = _el('priceImpulseThreshold'); return el ? parseFloat(el.value) || 3 : 3; })(),
+            volume: (() => { const el = _el('alertBeepVolume'); return el ? parseFloat(el.value) || 0.5 : 0.5; })(),
+        },
+        hourly: {
+            enabled: getCheckbox('soundToggleModal'),
+            volume: (() => { const el = _el('hourSoundVolume'); return el ? parseFloat(el.value) || 0.5 : 0.5; })(),
+        },
+    };
     return s;
 }
 
 function applySettingsToUI(s) {
     if (!s) return;
     const setChk = (id, v) => { const el = _el(id); if (el) el.checked = !!v; };
-    setChk('showVolumeHistogram', s.showVolumeHistogram !== false);
-    setChk('showGrid', s.showGrid !== false);
+    setChk('showVolumeHistogram', s.display && s.display.volumeHistogram !== false);
+    setChk('showGrid', s.display && s.display.showGrid !== false);
+    setChk('showDrawingTools', s.display && s.display.drawingTools !== false);
 
-    const setColor = (id, v) => { if (v) setColor(id, v); };
-    // используем setColor (синхронизирует hex) — но не рекурсивно:
     const setColorSafe = (id, v) => { const el = _el(id); if (el && v) el.value = v; const hexEl = _el('hex' + id.charAt(0).toUpperCase() + id.slice(1)); if (hexEl && v) hexEl.value = v.toUpperCase(); };
-    setColorSafe('colorCandleUp', s.colorCandleUp);
-    setColorSafe('colorCandleDown', s.colorCandleDown);
-    setColorSafe('colorChartBg', s.colorChartBg);
-    setColorSafe('colorVolumeUp', s.colorVolumeUp);
-    setColorSafe('colorVolumeDown', s.colorVolumeDown);
-    setColorSafe('colorGrid', s.colorGrid);
+    setColorSafe('colorCandleUp', s.colors && s.colors.candleUp);
+    setColorSafe('colorCandleDown', s.colors && s.colors.candleDown);
+    setColorSafe('colorChartBg', s.colors && s.colors.chartBg);
+    setColorSafe('colorVolumeUp', s.colors && s.colors.volumeUp);
+    setColorSafe('colorVolumeDown', s.colors && s.colors.volumeDown);
+    setColorSafe('colorGrid', s.display && s.display.colorGrid);
 
     if (s.tools) {
         for (const tool of TOOLS) {
@@ -133,7 +254,44 @@ function applySettingsToUI(s) {
             setLineStyle(tool, cfg.lineStyle);
         }
     }
+
+    // Tiger
+    setChk('tigerLinkEnabled', s.tiger && s.tiger.enabled !== false);
+    setChk('tigerAutoLinkEnabled', s.tiger && s.tiger.autoLink !== false);
+    const tg = _el('tigerManualLinkGroup'); if (tg && s.tiger) tg.value = s.tiger.manualLinkGroup || 'A';
+    const tgc = _el('tigerGroupCooldown'); if (tgc && s.tiger) tgc.value = s.tiger.groupCooldown || 60;
+
+    // Color groups
+    if (s.colorGroups) {
+        try { localStorage.setItem('colorGroupNames', JSON.stringify(s.colorGroups)); } catch(e) {}
+        if (typeof renderCaps === 'function') renderCaps();
+    }
+
+    // Menu buttons
+    setChk('showTradesBtnToggle', s.menu && s.menu.tradesBtn !== false);
+    setChk('showDensitiesBtnToggle', s.menu && s.menu.densitiesBtn !== false);
+
+    // Recon
+    setChk('reconPanelToggle', s.recon && s.recon.enabled !== false);
+    if (s.recon && s.recon.minVolumes) {
+        try { window.reconMinVolumes = s.recon.minVolumes; } catch(e) {}
+    }
+
+    // Scalp
+    if (s.scalp && s.scalp.minVolumes) {
+        try { window.scalpExchanges = s.scalp.minVolumes; } catch(e) {}
+    }
+
+    // Alerts
+    setChk('volumeAlertToggle', s.alerts && s.alerts.impulse && s.alerts.impulse.enabled !== false);
+    const piw = _el('priceImpulseWindow'); if (piw && s.alerts) piw.value = s.alerts.impulse.window || 60;
+    const pit = _el('priceImpulseThreshold'); if (pit && s.alerts) pit.value = s.alerts.impulse.threshold || 3;
+    const abv = _el('alertBeepVolume'); if (abv && s.alerts) abv.value = s.alerts.impulse.volume || 0.5;
+    setChk('soundToggleModal', s.alerts && s.alerts.hourly && s.alerts.hourly.enabled !== false);
+    const hsv = _el('hourSoundVolume'); if (hsv && s.alerts) hsv.value = s.alerts.hourly.volume || 0.5;
+
     _chartSettingsCache = s;
+    window.appSettings = s;
     if (typeof applyChartSettingsToChart === 'function') applyChartSettingsToChart(s);
 }
 
@@ -266,8 +424,12 @@ async function saveChartSettings() {
             headers: headers,
             body: JSON.stringify(s),
         });
-        if (res.ok) _chartSettingsCache = s;
-        else console.warn('saveChartSettings: server responded', res.status);
+        if (res.ok) {
+            _chartSettingsCache = s;
+            window.appSettings = s;
+        } else {
+            console.warn('saveChartSettings: server responded', res.status);
+        }
     } catch (e) {
         console.error('saveChartSettings error:', e);
     }
@@ -294,7 +456,7 @@ function initHexSync() {
 }
 
 function initOpacitySync() {
-    ['trend', 'hline', 'pencil', 'alert'].forEach(tool => {
+    ['trend', 'hline', 'vline', 'pencil', 'alert'].forEach(tool => {
         const k = toolKey(tool);
         const slider = _el('opacity' + k);
         const valEl = _el('opacityVal' + k);
@@ -356,11 +518,17 @@ async function loadChartSettings() {
         if (!res.ok) throw new Error('Failed');
         const data = await res.json();
         _chartSettingsCache = deepMerge(CHART_DEFAULT_SETTINGS, data.settings || {});
+        window.appSettings = _chartSettingsCache;
         applySettingsToUI(_chartSettingsCache);
     } catch (e) {
         console.error('loadChartSettings error:', e);
-        applySettingsToUI(CHART_DEFAULT_SETTINGS);
+        window.appSettings = deepClone(CHART_DEFAULT_SETTINGS);
+        applySettingsToUI(window.appSettings);
     }
+}
+
+function deepClone(obj) {
+    return JSON.parse(JSON.stringify(obj));
 }
 
 function initChartSettings() {
@@ -386,5 +554,6 @@ document.addEventListener('DOMContentLoaded', () => {
 
 window.loadChartSettings = loadChartSettings;
 window.saveChartSettings = saveChartSettings;
-window.getChartSettings = () => _chartSettingsCache || CHART_DEFAULT_SETTINGS;
+window.getChartSettings = () => window.appSettings || _chartSettingsCache || deepClone(CHART_DEFAULT_SETTINGS);
+window.appSettingsLoad = loadChartSettings;
 })();

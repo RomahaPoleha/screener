@@ -1947,9 +1947,9 @@ a:hover { color: #FFA500; }
 /* --- Р¦РІРµС‚Р° РіСЂР°С„РёРєР° --- */
 .colors-section {
   display: flex;
-  gap: 28px;
+  flex-direction: column;
+  gap: 20px;
   align-items: flex-start;
-  flex-wrap: wrap;
   padding: 0;
   margin-top: 8px;
   border-radius: 8px;
@@ -1959,7 +1959,7 @@ a:hover { color: #FFA500; }
   flex-direction: column;
   gap: 10px;
   min-width: 280px;
-  flex: 1 1 280px;
+  width: 100%;
 }
 .color-field {
   display: flex;

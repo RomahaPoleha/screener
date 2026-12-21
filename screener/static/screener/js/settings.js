@@ -8,6 +8,8 @@
 
 // Флаг: настройки скальпа изменены в модалке, но ещё не применены кнопкой "Применить"
 let scalpSettingsPending = false;
+// Debounce для сохранения настроек скальпа (защита от частых кликов переключателей)
+let scalpSaveTimer = null;
 function initSettingsTabs() {
     var nav = document.querySelector('.settings-nav');
     if (!nav) return;
@@ -76,9 +78,9 @@ const tigerAutoCb = document.getElementById('tigerAutoLinkEnabled');
     tigerCooldown.value = Math.round(tigerGetGroupCooldownMs() / 1000);
   }
   const tradesCb = document.getElementById('showTradesBtnToggle');
-if (tradesCb) tradesCb.checked = localStorage.getItem('showTradesBtn') !== '0';
+if (tradesCb) tradesCb.checked = (window.appSettings && window.appSettings.menu && window.appSettings.menu.tradesBtn !== false);
 const densCb = document.getElementById('showDensitiesBtnToggle');
-if (densCb) densCb.checked = localStorage.getItem('showDensitiesBtn') !== '0';
+if (densCb) densCb.checked = (window.appSettings && window.appSettings.menu && window.appSettings.menu.densitiesBtn !== false);
 const modal = new bootstrap.Modal(document.getElementById('settingsModal'));
 modal.show();
 }
@@ -91,103 +93,76 @@ function openSupportModal() {
     if (tab) tab.click();
 }
 function applySettings() {
-const tradesCb = document.getElementById('showTradesBtnToggle');
-if (tradesCb) localStorage.setItem('showTradesBtn', tradesCb.checked ? '1' : '0');
-const densCb = document.getElementById('showDensitiesBtnToggle');
-if (densCb) localStorage.setItem('showDensitiesBtn', densCb.checked ? '1' : '0');
-var tradesBtnEl = document.getElementById('tradesBtn');
-var densBtnEl = document.getElementById('densitiesBtn');
-if (tradesBtnEl) tradesBtnEl.style.display = (localStorage.getItem('showTradesBtn') !== '0') ? '' : 'none';
-if (densBtnEl) densBtnEl.style.display = (localStorage.getItem('showDensitiesBtn') !== '0') ? '' : 'none';
-volumeHistogramEnabled = document.getElementById('showVolumeHistogram').checked;
-localStorage.setItem('volumeHistogramEnabled', volumeHistogramEnabled);
-if (volumeSeries) volumeSeries.applyOptions({ visible: volumeHistogramEnabled });
-const deltaHist = document.getElementById('showDeltaHistogram');
-if (deltaHist) {
-    deltaEnabled = deltaHist.checked;
-    localStorage.setItem('deltaEnabled', deltaEnabled);
-    if (deltaSeries) deltaSeries.applyOptions({ visible: deltaEnabled });
-}
-showDrawingTools = document.getElementById('showDrawingTools').checked;
-localStorage.setItem('showDrawingTools', showDrawingTools);
-if (els && els.drawingToolsPanel) {
-    els.drawingToolsPanel.style.display = showDrawingTools ? 'flex' : 'none';
-}
-const gridToggle = document.getElementById('showGrid');
-if (gridToggle) {
-    gridEnabled = gridToggle.checked;
-    localStorage.setItem('gridEnabled', gridEnabled);
-    if (chart) {
-        chart.applyOptions({ grid: { vertLines: { color: '#1f1f1f', visible: gridEnabled }, horzLines: { color: '#1f1f1f', visible: gridEnabled } } });
+    const s = window.appSettings || {};
+    const tradesCb = document.getElementById('showTradesBtnToggle');
+    if (tradesCb) s.menu = s.menu || {}; s.menu.tradesBtn = tradesCb.checked;
+    const densCb = document.getElementById('showDensitiesBtnToggle');
+    if (densCb) s.menu = s.menu || {}; s.menu.densitiesBtn = densCb.checked;
+    var tradesBtnEl = document.getElementById('tradesBtn');
+    var densBtnEl = document.getElementById('densitiesBtn');
+    if (tradesBtnEl) tradesBtnEl.style.display = (s.menu && s.menu.tradesBtn !== false) ? '' : 'none';
+    if (densBtnEl) densBtnEl.style.display = (s.menu && s.menu.densitiesBtn !== false) ? '' : 'none';
+    volumeHistogramEnabled = s.display && s.display.volumeHistogram !== false;
+    if (volumeSeries) volumeSeries.applyOptions({ visible: volumeHistogramEnabled });
+    const deltaHist = document.getElementById('showDeltaHistogram');
+    if (deltaHist) {
+        deltaEnabled = deltaHist.checked;
+        if (deltaSeries) deltaSeries.applyOptions({ visible: deltaEnabled });
     }
-}
-const reconToggle = document.getElementById('reconPanelToggle');
-if (reconToggle) {
-    reconEnabled = reconToggle.checked;
-    localStorage.setItem('reconEnabled', reconEnabled);
-    for (const ex of RECON_EXCHANGES) {
-        const f = document.getElementById(`reconMinF_${ex.id}`);
-        const s = document.getElementById(`reconMinS_${ex.id}`);
-        const isAlpha = ex.id === 'binance_alpha';
-        const minAllowed = isAlpha ? 1000 : 10000;
-        if (isAlpha) {
-            // Alpha only has one input (reconMinF), used for spot market
-            if (f) reconMinVolumes[ex.id].spot = Math.max(minAllowed, parseInt(f.value) || minAllowed);
-            reconMinVolumes[ex.id].futures = 0;
-        } else {
-            if (f) reconMinVolumes[ex.id].futures = Math.max(minAllowed, parseInt(f.value) || minAllowed);
-            if (s) reconMinVolumes[ex.id].spot = Math.max(minAllowed, parseInt(s.value) || minAllowed);
+    showDrawingTools = s.display && s.display.drawingTools !== false;
+    if (els && els.drawingToolsPanel) {
+        els.drawingToolsPanel.style.display = showDrawingTools ? 'flex' : 'none';
+    }
+    const gridToggle = document.getElementById('showGrid');
+    if (gridToggle) {
+        gridEnabled = s.display && s.display.showGrid !== false;
+        if (chart) {
+            chart.applyOptions({ grid: { vertLines: { color: '#1f1f1f', visible: gridEnabled }, horzLines: { color: '#1f1f1f', visible: gridEnabled } } });
         }
     }
-    localStorage.setItem('reconMinVolumes', JSON.stringify(reconMinVolumes));
-}
-// 🔥 Синхронизация настроек с сервером и сохранение в localStorage (ОБЪЕДИНЕНО)
-const priceImpulseThr = document.getElementById('priceImpulseThreshold');
-const priceImpulseWin = document.getElementById('priceImpulseWindow');
-if (priceImpulseThr || priceImpulseWin) {
-const settingsPayload = {};
-if (priceImpulseThr) {
-    const minThr = (parseInt(priceImpulseWin?.value || priceImpulseWindow) >= 120) ? 5 : 3;
-    const thr = Math.max(minThr, Math.min(20, parseFloat(priceImpulseThr.value) || minThr));
-    settingsPayload.threshold = thr;
-    priceImpulseThreshold = thr;
-    localStorage.setItem('priceImpulseThreshold', priceImpulseThreshold);
-    priceImpulseThr.value = thr;
-    priceImpulseThr.min = minThr;
-}
-if (priceImpulseWin) {
-const win = parseInt(priceImpulseWin.value);
-const safeWin = (win >= 120) ? 300 : 60;
-settingsPayload.window = safeWin;
-priceImpulseWindow = safeWin;
-localStorage.setItem('priceImpulseWindow', safeWin);
-}
-}
-// Применяем настройки скальпа (едино для всех бирж, включая Alpha)
-EXCHANGES_CONFIG.forEach(ex => {
-    const enabledCheckbox = document.getElementById(`scalp-${ex.id}-toggle`);
-    const isAlpha = ex.id === 'binance_alpha';
-    if (!scalpExchanges[ex.id]) {
-        scalpExchanges[ex.id] = { enabled: false, markets: { futures: false, spot: false }, minVolumeFutures: SCALP_THRESHOLDS.futures, minVolumeSpot: isAlpha ? SCALP_THRESHOLDS.alpha : SCALP_THRESHOLDS.spot };
+    const reconToggle = document.getElementById('reconPanelToggle');
+    if (reconToggle) {
+        reconEnabled = s.recon && s.recon.enabled !== false;
+        for (const ex of RECON_EXCHANGES) {
+            const f = document.getElementById(`reconMinF_${ex.id}`);
+            const s2 = document.getElementById(`reconMinS_${ex.id}`);
+            const isAlpha = ex.id === 'binance_alpha';
+            const minAllowed = isAlpha ? 1000 : 10000;
+            if (isAlpha) {
+                if (f) reconMinVolumes[ex.id].spot = Math.max(minAllowed, parseInt(f.value) || minAllowed);
+                reconMinVolumes[ex.id].futures = 0;
+            } else {
+                if (f) reconMinVolumes[ex.id].futures = Math.max(minAllowed, parseInt(f.value) || minAllowed);
+                if (s2) reconMinVolumes[ex.id].spot = Math.max(minAllowed, parseInt(s2.value) || minAllowed);
+            }
+        }
+        s.recon = s.recon || {}; s.recon.minVolumes = reconMinVolumes;
     }
-    scalpExchanges[ex.id].enabled = enabledCheckbox ? enabledCheckbox.checked : false;
-    const fCheckbox = document.getElementById(`scalp-${ex.id}-f`);
-    const sCheckbox = document.getElementById(`scalp-${ex.id}-s`);
-    const fInput = document.getElementById(`scalp-${ex.id}-fv`);
-    const sInput = document.getElementById(`scalp-${ex.id}-sv`);
-    scalpExchanges[ex.id].markets.futures = fCheckbox ? fCheckbox.checked : false;
-    scalpExchanges[ex.id].markets.spot = sCheckbox ? sCheckbox.checked : false;
-    const minF = SCALP_THRESHOLDS.futures;
-    const minS = isAlpha ? SCALP_THRESHOLDS.alpha : SCALP_THRESHOLDS.spot;
-    scalpExchanges[ex.id].minVolumeFutures = fInput ? Math.max(minF, parseInt(fInput.value) || minF) : minF;
-    scalpExchanges[ex.id].minVolumeSpot = sInput ? Math.max(minS, parseInt(sInput.value) || minS) : minS;
-});
-localStorage.setItem('scalpExchanges', JSON.stringify(scalpExchanges));
-scalpEnabled = Object.values(scalpExchanges).some(cfg => cfg.enabled && (cfg.markets.futures || cfg.markets.spot));
-if (currentSymbol && candleSeries) {
-    clearScalpLines();
-    previousScalpData = {};
-}
+    // Применяем настройки скальпа (едино для всех бирж, включая Alpha)
+    EXCHANGES_CONFIG.forEach(ex => {
+        const enabledCheckbox = document.getElementById(`scalp-${ex.id}-toggle`);
+        const isAlpha = ex.id === 'binance_alpha';
+        if (!scalpExchanges[ex.id]) {
+            scalpExchanges[ex.id] = { enabled: false, markets: { futures: false, spot: false }, minVolumeFutures: SCALP_THRESHOLDS.futures, minVolumeSpot: isAlpha ? SCALP_THRESHOLDS.alpha : SCALP_THRESHOLDS.spot };
+        }
+        scalpExchanges[ex.id].enabled = enabledCheckbox ? enabledCheckbox.checked : false;
+        const fCheckbox = document.getElementById(`scalp-${ex.id}-f`);
+        const sCheckbox = document.getElementById(`scalp-${ex.id}-s`);
+        const fInput = document.getElementById(`scalp-${ex.id}-fv`);
+        const sInput = document.getElementById(`scalp-${ex.id}-sv`);
+        scalpExchanges[ex.id].markets.futures = fCheckbox ? fCheckbox.checked : false;
+        scalpExchanges[ex.id].markets.spot = sCheckbox ? sCheckbox.checked : false;
+        const minF = SCALP_THRESHOLDS.futures;
+        const minS = isAlpha ? SCALP_THRESHOLDS.alpha : SCALP_THRESHOLDS.spot;
+        scalpExchanges[ex.id].minVolumeFutures = fInput ? Math.max(minF, parseInt(fInput.value) || minF) : minF;
+        scalpExchanges[ex.id].minVolumeSpot = sInput ? Math.max(minS, parseInt(sInput.value) || minS) : minS;
+    });
+    s.scalp = s.scalp || {}; s.scalp.minVolumes = scalpExchanges;
+    scalpEnabled = Object.values(scalpExchanges).some(cfg => cfg.enabled && (cfg.markets.futures || cfg.markets.spot));
+    if (currentSymbol && candleSeries) {
+        clearScalpLines();
+        previousScalpData = {};
+    }
     if (currentSymbol) {
         if (scalpEnabled) startScalpUpdates(currentSymbol);
         else {
@@ -196,27 +171,49 @@ if (currentSymbol && candleSeries) {
     }
     scalpSettingsPending = false;
     const volAlertToggle = document.getElementById('volumeAlertToggle');
-if (volAlertToggle) {
-    volumeAlertEnabled = volAlertToggle.checked;
-    localStorage.setItem('volumeAlertEnabled', volumeAlertEnabled);
+    if (volAlertToggle) {
+        volumeAlertEnabled = volAlertToggle.checked;
+        s.alerts = s.alerts || {}; s.alerts.impulse = s.alerts.impulse || {}; s.alerts.impulse.enabled = volumeAlertEnabled;
+    }
+    const beepSlider = document.getElementById('alertBeepVolume');
+    if (beepSlider) {
+        alertBeepVolume = parseFloat(beepSlider.value);
+        s.alerts = s.alerts || {}; s.alerts.impulse = s.alerts.impulse || {}; s.alerts.impulse.volume = alertBeepVolume;
+    }
+    const hourSlider = document.getElementById('hourSoundVolume');
+    if (hourSlider) {
+        hourSoundVolume = parseFloat(hourSlider.value);
+        s.alerts = s.alerts || {}; s.alerts.hourly = s.alerts.hourly || {}; s.alerts.hourly.volume = hourSoundVolume;
+    }
+    const soundToggle = document.getElementById('soundToggleModal');
+    if (soundToggle) {
+        s.alerts = s.alerts || {}; s.alerts.hourly = s.alerts.hourly || {}; s.alerts.hourly.enabled = soundToggle.checked;
+    }
+    // Сохраняем в БД
+    if (typeof window.saveChartSettings === 'function') {
+        window.saveChartSettings();
+    }
+    // Сохраняем настройки авто-линковки Tiger
+    const tigerAutoCb = document.getElementById('tigerAutoLinkEnabled');
+    if (tigerAutoCb && typeof tigerSetAutoLinkEnabled === 'function') tigerSetAutoLinkEnabled(tigerAutoCb.checked);
+    if (typeof saveTigerAutoLinkGroups === 'function') saveTigerAutoLinkGroups();
+    const tigerCooldown = document.getElementById('tigerGroupCooldown');
+    if (tigerCooldown && typeof tigerSetGroupCooldownMs === 'function') {
+        const secs = parseInt(tigerCooldown.value, 10);
+        if (!isNaN(secs) && secs >= 1 && secs <= 180) tigerSetGroupCooldownMs(secs * 1000);
+    }
+    const modalInstance = bootstrap.Modal.getInstance(document.getElementById('settingsModal'));
+    if (modalInstance) {
+        modalInstance.hide();
+    }
 }
-// Добавлена безопасная проверка на существование элементов перед чтением .value
-const beepSlider = document.getElementById('alertBeepVolume');
-if (beepSlider) {
-    alertBeepVolume = parseFloat(beepSlider.value);
-    localStorage.setItem('alertBeepVolume', alertBeepVolume);
-}
-const hourSlider = document.getElementById('hourSoundVolume');
-if (hourSlider) {
-    hourSoundVolume = parseFloat(hourSlider.value);
-    localStorage.setItem('hourSoundVolume', hourSoundVolume);
-}
+
 updateAlertHistoryVisibility();
 if (currentSymbol) {
     if (reconEnabled) startReconUpdates(currentSymbol);
     else stopReconUpdates();
 }
-    // Управление импульсом (ИСПРАВЛЕНО: добавлен window.)
+// Управление импульсом (ИСПРАВЛЕНО: добавлен window.)
 if (volumeAlertEnabled) {
     if (!window.impulsePollingEnabled) {
         startImpulseWebSocket();
@@ -225,20 +222,6 @@ if (volumeAlertEnabled) {
     if (window.impulsePollingEnabled) {
         stopImpulseWebSocket();
     }
-}
-// Сохраняем настройки авто-линковки Tiger
-  const tigerAutoCb = document.getElementById('tigerAutoLinkEnabled');
-  if (tigerAutoCb && typeof tigerSetAutoLinkEnabled === 'function') tigerSetAutoLinkEnabled(tigerAutoCb.checked);
-  if (typeof saveTigerAutoLinkGroups === 'function') saveTigerAutoLinkGroups();
-  const tigerCooldown = document.getElementById('tigerGroupCooldown');
-  if (tigerCooldown && typeof tigerSetGroupCooldownMs === 'function') {
-    const secs = parseInt(tigerCooldown.value, 10);
-    if (!isNaN(secs) && secs >= 1 && secs <= 180) tigerSetGroupCooldownMs(secs * 1000);
-  }
-  const modalInstance = bootstrap.Modal.getInstance(document.getElementById('settingsModal'));
-if (modalInstance) {
-    modalInstance.hide();
-}
 }
 // ==========================================
 // КАРТОЧКИ SCALP В НАСТРОЙКАХ
@@ -259,7 +242,7 @@ const sVol = cfg.minVolumeSpot || (isAlpha ? SCALP_THRESHOLDS.alpha : SCALP_THRE
 const controlsHtml = isAlpha
   ? `<span style="font-size:11px;color:#94a3b8;min-width:10px;">S:</span>
       <input type="number" id="scalp-${ex.id}-sv" value="${sVol}" min="${SCALP_THRESHOLDS.alpha}" step="1000"
-        onchange="this.value=Math.max(parseInt(this.min)||0, parseInt(this.value)||parseInt(this.min)||0)"
+        oninput="this.value=Math.max(parseInt(this.min)||0, parseInt(this.value)||parseInt(this.min)||0)"
         style="width:70px;background:#1e293b;border:1px solid #475569;color:#fff;padding:4px 6px;border-radius:3px;font-size:12px;"
         ${!sEnabled ? 'disabled' : ''}>
       <label style="display:flex;align-items:center;gap:6px;cursor:pointer;font-size:12px;color:#e2e8f0;">
@@ -271,7 +254,7 @@ const controlsHtml = isAlpha
       <span style="width:121px;display:inline-block;"></span>`
   : `<span style="font-size:11px;color:#94a3b8;min-width:10px;">S:</span>
       <input type="number" id="scalp-${ex.id}-sv" value="${sVol}" min="${SCALP_THRESHOLDS.spot}" step="10000"
-        onchange="this.value=Math.max(parseInt(this.min)||0, parseInt(this.value)||parseInt(this.min)||0)"
+        oninput="this.value=Math.max(parseInt(this.min)||0, parseInt(this.value)||parseInt(this.min)||0)"
         style="width:70px;background:#1e293b;border:1px solid #475569;color:#fff;padding:4px 6px;border-radius:3px;font-size:12px;"
         ${!sEnabled ? 'disabled' : ''}>
       <label style="display:flex;align-items:center;gap:6px;cursor:pointer;font-size:12px;color:#e2e8f0;">
@@ -282,7 +265,7 @@ const controlsHtml = isAlpha
       </label>
       <span style="font-size:11px;color:#94a3b8;min-width:10px;">F:</span>
       <input type="number" id="scalp-${ex.id}-fv" value="${fVol}" min="${SCALP_THRESHOLDS.futures}" step="10000"
-        onchange="this.value=Math.max(parseInt(this.min)||0, parseInt(this.value)||parseInt(this.min)||0)"
+        oninput="this.value=Math.max(parseInt(this.min)||0, parseInt(this.value)||parseInt(this.min)||0)"
         style="width:70px;background:#1e293b;border:1px solid #475569;color:#fff;padding:4px 6px;border-radius:3px;font-size:12px;"
         ${!fEnabled ? 'disabled' : ''}>
       <label style="display:flex;align-items:center;gap:6px;cursor:pointer;font-size:12px;color:#e2e8f0;">
@@ -313,7 +296,15 @@ function toggleScalpExchange(exchangeId, enabled) {
         scalpExchanges[exchangeId] = { enabled: false, markets: { futures: false, spot: false }, minVolumeFutures: 50000, minVolumeSpot: 10000 };
     }
     scalpExchanges[exchangeId].enabled = enabled;
-    localStorage.setItem('scalpExchanges', JSON.stringify(scalpExchanges));
+    window.appSettings = window.appSettings || {};
+    window.appSettings.scalp = window.appSettings.scalp || {};
+    window.appSettings.scalp.minVolumes = scalpExchanges;
+    clearTimeout(scalpSaveTimer);
+    scalpSaveTimer = setTimeout(() => {
+        if (typeof window.saveChartSettings === 'function') {
+            window.saveChartSettings();
+        }
+    }, 300);
 
     const isAlpha = exchangeId === 'binance_alpha';
     const fCheckbox = document.getElementById(`scalp-${exchangeId}-f`);

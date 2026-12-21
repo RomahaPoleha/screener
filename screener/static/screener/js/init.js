@@ -26,11 +26,36 @@ document.addEventListener('DOMContentLoaded', () => {
         return;
     }
 
-    // Применение сохраненной видимости кнопок меню из localStorage
+    // Применение сохраненной видимости кнопок меню из window.appSettings
     const tradesBtnEl = document.getElementById('tradesBtn');
     const densBtnEl = document.getElementById('densitiesBtn');
-    if (tradesBtnEl) tradesBtnEl.style.display = (localStorage.getItem('showTradesBtn') !== '0') ? '' : 'none';
-    if (densBtnEl) densBtnEl.style.display = (localStorage.getItem('showDensitiesBtn') !== '0') ? '' : 'none';
+    const appSettings = window.appSettings || {};
+    if (tradesBtnEl) tradesBtnEl.style.display = (appSettings.menu && appSettings.menu.tradesBtn !== false) ? '' : 'none';
+    if (densBtnEl) densBtnEl.style.display = (appSettings.menu && appSettings.menu.densitiesBtn !== false) ? '' : 'none';
+
+    // Загрузка настроек из БД один раз при входе
+    if (typeof window.appSettingsLoad === 'function') {
+        window.appSettingsLoad().then(() => {
+            const s = window.appSettings || {};
+            // Устанавливаем глобальные переменные, которые читаются другими модулями
+            window.volumeHistogramEnabled = s.display && s.display.volumeHistogram !== false;
+            window.showDrawingTools = s.display && s.display.drawingTools !== false;
+            window.gridEnabled = s.display && s.display.showGrid !== false;
+            window.reconEnabled = s.recon && s.recon.enabled !== false;
+            window.reconMinVolumes = s.recon && s.recon.minVolumes || {};
+            window.scalpExchanges = s.scalp && s.scalp.minVolumes || {};
+            window.priceImpulseThreshold = s.alerts && s.alerts.impulse && s.alerts.impulse.threshold || 3;
+            window.priceImpulseWindow = s.alerts && s.alerts.impulse && s.alerts.impulse.window || 60;
+            window.soundEnabled = s.alerts && s.alerts.hourly && s.alerts.hourly.enabled !== false;
+            window.volumeAlertEnabled = s.alerts && s.alerts.impulse && s.alerts.impulse.enabled !== false;
+            window.alertBeepVolume = s.alerts && s.alerts.impulse && s.alerts.impulse.volume || 0.5;
+            window.hourSoundVolume = s.alerts && s.alerts.hourly && s.alerts.hourly.volume || 0.5;
+            // Применяем настройки к UI
+            if (typeof window.applySettingsToUI === 'function') {
+                window.applySettingsToUI(window.appSettings || {});
+            }
+        });
+    }
 
     // 2. Слайдер порога крупных сделок
     els.tradesThresholdSlider.addEventListener('input', (e) => {

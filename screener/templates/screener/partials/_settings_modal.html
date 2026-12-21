@@ -171,6 +171,29 @@
             </div>
           </td>
         </tr>
+        <tr data-tool="vline">
+          <td><div class="tool-name"><span>Вертикальная линия</span></div></td>
+          <td>
+            <div class="tool-color-wrap">
+              <input type="color" class="tool-color-swatch" id="colorVline" value="#3B82F6" title="Цвет вертикальной линии">
+              <input type="text" class="tool-color-hex" id="hexVline" value="#3B82F6" maxlength="7">
+            </div>
+          </td>
+          <td>
+            <div class="line-type-btns" data-tool="vline">
+              <button type="button" class="line-type-btn" data-type="solid" title="Сплошная"><svg viewBox="0 0 30 4"><line x1="0" y1="2" x2="30" y2="2" stroke="#fff" stroke-width="2"/></svg></button>
+              <button type="button" class="line-type-btn active" data-type="dashed" title="Пунктир"><svg viewBox="0 0 30 4"><line x1="0" y1="2" x2="8" y2="2" stroke="#fff" stroke-width="2" stroke-dasharray="4,3"/><line x1="12" y1="2" x2="20" y2="2" stroke="#fff" stroke-width="2" stroke-dasharray="4,3"/><line x1="24" y1="2" x2="30" y2="2" stroke="#fff" stroke-width="2" stroke-dasharray="4,3"/></svg></button>
+              <button type="button" class="line-type-btn" data-type="dotted" title="Точки"><svg viewBox="0 0 30 4"><line x1="0" y1="2" x2="30" y2="2" stroke="#fff" stroke-width="2" stroke-dasharray="2,3"/></svg></button>
+            </div>
+          </td>
+          <td><select class="thickness-select" id="thicknessVline"><option value="1">1 px</option><option value="2">2 px</option><option value="3">3 px</option><option value="4" selected>4 px</option></select></td>
+          <td>
+            <div class="opacity-wrap">
+              <input type="range" class="opacity-slider" id="opacityVline" min="0" max="100" value="70">
+              <input type="text" class="opacity-value" id="opacityValVline" value="70 %">
+            </div>
+          </td>
+        </tr>
         <tr data-tool="pencil">
           <td><div class="tool-name"><span>Карандаш</span></div></td>
           <td>
@@ -520,7 +543,7 @@
     <a href="{% url 'logout' %}" class="btn btn-danger" style="background:linear-gradient(135deg,#dc2626,#b91c1c); border:none; color:#fff; border-radius:var(--radius-sm); font-weight:700; text-transform:uppercase; letter-spacing:0.5px; text-decoration:none; padding:4px 10px; font-size:11px;">Выйти из аккаунта</a>
     <div style="display:flex; gap:8px;">
         <button type="button" class="btn btn-secondary" data-bs-dismiss="modal" style="background:var(--bg-glass); border:1px solid var(--border-soft); color:var(--text); border-radius:var(--radius-sm); font-weight:600; text-transform:uppercase; letter-spacing:0.5px; padding:4px 10px; font-size:11px;">Закрыть</button>
-        <button type="button" class="btn btn-primary" onclick="applySettings(); if (typeof saveChartSettings === 'function') saveChartSettings();" style="background:linear-gradient(135deg,#ff8c00,#ff6600); border:none; color:#000; font-weight:700; border-radius:var(--radius-sm); text-transform:uppercase; letter-spacing:0.5px; padding:4px 10px; font-size:11px;">Применить</button>
+        <button type="button" class="btn btn-primary" onclick="try { if (typeof applySettings === 'function') applySettings(); } catch(e) { console.error('applySettings error:', e); } if (typeof saveChartSettings === 'function') saveChartSettings();" style="background:linear-gradient(135deg,#ff8c00,#ff6600); border:none; color:#000; font-weight:700; border-radius:var(--radius-sm); text-transform:uppercase; letter-spacing:0.5px; padding:4px 10px; font-size:11px;">Применить</button>
     </div>
 </div>
 </div>
