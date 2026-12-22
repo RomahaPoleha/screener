@@ -4,7 +4,7 @@
 // ==========================================
 
 // --- Переменные состояния ---
-let volumeAlertEnabled = localStorage.getItem('volumeAlertEnabled') === 'true';
+let volumeAlertEnabled = false;
 let volumeAlertCooldown = {};  // symbol -> timestamp последнего алерта
 let volumeAlertHistory = [];
 try {
@@ -17,8 +17,26 @@ let unreadAlerts = 0;
 let rvolAlertSoundEnabled = localStorage.getItem('rvolAlertSoundEnabled') !== 'false';
 
 // Параметры импульса цены
-let priceImpulseThreshold = parseFloat(localStorage.getItem('priceImpulseThreshold') || '3.0');
-let priceImpulseWindow = parseInt(localStorage.getItem('priceImpulseWindow') || '60');
+let priceImpulseThreshold = 3.0;
+let priceImpulseWindow = 60;
+
+// Инициализация из window.appSettings (если уже загружены) или localStorage (fallback)
+try {
+    if (window.appSettings && window.appSettings.alerts && window.appSettings.alerts.impulse) {
+        const imp = window.appSettings.alerts.impulse;
+        volumeAlertEnabled = imp.enabled === true;
+        priceImpulseThreshold = parseFloat(imp.threshold) || 3.0;
+        priceImpulseWindow = parseInt(imp.window) || 60;
+    } else {
+        volumeAlertEnabled = localStorage.getItem('volumeAlertEnabled') === 'true';
+        priceImpulseThreshold = parseFloat(localStorage.getItem('priceImpulseThreshold') || '3.0');
+        priceImpulseWindow = parseInt(localStorage.getItem('priceImpulseWindow') || '60');
+    }
+} catch (e) {
+    volumeAlertEnabled = localStorage.getItem('volumeAlertEnabled') === 'true';
+    priceImpulseThreshold = parseFloat(localStorage.getItem('priceImpulseThreshold') || '3.0');
+    priceImpulseWindow = parseInt(localStorage.getItem('priceImpulseWindow') || '60');
+}
 
 // Постоянные ценовые алерты (symbol -> массив алертов)
 let savedAlerts = {};

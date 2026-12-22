@@ -153,14 +153,33 @@ function collectChartSettings() {
     s.tiger = {
         enabled: getCheckbox('tigerLinkEnabled'),
         autoLink: getCheckbox('tigerAutoLinkEnabled'),
-        autoLinkGroups: [],
+        autoLinkGroups: (typeof tigerGetAutoLinkGroups === 'function') ? tigerGetAutoLinkGroups() : [],
         manualLinkGroup: (() => { const el = _el('tigerManualLinkGroup'); return el ? el.value : 'A'; })(),
         groupCooldown: (() => { const el = _el('tigerGroupCooldown'); return el ? parseInt(el.value, 10) || 60 : 60; })(),
     };
     s.colorGroups = {};
     try {
-        const raw = localStorage.getItem('colorGroupNames');
-        if (raw) s.colorGroups = JSON.parse(raw);
+        // Read from DOM inputs first (user may not have blurred)
+        const caps = document.querySelectorAll('#colorGroupCapsContainer input[data-color]');
+        if (caps.length > 0) {
+            caps.forEach(inp => {
+                const id = inp.getAttribute('data-color');
+                const val = (inp.value || '').trim();
+                if (val) s.colorGroups[id] = val;
+            });
+        }
+        // Fallback to window.appSettings or localStorage
+        if (Object.keys(s.colorGroups).length === 0) {
+            if (window.appSettings && window.appSettings.colorGroups) {
+                s.colorGroups = window.appSettings.colorGroups;
+            } else {
+                const raw = localStorage.getItem('colorGroupNames');
+                if (raw) s.colorGroups = JSON.parse(raw);
+            }
+        }
+        // Sync to localStorage and window.appSettings
+        localStorage.setItem('colorGroupNames', JSON.stringify(s.colorGroups));
+        if (window.appSettings) window.appSettings.colorGroups = s.colorGroups;
     } catch (e) { /* ignore */ }
     s.menu = {
         tradesBtn: getCheckbox('showTradesBtnToggle'),
@@ -263,7 +282,10 @@ function applySettingsToUI(s) {
 
     // Color groups
     if (s.colorGroups) {
-        try { localStorage.setItem('colorGroupNames', JSON.stringify(s.colorGroups)); } catch(e) {}
+        try { 
+            if (window.appSettings) window.appSettings.colorGroups = s.colorGroups;
+            localStorage.setItem('colorGroupNames', JSON.stringify(s.colorGroups)); 
+        } catch(e) {}
         if (typeof renderCaps === 'function') renderCaps();
     }
 
@@ -274,12 +296,12 @@ function applySettingsToUI(s) {
     // Recon
     setChk('reconPanelToggle', s.recon && s.recon.enabled !== false);
     if (s.recon && s.recon.minVolumes) {
-        try { window.reconMinVolumes = s.recon.minVolumes; } catch(e) {}
+        try { reconMinVolumes = s.recon.minVolumes; } catch(e) {}
     }
 
     // Scalp
     if (s.scalp && s.scalp.minVolumes) {
-        try { window.scalpExchanges = s.scalp.minVolumes; } catch(e) {}
+        try { scalpExchanges = s.scalp.minVolumes; } catch(e) {}
     }
 
     // Alerts
@@ -427,6 +449,10 @@ async function saveChartSettings() {
         if (res.ok) {
             _chartSettingsCache = s;
             window.appSettings = s;
+            // Обновляем глобальные переменные, чтобы renderScalpCards/renderReconSettings
+            // читали актуальные данные при следующем открытии модалки
+            if (s.recon && s.recon.minVolumes) reconMinVolumes = s.recon.minVolumes;
+            if (s.scalp && s.scalp.minVolumes) scalpExchanges = s.scalp.minVolumes;
         } else {
             console.warn('saveChartSettings: server responded', res.status);
         }
@@ -514,8 +540,8 @@ function initChartSettingsListeners() {
 
 async function loadChartSettings() {
     try {
-        const res = await fetch('/api/chart-settings/');
-        if (!res.ok) throw new Error('Failed');
+        const res = await fetch('/api/chart-settings/', { credentials: 'include' });
+        if (!res.ok) throw new Error('Failed: ' + res.status);
         const data = await res.json();
         _chartSettingsCache = deepMerge(CHART_DEFAULT_SETTINGS, data.settings || {});
         window.appSettings = _chartSettingsCache;

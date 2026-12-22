@@ -206,9 +206,9 @@ function applySettings() {
     if (modalInstance) {
         modalInstance.hide();
     }
+    updateAlertHistoryVisibility();
 }
 
-updateAlertHistoryVisibility();
 if (currentSymbol) {
     if (reconEnabled) startReconUpdates(currentSymbol);
     else stopReconUpdates();

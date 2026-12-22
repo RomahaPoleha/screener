@@ -50,8 +50,16 @@ let minChange = -100;
 
 // Гистограмма объёма
 let volumeHistogramEnabled = true;
-if (localStorage.getItem('volumeHistogramEnabled') !== null) {
-    volumeHistogramEnabled = localStorage.getItem('volumeHistogramEnabled') === 'true';
+try {
+    if (window.appSettings && window.appSettings.display) {
+        volumeHistogramEnabled = window.appSettings.display.volumeHistogram !== false;
+    } else if (localStorage.getItem('volumeHistogramEnabled') !== null) {
+        volumeHistogramEnabled = localStorage.getItem('volumeHistogramEnabled') === 'true';
+    }
+} catch (e) {
+    if (localStorage.getItem('volumeHistogramEnabled') !== null) {
+        volumeHistogramEnabled = localStorage.getItem('volumeHistogramEnabled') === 'true';
+    }
 }
 
 // Флаги загрузки
@@ -61,4 +69,13 @@ let isScalpLoading = false;
 // Таймер автообновления NATR
 let natrAutoUpdateTimer = null;
 
-let alertBeepVolume = parseFloat(localStorage.getItem('alertBeepVolume') || '0.3');
+let alertBeepVolume = 0.5;
+try {
+    if (window.appSettings && window.appSettings.alerts && window.appSettings.alerts.impulse) {
+        alertBeepVolume = parseFloat(window.appSettings.alerts.impulse.volume) || 0.5;
+    } else {
+        alertBeepVolume = parseFloat(localStorage.getItem('alertBeepVolume') || '0.5');
+    }
+} catch (e) {
+    alertBeepVolume = parseFloat(localStorage.getItem('alertBeepVolume') || '0.5');
+}

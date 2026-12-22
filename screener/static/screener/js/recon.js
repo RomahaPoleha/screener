@@ -10,18 +10,34 @@ let densityMinVolumeFuture = 50000, densityMinVolumeSpot = 10000;
 let densityUpdateTimer = null, previousDensities = { future: [], spot: [] };
 
 let reconAllEnabled = true;
-if (localStorage.getItem('reconAllEnabled') !== null) {
-    reconAllEnabled = localStorage.getItem('reconAllEnabled') === 'true';
+let reconEnabled = true;
+try {
+    if (window.appSettings && window.appSettings.recon) {
+        reconEnabled = window.appSettings.recon.enabled !== false;
+        reconAllEnabled = reconEnabled;
+    } else {
+        if (localStorage.getItem('reconAllEnabled') !== null) {
+            reconAllEnabled = localStorage.getItem('reconAllEnabled') === 'true';
+        }
+        if (localStorage.getItem('reconEnabled') !== null) {
+            reconEnabled = localStorage.getItem('reconEnabled') === 'true';
+        } else {
+            reconEnabled = reconAllEnabled;
+        }
+    }
+} catch (e) {
+    if (localStorage.getItem('reconAllEnabled') !== null) {
+        reconAllEnabled = localStorage.getItem('reconAllEnabled') === 'true';
+    }
+    if (localStorage.getItem('reconEnabled') !== null) {
+        reconEnabled = localStorage.getItem('reconEnabled') === 'true';
+    } else {
+        reconEnabled = reconAllEnabled;
+    }
 }
 let reconAbortController = null;
 let reconReloadPending = false;
 let reconSavedMarkets = null;
-try { reconSavedMarkets = JSON.parse(localStorage.getItem('reconSavedMarkets') || 'null'); } catch (e) {}
-let reconEnabled = reconAllEnabled;
-if (localStorage.getItem('reconEnabled') !== null) {
-    reconEnabled = localStorage.getItem('reconEnabled') === 'true';
-}
-let reconUpdateTimer = null;
 let reconPanelEl = null;
 let reconLines = [];
 let reconMarkets = {
@@ -50,22 +66,8 @@ let isGateMultipliersLoading = false;
 if (localStorage.getItem('densityMinVolumeFuture')) densityMinVolumeFuture = parseInt(localStorage.getItem('densityMinVolumeFuture'));
 if (localStorage.getItem('densityMinVolumeSpot')) densityMinVolumeSpot = parseInt(localStorage.getItem('densityMinVolumeSpot'));
 
-try {
-    const savedRecon = JSON.parse(localStorage.getItem('reconMarkets') || 'null');
-    if (savedRecon) for (const id of Object.keys(reconMarkets)) {
-        if (savedRecon[id]) {
-            reconMarkets[id].spot = !!savedRecon[id].spot;
-            reconMarkets[id].futures = !!savedRecon[id].futures;
-        }
-    }
-    const savedVol = JSON.parse(localStorage.getItem('reconMinVolumes') || 'null');
-    if (savedVol) for (const id of Object.keys(reconMinVolumes)) {
-        if (savedVol[id]) {
-            if (Number(savedVol[id].spot) > 0) reconMinVolumes[id].spot = Number(savedVol[id].spot);
-            if (Number(savedVol[id].futures) > 0) reconMinVolumes[id].futures = Number(savedVol[id].futures);
-        }
-    }
- } catch (e) {}
+// localStorage fallback removed - settings loaded from DB via init.js
+
 
 // Master toggle state is loaded from localStorage (reconAllEnabled/reconEnabled)
 
@@ -78,6 +80,14 @@ const RECON_EXCHANGES = [
     { id: 'bitget',  label: 'BGB', color: '#f59e0b', domain: 'bitget.com' },
     { id: 'binance_alpha', label: 'BI-A', color: '#8b5cf6', domain: 'binance.com' },
 ];
+
+// Ensure reconMinVolumes has defaults for all exchanges
+RECON_EXCHANGES.forEach(ex => {
+    if (!reconMinVolumes[ex.id]) {
+        const isAlpha = ex.id === 'binance_alpha';
+        reconMinVolumes[ex.id] = { spot: isAlpha ? 1000 : 10000, futures: isAlpha ? 0 : 50000 };
+    }
+});
 
 // ==========================================
 // СТАРЫЙ DENSITY (legacy, оставлен для совместимости)

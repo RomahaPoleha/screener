@@ -1,0 +1,10 @@
+732:     if (!chart || !chart.timeScale) return;
+733:     try {
+734:         chart.timeScale().subscribeVisibleTimeRangeChange(() => {
+735:             drawReconOverlay();
+736:         });
+737:         chart.timeScale().subscribeVisibleLogicalRangeChange(() => {
+738:             drawReconOverlay();
+739:         });
+740:     } catch (e) {}
+741: }

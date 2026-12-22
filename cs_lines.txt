@@ -1,0 +1,10 @@
+531:         _chartSettingsCache = deepMerge(CHART_DEFAULT_SETTINGS, data.settings || {});
+532:         window.appSettings = _chartSettingsCache;
+533:         console.log('[DEBUG] loadChartSettings: recon.minVolumes =', JSON.stringify(window.appSettings.recon.minVolumes));
+534:         console.log('[DEBUG] loadChartSettings: scalp.minVolumes =', JSON.stringify(window.appSettings.scalp.minVolumes));
+535:         applySettingsToUI(_chartSettingsCache);
+536:     } catch (e) {
+537:         console.error('loadChartSettings error:', e);
+538:         window.appSettings = deepClone(CHART_DEFAULT_SETTINGS);
+539:         applySettingsToUI(window.appSettings);
+540:     }

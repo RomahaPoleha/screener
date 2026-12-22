@@ -135,7 +135,13 @@ let coinViewMode = localStorage.getItem('coinViewMode') || 'all';
 let selectedColorGroups = [];
 try { selectedColorGroups = JSON.parse(localStorage.getItem('selectedColorGroups') || '[]'); } catch(e) { selectedColorGroups = []; }
 let colorGroupNames = {};
-try { colorGroupNames = JSON.parse(localStorage.getItem('colorGroupNames') || '{}'); } catch(e) { colorGroupNames = {}; }
+try { 
+    if (window.appSettings && window.appSettings.colorGroups) {
+        colorGroupNames = window.appSettings.colorGroups;
+    } else {
+        colorGroupNames = JSON.parse(localStorage.getItem('colorGroupNames') || '{}');
+    }
+} catch(e) { colorGroupNames = {}; }
 
 function getColorGroupName(c) {
     return (colorGroupNames && colorGroupNames[c.id]) ? colorGroupNames[c.id] : c.label;

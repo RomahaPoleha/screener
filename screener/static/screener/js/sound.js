@@ -10,11 +10,24 @@ sound5min.preload = 'auto';
 sound1min.preload = 'auto';
 
 // --- Состояние ---
-let soundEnabled = localStorage.getItem('soundEnabled') !== 'false';
+let soundEnabled = true;
+let hourSoundVolume = 1;
+// Инициализация из window.appSettings (если уже загружены) или localStorage (fallback)
+try {
+    if (window.appSettings && window.appSettings.alerts && window.appSettings.alerts.hourly) {
+        soundEnabled = window.appSettings.alerts.hourly.enabled !== false;
+        hourSoundVolume = window.appSettings.alerts.hourly.volume || 1;
+    } else {
+        soundEnabled = localStorage.getItem('soundEnabled') !== 'false';
+        hourSoundVolume = parseFloat(localStorage.getItem('hourSoundVolume') || '1');
+    }
+} catch (e) {
+    soundEnabled = localStorage.getItem('soundEnabled') !== 'false';
+    hourSoundVolume = parseFloat(localStorage.getItem('hourSoundVolume') || '1');
+}
 let lastNotifiedMinute = -1;
 let russianVoice = null;
 let audioCtx = null;
-let hourSoundVolume = parseFloat(localStorage.getItem('hourSoundVolume') || '1');
 
 // ==========================================
 // ЧАСОВЫЕ ЗВУКИ
@@ -52,6 +65,11 @@ function playAlertSound() {
 function toggleSound() {
     const checkbox = document.getElementById('soundToggleModal');
     soundEnabled = checkbox.checked;
+    if (window.appSettings) {
+        window.appSettings.alerts = window.appSettings.alerts || {};
+        window.appSettings.alerts.hourly = window.appSettings.alerts.hourly || {};
+        window.appSettings.alerts.hourly.enabled = soundEnabled;
+    }
     localStorage.setItem('soundEnabled', soundEnabled);
 }
 

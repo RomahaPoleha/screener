@@ -43,8 +43,12 @@ async function pollImpulseAlerts() {
         impulseLastTimestamp = Math.max(impulseLastTimestamp, data.server_time || 0, maxAlertTs);
         localStorage.setItem('impulseLastTimestamp', String(impulseLastTimestamp));
 
-        const userThreshold = parseFloat(localStorage.getItem('priceImpulseThreshold') || '3.0');
-        const userWindow = parseInt(localStorage.getItem('priceImpulseWindow') || '60');
+        const userThreshold = (window.appSettings && window.appSettings.alerts && window.appSettings.alerts.impulse)
+            ? (parseFloat(window.appSettings.alerts.impulse.threshold) || 3.0)
+            : parseFloat(localStorage.getItem('priceImpulseThreshold') || '3.0');
+        const userWindow = (window.appSettings && window.appSettings.alerts && window.appSettings.alerts.impulse)
+            ? (parseInt(window.appSettings.alerts.impulse.window) || 60)
+            : parseInt(localStorage.getItem('priceImpulseWindow') || '60');
 
         for (const alert of alerts) {
             const key = `${alert.symbol}_${alert.window}_${alert.timestamp}`;

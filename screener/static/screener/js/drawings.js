@@ -11,7 +11,16 @@ let rulerStartPoint = null, rulerCurrentPoint = null, rulerFixedMeasurement = nu
 let selectedDrawing = null; // { type, index, id?, handle }
 let isDraggingDrawing = false;
 let dragStart = null;
-let gridEnabled = localStorage.getItem('gridEnabled') !== 'false';
+let gridEnabled = true;
+try {
+    if (window.appSettings && window.appSettings.display) {
+        gridEnabled = window.appSettings.display.showGrid !== false;
+    } else {
+        gridEnabled = localStorage.getItem('gridEnabled') !== 'false';
+    }
+} catch (e) {
+    gridEnabled = localStorage.getItem('gridEnabled') !== 'false';
+}
 let isEraserEnabled = false;
 let trendLineHotkeyActive = false;
 let horizontalLineHotkeyActive = false;
@@ -40,7 +49,11 @@ try {
 }
 
 if (localStorage.getItem('magnetEnabled') !== null) isMagnetEnabled = localStorage.getItem('magnetEnabled') === 'true';
-if (localStorage.getItem('showDrawingTools') !== null) showDrawingTools = localStorage.getItem('showDrawingTools') === 'true';
+if (window.appSettings && window.appSettings.display) {
+    showDrawingTools = window.appSettings.display.drawingTools !== false;
+} else if (localStorage.getItem('showDrawingTools') !== null) {
+    showDrawingTools = localStorage.getItem('showDrawingTools') === 'true';
+}
 
 function clearSpecificDrawings(type) {
     if (type === 'alerts') {

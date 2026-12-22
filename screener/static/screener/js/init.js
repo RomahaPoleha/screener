@@ -26,33 +26,46 @@ document.addEventListener('DOMContentLoaded', () => {
         return;
     }
 
-    // Применение сохраненной видимости кнопок меню из window.appSettings
-    const tradesBtnEl = document.getElementById('tradesBtn');
-    const densBtnEl = document.getElementById('densitiesBtn');
-    const appSettings = window.appSettings || {};
-    if (tradesBtnEl) tradesBtnEl.style.display = (appSettings.menu && appSettings.menu.tradesBtn !== false) ? '' : 'none';
-    if (densBtnEl) densBtnEl.style.display = (appSettings.menu && appSettings.menu.densitiesBtn !== false) ? '' : 'none';
-
     // Загрузка настроек из БД один раз при входе
     if (typeof window.appSettingsLoad === 'function') {
         window.appSettingsLoad().then(() => {
             const s = window.appSettings || {};
+            // Применяем видимость кнопок меню после загрузки настроек
+            const tradesBtnEl = document.getElementById('tradesBtn');
+            const densBtnEl = document.getElementById('densitiesBtn');
+            if (tradesBtnEl) tradesBtnEl.style.display = (s.menu && s.menu.tradesBtn !== false) ? '' : 'none';
+            if (densBtnEl) densBtnEl.style.display = (s.menu && s.menu.densitiesBtn !== false) ? '' : 'none';
             // Устанавливаем глобальные переменные, которые читаются другими модулями
-            window.volumeHistogramEnabled = s.display && s.display.volumeHistogram !== false;
-            window.showDrawingTools = s.display && s.display.drawingTools !== false;
-            window.gridEnabled = s.display && s.display.showGrid !== false;
-            window.reconEnabled = s.recon && s.recon.enabled !== false;
-            window.reconMinVolumes = s.recon && s.recon.minVolumes || {};
-            window.scalpExchanges = s.scalp && s.scalp.minVolumes || {};
-            window.priceImpulseThreshold = s.alerts && s.alerts.impulse && s.alerts.impulse.threshold || 3;
-            window.priceImpulseWindow = s.alerts && s.alerts.impulse && s.alerts.impulse.window || 60;
-            window.soundEnabled = s.alerts && s.alerts.hourly && s.alerts.hourly.enabled !== false;
-            window.volumeAlertEnabled = s.alerts && s.alerts.impulse && s.alerts.impulse.enabled !== false;
-            window.alertBeepVolume = s.alerts && s.alerts.impulse && s.alerts.impulse.volume || 0.5;
-            window.hourSoundVolume = s.alerts && s.alerts.hourly && s.alerts.hourly.volume || 0.5;
-            // Применяем настройки к UI
+            volumeHistogramEnabled = s.display && s.display.volumeHistogram !== false;
+            showDrawingTools = s.display && s.display.drawingTools !== false;
+            gridEnabled = s.display && s.display.showGrid !== false;
+            reconAllEnabled = s.recon && s.recon.enabled !== false;
+            reconEnabled = reconAllEnabled;
+            reconMinVolumes = s.recon && s.recon.minVolumes || {};
+            scalpExchanges = s.scalp && s.scalp.minVolumes || {};
+            priceImpulseThreshold = s.alerts && s.alerts.impulse && s.alerts.impulse.threshold || 3;
+            priceImpulseWindow = s.alerts && s.alerts.impulse && s.alerts.impulse.window || 60;
+            volumeAlertEnabled = s.alerts && s.alerts.impulse && s.alerts.impulse.enabled === true;
+            alertBeepVolume = s.alerts && s.alerts.impulse && s.alerts.impulse.volume || 0.5;
+            soundEnabled = s.alerts && s.alerts.hourly && s.alerts.hourly.enabled !== false;
+            hourSoundVolume = s.alerts && s.alerts.hourly && s.alerts.hourly.volume || 1;
+            // Применяем настройки к UI (обновляет глобальные переменные и поля модалки)
             if (typeof window.applySettingsToUI === 'function') {
                 window.applySettingsToUI(window.appSettings || {});
+            }
+            // Обновляем видимость истории алертов после загрузки настроек
+            if (typeof updateAlertHistoryVisibility === 'function') updateAlertHistoryVisibility();
+            // Принудительно скрываем/показываем wrap на основе volumeAlertEnabled
+            const alertWrap = document.getElementById('alertHistoryWrap');
+            if (alertWrap) alertWrap.style.display = volumeAlertEnabled ? 'inline-block' : 'none';
+            if (drawingToolsPanel) {
+                drawingToolsPanel.style.display = showDrawingTools ? 'flex' : 'none';
+            }
+            if (chart) {
+                chart.applyOptions({ grid: { vertLines: { color: '#1f1f1f', visible: gridEnabled }, horzLines: { color: '#1f1f1f', visible: gridEnabled } } });
+            }
+            if (volumeSeries) {
+                volumeSeries.applyOptions({ visible: volumeHistogramEnabled });
             }
         });
     }

@@ -292,7 +292,13 @@
 (function() {
     function getNames() {
         let n = {};
-        try { n = JSON.parse(localStorage.getItem('colorGroupNames') || '{}'); } catch(e) { n = {}; }
+        try {
+            if (window.appSettings && window.appSettings.colorGroups) {
+                n = window.appSettings.colorGroups;
+            } else {
+                n = JSON.parse(localStorage.getItem('colorGroupNames') || '{}');
+            }
+        } catch(e) { n = {}; }
         return n;
     }
     function renderCaps() {
@@ -319,6 +325,7 @@
         name = (name || '').trim();
         if (name) n[id] = name; else delete n[id];
         localStorage.setItem('colorGroupNames', JSON.stringify(n));
+        if (window.appSettings) window.appSettings.colorGroups = n;
         if (typeof colorGroupNames !== 'undefined') { colorGroupNames = n; }
         if (typeof renderGroupsModal === 'function') renderGroupsModal();
         if (typeof openFavGroupsPopup === 'function') {}
@@ -543,7 +550,7 @@
     <a href="{% url 'logout' %}" class="btn btn-danger" style="background:linear-gradient(135deg,#dc2626,#b91c1c); border:none; color:#fff; border-radius:var(--radius-sm); font-weight:700; text-transform:uppercase; letter-spacing:0.5px; text-decoration:none; padding:4px 10px; font-size:11px;">Выйти из аккаунта</a>
     <div style="display:flex; gap:8px;">
         <button type="button" class="btn btn-secondary" data-bs-dismiss="modal" style="background:var(--bg-glass); border:1px solid var(--border-soft); color:var(--text); border-radius:var(--radius-sm); font-weight:600; text-transform:uppercase; letter-spacing:0.5px; padding:4px 10px; font-size:11px;">Закрыть</button>
-        <button type="button" class="btn btn-primary" onclick="try { if (typeof applySettings === 'function') applySettings(); } catch(e) { console.error('applySettings error:', e); } if (typeof saveChartSettings === 'function') saveChartSettings();" style="background:linear-gradient(135deg,#ff8c00,#ff6600); border:none; color:#000; font-weight:700; border-radius:var(--radius-sm); text-transform:uppercase; letter-spacing:0.5px; padding:4px 10px; font-size:11px;">Применить</button>
+        <button type="button" class="btn btn-primary" onclick="try { if (typeof applySettings === 'function') applySettings(); } catch(e) { console.error('applySettings error:', e); }" style="background:linear-gradient(135deg,#ff8c00,#ff6600); border:none; color:#000; font-weight:700; border-radius:var(--radius-sm); text-transform:uppercase; letter-spacing:0.5px; padding:4px 10px; font-size:11px;">Применить</button>
     </div>
 </div>
 </div>

@@ -13,6 +13,9 @@ let tigerPingTimer = null;
 
 function tigerIsEnabled() {
   try {
+    if (window.appSettings && window.appSettings.tiger) {
+      return window.appSettings.tiger.enabled !== false;
+    }
     const v = localStorage.getItem('tiger_link_enabled');
     if (v === null) return true;
     return v === '1';
@@ -20,15 +23,32 @@ function tigerIsEnabled() {
 }
 
 function tigerSetEnabled(v) {
-  try { localStorage.setItem('tiger_link_enabled', v ? '1' : '0'); } catch (e) {}
+  try {
+    if (window.appSettings) {
+      window.appSettings.tiger = window.appSettings.tiger || {};
+      window.appSettings.tiger.enabled = !!v;
+    }
+    localStorage.setItem('tiger_link_enabled', v ? '1' : '0');
+  } catch (e) {}
 }
 
 function tigerGetLastGroup() {
-  try { return localStorage.getItem('tiger_last_link_group') || 'A'; } catch (e) { return 'A'; }
+  try {
+    if (window.appSettings && window.appSettings.tiger && window.appSettings.tiger.manualLinkGroup) {
+      return window.appSettings.tiger.manualLinkGroup;
+    }
+    return localStorage.getItem('tiger_last_link_group') || 'A';
+  } catch (e) { return 'A'; }
 }
 
 function tigerSetLastGroup(group) {
-  try { localStorage.setItem('tiger_last_link_group', group); } catch (e) {}
+  try {
+    if (window.appSettings) {
+      window.appSettings.tiger = window.appSettings.tiger || {};
+      window.appSettings.tiger.manualLinkGroup = group;
+    }
+    localStorage.setItem('tiger_last_link_group', group);
+  } catch (e) {}
 }
 
 // --- Auto-link on impulse ---
@@ -41,13 +61,27 @@ const TIGER_AUTO_LINK_GLOBAL_COOLDOWN_MS = 1000; // глобальный кул�
 let tigerAutoLinkLastTs = 0;
 
 function tigerIsAutoLinkEnabled() {
-  try { return localStorage.getItem(TIGER_AUTO_LINK_ENABLED_KEY) === '1'; } catch (e) { return false; }
+  try {
+    if (window.appSettings && window.appSettings.tiger) {
+      return window.appSettings.tiger.autoLink === true;
+    }
+    return localStorage.getItem(TIGER_AUTO_LINK_ENABLED_KEY) === '1';
+  } catch (e) { return false; }
 }
 function tigerSetAutoLinkEnabled(v) {
-  try { localStorage.setItem(TIGER_AUTO_LINK_ENABLED_KEY, v ? '1' : '0'); } catch (e) {}
+  try {
+    if (window.appSettings) {
+      window.appSettings.tiger = window.appSettings.tiger || {};
+      window.appSettings.tiger.autoLink = !!v;
+    }
+    localStorage.setItem(TIGER_AUTO_LINK_ENABLED_KEY, v ? '1' : '0');
+  } catch (e) {}
 }
 function tigerGetAutoLinkGroups() {
   try {
+    if (window.appSettings && window.appSettings.tiger && Array.isArray(window.appSettings.tiger.autoLinkGroups) && window.appSettings.tiger.autoLinkGroups.length) {
+      return window.appSettings.tiger.autoLinkGroups.slice(0, 5);
+    }
     const raw = localStorage.getItem(TIGER_AUTO_LINK_GROUPS_KEY);
     if (!raw) return ['A'];
     const arr = JSON.parse(raw);
@@ -56,17 +90,35 @@ function tigerGetAutoLinkGroups() {
   return ['A'];
 }
 function tigerSetAutoLinkGroups(arr) {
-  try { localStorage.setItem(TIGER_AUTO_LINK_GROUPS_KEY, JSON.stringify((arr || []).slice(0, 5))); } catch (e) {}
+  try {
+    const groups = (arr || []).slice(0, 5);
+    if (window.appSettings) {
+      window.appSettings.tiger = window.appSettings.tiger || {};
+      window.appSettings.tiger.autoLinkGroups = groups;
+    }
+    localStorage.setItem(TIGER_AUTO_LINK_GROUPS_KEY, JSON.stringify(groups));
+  } catch (e) {}
 }
 function tigerGetGroupCooldownMs() {
   try {
+    if (window.appSettings && window.appSettings.tiger && window.appSettings.tiger.groupCooldown) {
+      const v = window.appSettings.tiger.groupCooldown * 1000;
+      if (!isNaN(v) && v >= 1000 && v <= 180000) return v;
+    }
     const v = parseInt(localStorage.getItem(TIGER_AUTO_LINK_GROUP_COOLDOWN_KEY), 10);
     if (!isNaN(v) && v >= 1000 && v <= 180000) return v;
   } catch (e) {}
   return 60000; // дефолт 60 сек
 }
 function tigerSetGroupCooldownMs(ms) {
-  try { localStorage.setItem(TIGER_AUTO_LINK_GROUP_COOLDOWN_KEY, String(Math.max(1000, Math.min(180000, ms)))); } catch (e) {}
+  try {
+    const clamped = Math.max(1000, Math.min(180000, ms));
+    if (window.appSettings) {
+      window.appSettings.tiger = window.appSettings.tiger || {};
+      window.appSettings.tiger.groupCooldown = Math.round(clamped / 1000);
+    }
+    localStorage.setItem(TIGER_AUTO_LINK_GROUP_COOLDOWN_KEY, String(clamped));
+  } catch (e) {}
 }
 
 function tigerGetGroupLastUsed() {

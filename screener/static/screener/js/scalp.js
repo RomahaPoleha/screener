@@ -23,29 +23,8 @@ let scalpExchanges = {
  binance_alpha: { enabled: true, markets: { futures: false, spot: true }, minVolumeFutures: SCALP_THRESHOLDS.futures, minVolumeSpot: SCALP_THRESHOLDS.alpha },
 };
 // Миграция любого старого формата + подхват сохранённых значений
-try {
-const saved = JSON.parse(localStorage.getItem('scalpExchanges') || 'null');
-if (saved && typeof saved === 'object') {
-for (const id of Object.keys(scalpExchanges)) {
-const s = saved[id];
-if (!s) continue;
-if (typeof s === 'boolean') {
-scalpExchanges[id].enabled = s;
-} else if (typeof s === 'object') {
-scalpExchanges[id].enabled = s.enabled !== false;
-if (s.markets) {
-scalpExchanges[id].markets.futures = !!s.markets.futures;
-scalpExchanges[id].markets.spot    = !!s.markets.spot;
-}
-// Сохранённые значения поднимаем до актуальных порогов (единый источник — backend)
-const minF = SCALP_THRESHOLDS.futures;
-const minS = id === 'binance_alpha' ? SCALP_THRESHOLDS.alpha : SCALP_THRESHOLDS.spot;
-if (Number(s.minVolumeFutures) > 0) scalpExchanges[id].minVolumeFutures = Math.max(minF, Number(s.minVolumeFutures));
-if (Number(s.minVolumeSpot)    > 0) scalpExchanges[id].minVolumeSpot    = Math.max(minS, Number(s.minVolumeSpot));
-}
-}
-}
-} catch(e) { console.warn('⚠️ scalpExchanges повреждён'); }
+// localStorage fallback removed - settings loaded from DB via init.js
+
 // Вычисляем scalpEnabled при загрузке
 scalpEnabled = Object.values(scalpExchanges).some(cfg => cfg.enabled && (cfg.markets.futures || cfg.markets.spot));
 // ==========================================
