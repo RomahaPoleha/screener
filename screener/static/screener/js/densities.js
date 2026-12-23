@@ -67,6 +67,7 @@ function loadExchangeFilters() {
             state.sortByNatr1m = parsed.sortByNatr1m || false;
             state.maxPctFilter = (parsed.maxPctFilter !== undefined) ? parsed.maxPctFilter : 30;
             state.hideWhitelist = !!parsed.hideWhitelist;
+            state.minAgeFilter = (parsed.minAgeFilter !== undefined) ? parsed.minAgeFilter : 0;
     try { state.settingsCollapsed = localStorage.getItem('densitiesSettingsCollapsed') === '1'; } catch (e) {}
             if (state.maxPctFilter < 0) state.maxPctFilter = 0;
             if (state.maxPctFilter > 30) state.maxPctFilter = 30;
@@ -98,7 +99,8 @@ function saveExchangeFilters() {
             minVolumes: state.exchangeMinVolumes,
             sortByNatr1m: state.sortByNatr1m,
             maxPctFilter: state.maxPctFilter,
-            hideWhitelist: state.hideWhitelist
+            hideWhitelist: state.hideWhitelist,
+            minAgeFilter: state.minAgeFilter
         };
         localStorage.setItem('densitiesExchangeFilters', JSON.stringify(data));
         if (window.appSettings) {
