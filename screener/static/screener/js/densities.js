@@ -150,8 +150,7 @@ function handleMinVolChange(exchangeId, market, value) {
     state.exchangeMinVolumes[exchangeId][market] = numValue;
     const input = document.getElementById(`exMinVol-${exchangeId}-${market}`);
     if (input) input.value = numValue;
-    saveExchangeFilters();
-    loadDensitiesTable();
+    renderContent();
 }
 
 // Handle exchange filter change
@@ -160,7 +159,6 @@ function handleExchangeFilter(exchangeId, market, enabled) {
         state.exchangeFilters[exchangeId] = { futures: true, spot: true };
     }
     state.exchangeFilters[exchangeId][market] = enabled;
-    saveExchangeFilters();
     renderContent(); // Re-render with new filters
 }
 
@@ -333,6 +331,7 @@ function renderShell() {
                 <button class="filter-btn ${state.sideFilter === 'buy' ? 'active-buy' : ''}" data-filter="buy" onclick="handleSideFilter('buy')">BUY</button>
                 <button class="filter-btn ${state.sideFilter === 'sell' ? 'active-sell' : ''}" data-filter="sell" onclick="handleSideFilter('sell')">SELL</button>
                 <button class="densities-refresh-btn" onclick="loadDensitiesTable()">Обновить</button>
+                <button class="densities-refresh-btn" onclick="applyDensitiesSettings()" style="background:linear-gradient(135deg,#ff8c00,#ff6600);color:#000;font-weight:700;">Применить</button>
             </div>
         </div>
         <div class="exchange-filters-bar" style="display:flex; align-items:center; gap:6px; padding:8px 16px; background:rgba(13,17,23,0.8); backdrop-filter:blur(12px); border-bottom:1px solid var(--border-primary); flex-wrap:wrap;">
@@ -848,13 +847,11 @@ function handleSearch(query) {
 
 function handleNatrSort(enabled) {
     state.sortByNatr1m = enabled;
-    saveExchangeFilters();
     renderContent();
 }
 
 function handleHideWhitelist(enabled) {
     state.hideWhitelist = !!enabled;
-    saveExchangeFilters();
     renderContent();
 }
 
@@ -876,7 +873,6 @@ function handleMaxPctFilter(value) {
     if (v < 0) v = 0;
     if (v > 30) v = 30;
     state.maxPctFilter = v;
-    saveExchangeFilters();
     renderContent();
 }
 
@@ -961,6 +957,14 @@ function startLiveUpdates() {
     }, 5000);
 
     state.intervals.push(interval);
+}
+
+// ==========================================
+// APPLY DENSITIES SETTINGS (save to DB + reload table)
+// ==========================================
+function applyDensitiesSettings() {
+    saveExchangeFilters();
+    loadDensitiesTable();
 }
 
 // ==========================================
