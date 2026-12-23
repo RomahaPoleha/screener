@@ -928,7 +928,6 @@ function handleMinAgeFilter(value) {
     if (v < 0) v = 0;
     if (v > 3600) v = 3600;
     state.minAgeFilter = v;
-    renderContent();
 }
 
 function handleMaxPctFilter(value) {
