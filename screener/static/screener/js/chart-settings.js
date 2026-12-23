@@ -193,11 +193,11 @@ function collectChartSettings() {
             const fEl = document.getElementById(`reconMinF_${ex.id}`);
             const sEl = document.getElementById(`reconMinS_${ex.id}`);
             if (isAlpha) {
-                reconVolumes[ex.id] = { spot: fEl ? Math.max(1000, parseInt(fEl.value) || 1000) : 1000, futures: 0 };
+                reconVolumes[ex.id] = { spot: fEl ? Math.max(1000, parseInt(fEl.value) || (reconMinVolumes[ex.id] && reconMinVolumes[ex.id].spot) || 1000) : ((reconMinVolumes[ex.id] && reconMinVolumes[ex.id].spot) || 1000), futures: 0 };
             } else {
                 reconVolumes[ex.id] = {
-                    futures: fEl ? Math.max(50000, parseInt(fEl.value) || 50000) : 50000,
-                    spot: sEl ? Math.max(10000, parseInt(sEl.value) || 10000) : 10000
+                    futures: fEl ? Math.max(50000, parseInt(fEl.value) || (reconMinVolumes[ex.id] && reconMinVolumes[ex.id].futures) || 50000) : ((reconMinVolumes[ex.id] && reconMinVolumes[ex.id].futures) || 50000),
+                    spot: sEl ? Math.max(10000, parseInt(sEl.value) || (reconMinVolumes[ex.id] && reconMinVolumes[ex.id].spot) || 10000) : ((reconMinVolumes[ex.id] && reconMinVolumes[ex.id].spot) || 10000)
                 };
             }
         });
@@ -224,8 +224,8 @@ function collectChartSettings() {
                     futures: fCb ? fCb.checked : false,
                     spot: sCb ? sCb.checked : false
                 },
-                minVolumeFutures: fIn ? Math.max(minF, parseInt(fIn.value) || minF) : minF,
-                minVolumeSpot: sIn ? Math.max(minS, parseInt(sIn.value) || minS) : minS
+                minVolumeFutures: fIn ? Math.max(minF, parseInt(fIn.value) || (scalpExchanges[ex.id] && scalpExchanges[ex.id].minVolumeFutures) || minF) : ((scalpExchanges[ex.id] && scalpExchanges[ex.id].minVolumeFutures) || minF),
+                minVolumeSpot: sIn ? Math.max(minS, parseInt(sIn.value) || (scalpExchanges[ex.id] && scalpExchanges[ex.id].minVolumeSpot) || minS) : ((scalpExchanges[ex.id] && scalpExchanges[ex.id].minVolumeSpot) || minS)
             };
         });
     }
