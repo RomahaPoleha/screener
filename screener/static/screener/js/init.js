@@ -46,9 +46,9 @@ document.addEventListener('DOMContentLoaded', () => {
             priceImpulseThreshold = s.alerts && s.alerts.impulse && s.alerts.impulse.threshold || 3;
             priceImpulseWindow = s.alerts && s.alerts.impulse && s.alerts.impulse.window || 60;
             volumeAlertEnabled = s.alerts && s.alerts.impulse && s.alerts.impulse.enabled === true;
-            alertBeepVolume = s.alerts && s.alerts.impulse && s.alerts.impulse.volume || 0.5;
+            alertBeepVolume = (s.alerts && s.alerts.impulse && s.alerts.impulse.volume !== undefined) ? s.alerts.impulse.volume : 0.5;
             soundEnabled = s.alerts && s.alerts.hourly && s.alerts.hourly.enabled !== false;
-            hourSoundVolume = s.alerts && s.alerts.hourly && s.alerts.hourly.volume || 1;
+            hourSoundVolume = (s.alerts && s.alerts.hourly && s.alerts.hourly.volume !== undefined) ? s.alerts.hourly.volume : 1;
             // Применяем настройки к UI (обновляет глобальные переменные и поля модалки)
             if (typeof window.applySettingsToUI === 'function') {
                 window.applySettingsToUI(window.appSettings || {});

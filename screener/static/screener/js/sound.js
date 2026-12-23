@@ -16,14 +16,14 @@ let hourSoundVolume = 1;
 try {
     if (window.appSettings && window.appSettings.alerts && window.appSettings.alerts.hourly) {
         soundEnabled = window.appSettings.alerts.hourly.enabled !== false;
-        hourSoundVolume = window.appSettings.alerts.hourly.volume || 1;
+        hourSoundVolume = (window.appSettings.alerts.hourly.volume !== undefined) ? window.appSettings.alerts.hourly.volume : 1;
     } else {
         soundEnabled = localStorage.getItem('soundEnabled') !== 'false';
-        hourSoundVolume = parseFloat(localStorage.getItem('hourSoundVolume') || '1');
+        const _hsv = localStorage.getItem('hourSoundVolume'); hourSoundVolume = (_hsv !== null) ? parseFloat(_hsv) : 1;
     }
 } catch (e) {
     soundEnabled = localStorage.getItem('soundEnabled') !== 'false';
-    hourSoundVolume = parseFloat(localStorage.getItem('hourSoundVolume') || '1');
+    const _hsv3 = localStorage.getItem('hourSoundVolume'); hourSoundVolume = (_hsv3 !== null) ? parseFloat(_hsv3) : 1;
 }
 let lastNotifiedMinute = -1;
 let russianVoice = null;

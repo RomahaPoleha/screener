@@ -72,10 +72,10 @@ let natrAutoUpdateTimer = null;
 let alertBeepVolume = 0.5;
 try {
     if (window.appSettings && window.appSettings.alerts && window.appSettings.alerts.impulse) {
-        alertBeepVolume = parseFloat(window.appSettings.alerts.impulse.volume) || 0.5;
+        alertBeepVolume = (window.appSettings.alerts.impulse.volume !== undefined) ? parseFloat(window.appSettings.alerts.impulse.volume) : 0.5;
     } else {
-        alertBeepVolume = parseFloat(localStorage.getItem('alertBeepVolume') || '0.5');
+        const _abv = localStorage.getItem('alertBeepVolume'); alertBeepVolume = (_abv !== null) ? parseFloat(_abv) : 0.5;
     }
 } catch (e) {
-    alertBeepVolume = parseFloat(localStorage.getItem('alertBeepVolume') || '0.5');
+    const _abv3 = localStorage.getItem('alertBeepVolume'); alertBeepVolume = (_abv3 !== null) ? parseFloat(_abv3) : 0.5;
 }

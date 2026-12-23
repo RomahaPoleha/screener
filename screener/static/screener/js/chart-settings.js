@@ -242,7 +242,7 @@ function collectChartSettings() {
                 if (window.appSettings && window.appSettings.alerts && window.appSettings.alerts.impulse && window.appSettings.alerts.impulse.volume !== undefined) {
                     return window.appSettings.alerts.impulse.volume;
                 }
-                const el = _el('alertBeepVolume'); return el ? parseFloat(el.value) || 0.5 : 0.5;
+                const el = _el('alertBeepVolume'); return el ? (parseFloat(el.value) || 0) : 0.5;
             })(),
         },
         hourly: {
@@ -251,7 +251,7 @@ function collectChartSettings() {
                 if (window.appSettings && window.appSettings.alerts && window.appSettings.alerts.hourly && window.appSettings.alerts.hourly.volume !== undefined) {
                     return window.appSettings.alerts.hourly.volume;
                 }
-                const el = _el('hourSoundVolume'); return el ? parseFloat(el.value) || 0.5 : 0.5;
+                const el = _el('hourSoundVolume'); return el ? (parseFloat(el.value) || 0) : 0.5;
             })(),
         },
     };
@@ -324,9 +324,9 @@ function applySettingsToUI(s) {
     setChk('volumeAlertToggle', s.alerts && s.alerts.impulse && s.alerts.impulse.enabled !== false);
     const piw = _el('priceImpulseWindow'); if (piw && s.alerts) piw.value = s.alerts.impulse.window || 60;
     const pit = _el('priceImpulseThreshold'); if (pit && s.alerts) pit.value = s.alerts.impulse.threshold || 3;
-    const abv = _el('alertBeepVolume'); if (abv && s.alerts) abv.value = s.alerts.impulse.volume || 0.5;
+    const abv = _el('alertBeepVolume'); if (abv && s.alerts && s.alerts.impulse && s.alerts.impulse.volume !== undefined) abv.value = s.alerts.impulse.volume;
     setChk('soundToggleModal', s.alerts && s.alerts.hourly && s.alerts.hourly.enabled !== false);
-    const hsv = _el('hourSoundVolume'); if (hsv && s.alerts) hsv.value = s.alerts.hourly.volume || 0.5;
+    const hsv = _el('hourSoundVolume'); if (hsv && s.alerts && s.alerts.hourly && s.alerts.hourly.volume !== undefined) hsv.value = s.alerts.hourly.volume;
     // Presets
     if (s.presets) {
         try {
