@@ -65,7 +65,8 @@ const CHART_DEFAULT_SETTINGS = {
             enabled: false,
             volume: 0.5,
         },
-    }
+    },
+    presets: null,  // null = use DEFAULT_PRESETS
 };
 
 const TOOLS = ['trend', 'hline', 'vline', 'pencil', 'alert'];
@@ -237,13 +238,28 @@ function collectChartSettings() {
             enabled: getCheckbox('volumeAlertToggle'),
             window: (() => { const el = _el('priceImpulseWindow'); return el ? parseInt(el.value, 10) || 60 : 60; })(),
             threshold: (() => { const el = _el('priceImpulseThreshold'); return el ? parseFloat(el.value) || 3 : 3; })(),
-            volume: (() => { const el = _el('alertBeepVolume'); return el ? parseFloat(el.value) || 0.5 : 0.5; })(),
+            volume: (() => {
+                if (window.appSettings && window.appSettings.alerts && window.appSettings.alerts.impulse && window.appSettings.alerts.impulse.volume !== undefined) {
+                    return window.appSettings.alerts.impulse.volume;
+                }
+                const el = _el('alertBeepVolume'); return el ? parseFloat(el.value) || 0.5 : 0.5;
+            })(),
         },
         hourly: {
             enabled: getCheckbox('soundToggleModal'),
-            volume: (() => { const el = _el('hourSoundVolume'); return el ? parseFloat(el.value) || 0.5 : 0.5; })(),
+            volume: (() => {
+                if (window.appSettings && window.appSettings.alerts && window.appSettings.alerts.hourly && window.appSettings.alerts.hourly.volume !== undefined) {
+                    return window.appSettings.alerts.hourly.volume;
+                }
+                const el = _el('hourSoundVolume'); return el ? parseFloat(el.value) || 0.5 : 0.5;
+            })(),
         },
     };
+    // Presets
+    try {
+        const presets = getPresets();
+        if (presets && presets.length > 0) s.presets = presets;
+    } catch (e) { /* ignore */ }
     return s;
 }
 
@@ -311,6 +327,14 @@ function applySettingsToUI(s) {
     const abv = _el('alertBeepVolume'); if (abv && s.alerts) abv.value = s.alerts.impulse.volume || 0.5;
     setChk('soundToggleModal', s.alerts && s.alerts.hourly && s.alerts.hourly.enabled !== false);
     const hsv = _el('hourSoundVolume'); if (hsv && s.alerts) hsv.value = s.alerts.hourly.volume || 0.5;
+    // Presets
+    if (s.presets) {
+        try {
+            savePresets(s.presets);
+            if (typeof renderPresetButtons === 'function') renderPresetButtons();
+            if (typeof renderPresetEditor === 'function') renderPresetEditor();
+        } catch (e) { /* ignore */ }
+    }
 
     _chartSettingsCache = s;
     window.appSettings = s;
@@ -332,6 +356,9 @@ function applyPresetByName(name) {
 
 function getPresets() {
     try {
+        if (window.appSettings && window.appSettings.presets && Array.isArray(window.appSettings.presets) && window.appSettings.presets.length >= 4) {
+            return window.appSettings.presets.slice(0, 4);
+        }
         const raw = localStorage.getItem(PRESETS_KEY);
         if (raw) {
             const arr = JSON.parse(raw);
@@ -342,7 +369,10 @@ function getPresets() {
 }
 
 function savePresets(list) {
-    try { localStorage.setItem(PRESETS_KEY, JSON.stringify(list)); } catch (e) { /* ignore */ }
+    try {
+        localStorage.setItem(PRESETS_KEY, JSON.stringify(list));
+        if (window.appSettings) window.appSettings.presets = list;
+    } catch (e) { /* ignore */ }
 }
 
 function renderPresetButtons() {
