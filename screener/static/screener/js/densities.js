@@ -53,9 +53,14 @@ function initDensitiesElements() {
 // Load exchange filters from localStorage
 function loadExchangeFilters() {
     try {
-        const saved = localStorage.getItem('densitiesExchangeFilters');
-        if (saved) {
-            const parsed = JSON.parse(saved);
+        let parsed = null;
+        if (window.appSettings && window.appSettings.densities) {
+            parsed = window.appSettings.densities;
+        } else {
+            const saved = localStorage.getItem('densitiesExchangeFilters');
+            if (saved) parsed = JSON.parse(saved);
+        }
+        if (parsed) {
             state.exchangeFilters = parsed.filters || {};
             state.exchangeMinVolumes = parsed.minVolumes || {};
             state.sortByNatr1m = parsed.sortByNatr1m || false;
@@ -86,13 +91,20 @@ function loadExchangeFilters() {
 // Save exchange filters to localStorage
 function saveExchangeFilters() {
     try {
-        localStorage.setItem('densitiesExchangeFilters', JSON.stringify({
+        const data = {
             filters: state.exchangeFilters,
             minVolumes: state.exchangeMinVolumes,
             sortByNatr1m: state.sortByNatr1m,
             maxPctFilter: state.maxPctFilter,
             hideWhitelist: state.hideWhitelist
-        }));
+        };
+        localStorage.setItem('densitiesExchangeFilters', JSON.stringify(data));
+        if (window.appSettings) {
+            window.appSettings.densities = data;
+            if (typeof window.saveChartSettings === 'function') {
+                window.saveChartSettings();
+            }
+        }
     } catch (e) {
         console.warn('Failed to save exchange filters:', e);
     }

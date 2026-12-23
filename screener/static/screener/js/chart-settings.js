@@ -67,6 +67,7 @@ const CHART_DEFAULT_SETTINGS = {
         },
     },
     presets: null,  // null = use DEFAULT_PRESETS
+    densities: null,  // null = use defaults from densities.js
 };
 
 const TOOLS = ['trend', 'hline', 'vline', 'pencil', 'alert'];
@@ -260,6 +261,12 @@ function collectChartSettings() {
         const presets = getPresets();
         if (presets && presets.length > 0) s.presets = presets;
     } catch (e) { /* ignore */ }
+    // Densities
+    try {
+        if (window.appSettings && window.appSettings.densities) {
+            s.densities = window.appSettings.densities;
+        }
+    } catch (e) { /* ignore */ }
     return s;
 }
 
@@ -333,6 +340,13 @@ function applySettingsToUI(s) {
             savePresets(s.presets);
             if (typeof renderPresetButtons === 'function') renderPresetButtons();
             if (typeof renderPresetEditor === 'function') renderPresetEditor();
+        } catch (e) { /* ignore */ }
+    }
+    // Densities
+    if (s.densities) {
+        try {
+            if (window.appSettings) window.appSettings.densities = s.densities;
+            if (typeof loadExchangeFilters === 'function') loadExchangeFilters();
         } catch (e) { /* ignore */ }
     }
 
