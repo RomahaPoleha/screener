@@ -150,7 +150,6 @@ function handleMinVolChange(exchangeId, market, value) {
     state.exchangeMinVolumes[exchangeId][market] = numValue;
     const input = document.getElementById(`exMinVol-${exchangeId}-${market}`);
     if (input) input.value = numValue;
-    renderContent();
 }
 
 // Handle exchange filter change
@@ -159,7 +158,6 @@ function handleExchangeFilter(exchangeId, market, enabled) {
         state.exchangeFilters[exchangeId] = { futures: true, spot: true };
     }
     state.exchangeFilters[exchangeId][market] = enabled;
-    renderContent(); // Re-render with new filters
 }
 
 // Get exchange domain for favicon
@@ -847,12 +845,10 @@ function handleSearch(query) {
 
 function handleNatrSort(enabled) {
     state.sortByNatr1m = enabled;
-    renderContent();
 }
 
 function handleHideWhitelist(enabled) {
     state.hideWhitelist = !!enabled;
-    renderContent();
 }
 
 function toggleLive() {
@@ -873,7 +869,6 @@ function handleMaxPctFilter(value) {
     if (v < 0) v = 0;
     if (v > 30) v = 30;
     state.maxPctFilter = v;
-    renderContent();
 }
 
 function hideSymbol(symbol) {
