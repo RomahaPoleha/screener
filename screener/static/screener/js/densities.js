@@ -11,7 +11,7 @@ const EXCHANGES_CONFIG = [
     { id: 'gate', name: 'Gate.io', label: 'GT', domain: 'gate.io', color: '#f59e0b', minVolFutures: 200000, minVolSpot: 100000 },
     { id: 'mexc', name: 'MEXC', label: 'MEX', domain: 'mexc.com', color: '#f59e0b', minVolFutures: 200000, minVolSpot: 100000 },
     { id: 'bitget', name: 'Bitget', label: 'BGB', domain: 'bitget.com', color: '#f59e0b', minVolFutures: 200000, minVolSpot: 100000 },
-    { id: 'binance_alpha', name: 'Binance Alpha', label: 'BI-A', domain: 'binance.com', color: '#8b5cf6', minVolFutures: 200000, minVolSpot: 42000 },
+    { id: 'binance_alpha', name: 'Binance Alpha', label: 'BI-A', domain: 'binance.com', color: '#ff8c00', minVolFutures: 200000, minVolSpot: 42000 },
 ];
 
 let densitiesOverlay = null;
@@ -44,6 +44,7 @@ const state = {
     hiddenSymbols: new Set(),
     // Скрыть тяжеловесы (белый список Binance)
     hideWhitelist: false,
+    settingsCollapsed: false,
 };
 
 function initDensitiesElements() {
@@ -66,6 +67,7 @@ function loadExchangeFilters() {
             state.sortByNatr1m = parsed.sortByNatr1m || false;
             state.maxPctFilter = (parsed.maxPctFilter !== undefined) ? parsed.maxPctFilter : 30;
             state.hideWhitelist = !!parsed.hideWhitelist;
+    try { state.settingsCollapsed = localStorage.getItem('densitiesSettingsCollapsed') === '1'; } catch (e) {}
             if (state.maxPctFilter < 0) state.maxPctFilter = 0;
             if (state.maxPctFilter > 30) state.maxPctFilter = 30;
         }
@@ -178,8 +180,8 @@ function copySymbol(symbol) {
             bottom: 24px;
             left: 50%;
             transform: translateX(-50%);
-            background: var(--accent-teal);
-            color: var(--bg-primary);
+            background: var(--accent);
+            color: var(--bg);
             padding: 10px 20px;
             border-radius: 8px;
             font-family: 'JetBrains Mono', monospace;
@@ -300,47 +302,104 @@ function renderShell() {
     const uniqueSymbols = new Set(state.densities.map(d => d.symbol)).size;
 
     densitiesOverlayBody.innerHTML = `
-        <div class="dashboard-header" style="display:flex; justify-content:space-between; align-items:center;">
-            <div class="header-title">
-                <span class="icon">🗺️</span>
+        <div class="dashboard-header" style="display:flex; justify-content:space-between; align-items:center; padding:16px 20px; border-bottom:1px solid rgba(51,65,85,0.5);">
+            <div class="header-title" style="display:flex; align-items:center; gap:10px; font-size:16px; font-weight:700; letter-spacing:-0.02em;">
+                <span style="font-size:18px;">🗺️</span>
                 <span>Карта плотностей</span>
             </div>
-            <button class="densities-hidden-btn" onclick="openHiddenCoinsModal()" style="padding:6px 14px; border-radius:6px; border:1px solid var(--border-primary); background:transparent; color:var(--text-secondary); cursor:pointer; font-family:'Inter',sans-serif; font-size:12px; font-weight:600; transition:all 0.2s;">Скрытые монеты (${state.hiddenSymbols.size})</button>
-        </div>
-        <div class="filter-bar" style="display:flex; flex-direction:column; gap:10px; padding:12px 16px; background:rgba(13,17,23,0.6);">
-            <!-- Группа 1: Фильтры -->
-            <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap; padding-bottom:8px; border-bottom:1px solid rgba(71,85,105,0.3);">
-                <span style="font-size:10px; color:#94a3b8; font-weight:700; text-transform:uppercase; letter-spacing:0.5px; min-width:70px;">Фильтры:</span>
-                <label style="font-size:10px; color:#94a3b8; font-family:'JetBrains Mono',monospace;">Поиск:</label>
-                <input type="text" id="search-input" class="search-input" placeholder="BTC, ETH..." value="${state.searchQuery}" style="width:120px;">
-                <label style="font-size:10px; color:#94a3b8; font-family:'JetBrains Mono',monospace;" title="Минимальный возраст плотности в секундах">Мин. возраст:</label>
-                <input type="number" id="min-age-input" value="${state.minAgeFilter}" min="0" max="3600" step="1" onchange="handleMinAgeFilter(this.value)" style="width:70px; font-size:11px; font-family:'JetBrains Mono',monospace; background:rgba(30,41,59,0.3); border:1px solid var(--border-primary); color:var(--text-primary); padding:4px 8px; border-radius:4px;" placeholder="сек">
-                <label style="font-size:10px; color:#94a3b8; font-family:'JetBrains Mono',monospace;" title="Максимальное отклонение цены от плотности в %">Макс. %:</label>
-                <input type="number" id="max-pct-input" value="${state.maxPctFilter}" min="0" max="30" step="1" onchange="handleMaxPctFilter(this.value)" style="width:60px; font-size:11px; font-family:'JetBrains Mono',monospace; background:rgba(30,41,59,0.3); border:1px solid var(--border-primary); color:var(--text-primary); padding:4px 8px; border-radius:4px;" placeholder="%">
-                <label style="display:flex; align-items:center; gap:6px; cursor:pointer; font-size:10px; color:#94a3b8; font-family:'JetBrains Mono',monospace;" title="Сортировать по NATR 1m">
-                    <input type="checkbox" id="sortNatr1m" ${state.sortByNatr1m ? 'checked' : ''} onchange="handleNatrSort(this.checked)" style="accent-color:#8b5cf6;width:14px;height:14px;cursor:pointer;">
-                    <span>NATR sort</span>
-                </label>
-                <label style="display:flex; align-items:center; gap:6px; cursor:pointer; font-size:10px; color:#94a3b8; font-family:'JetBrains Mono',monospace;" title="Скрыть тяжеловесы (белый список Binance)">
-                    <input type="checkbox" id="hideWhitelist" ${state.hideWhitelist ? 'checked' : ''} onchange="handleHideWhitelist(this.checked)" style="accent-color:#ef4444;width:14px;height:14px;cursor:pointer;">
-                    <span>Скрыть тяжеловесов</span>
-                </label>
+            <div class="header-actions" style="display:flex; gap:8px;">
+                <button class="header-btn" onclick="openHiddenCoinsModal()" style="padding:6px 12px; border-radius:8px; border:1px solid rgba(255,140,0,0.15); background:transparent; color:#888; cursor:pointer; font-size:12px; font-weight:600; transition:all 0.2s; font-family:'Inter',sans-serif;">👁 Скрытые (${state.hiddenSymbols.size})</button>
+                <button class="header-btn" onclick="toggleSettingsPanel()" style="padding:6px 12px; border-radius:8px; border:1px solid rgba(255,140,0,0.15); background:transparent; color:#888; cursor:pointer; font-size:12px; font-weight:600; transition:all 0.2s; font-family:'Inter',sans-serif;">${state.settingsCollapsed ? '⚙️ Показать' : '⚙️ Скрыть'}</button>
             </div>
-            <!-- Группа 2: Сторона + Действия -->
-            <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
-                <span style="font-size:10px; color:#94a3b8; font-weight:700; text-transform:uppercase; letter-spacing:0.5px; min-width:70px;">Сторона:</span>
-                <button class="filter-btn ${state.sideFilter === 'all' ? 'active' : ''}" data-filter="all" onclick="handleSideFilter('all')">Все</button>
-                <button class="filter-btn ${state.sideFilter === 'buy' ? 'active-buy' : ''}" data-filter="buy" onclick="handleSideFilter('buy')">BUY</button>
-                <button class="filter-btn ${state.sideFilter === 'sell' ? 'active-sell' : ''}" data-filter="sell" onclick="handleSideFilter('sell')">SELL</button>
-                <div style="margin-left:auto; display:flex; gap:6px;">
-                    <button class="densities-refresh-btn" onclick="loadDensitiesTable()">Обновить</button>
-                    <button class="densities-refresh-btn" onclick="applyDensitiesSettings()" style="background:linear-gradient(135deg,#ff8c00,#ff6600);color:#000;font-weight:700;padding:6px 16px;">Применить изменения</button>
+        </div>
+
+        <div id="densitiesSettingsPanel" style="display:${state.settingsCollapsed ? 'none' : 'block'};">
+        <div class="settings-panel" style="padding:16px 20px; display:flex; flex-direction:column; gap:16px; background:rgba(7,7,10,0.9);">
+            <!-- Секция 1: Быстрые фильтры -->
+            <div class="settings-section" style="display:flex; flex-direction:column; gap:10px;">
+                <div class="section-title" style="font-size:11px; font-weight:700; color:#888; text-transform:uppercase; letter-spacing:0.08em; border-bottom:1px solid rgba(71,85,105,0.4); padding-bottom:6px;">🔍 Быстрые фильтры</div>
+                <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(140px,1fr)); gap:12px;">
+                    <div class="input-group" style="display:flex; flex-direction:column; gap:4px;">
+                        <label style="font-size:11px; color:#cbd5e1; font-family:'JetBrains Mono',monospace; font-weight:500;">Поиск тикера</label>
+                        <input type="text" id="search-input" class="search-input styled-input" placeholder="BTC, ETH..." value="${state.searchQuery}" style="background:rgba(20,20,25,0.75); border:1px solid rgba(255,140,0,0.15); color:#fff; padding:8px 10px; border-radius:8px; font-size:12px; font-family:'JetBrains Mono',monospace;">
+                    </div>
+                    <div class="input-group" style="display:flex; flex-direction:column; gap:4px;">
+                        <label style="font-size:11px; color:#cbd5e1; font-family:'JetBrains Mono',monospace; font-weight:500;" title="Минимальный возраст плотности в секундах">Мин. возраст (сек)</label>
+                        <input type="number" id="min-age-input" value="${state.minAgeFilter}" min="0" max="3600" step="1" onchange="handleMinAgeFilter(this.value)" class="styled-input" style="background:rgba(20,20,25,0.75); border:1px solid rgba(255,140,0,0.15); color:#fff; padding:8px 10px; border-radius:8px; font-size:12px; font-family:'JetBrains Mono',monospace;" placeholder="сек">
+                    </div>
+                    <div class="input-group" style="display:flex; flex-direction:column; gap:4px;">
+                        <label style="font-size:11px; color:#cbd5e1; font-family:'JetBrains Mono',monospace; font-weight:500;" title="Максимальное отклонение цены от плотности в %">Макс. отклонение (%)</label>
+                        <input type="number" id="max-pct-input" value="${state.maxPctFilter}" min="0" max="30" step="1" onchange="handleMaxPctFilter(this.value)" class="styled-input" style="background:rgba(20,20,25,0.75); border:1px solid rgba(255,140,0,0.15); color:#fff; padding:8px 10px; border-radius:8px; font-size:12px; font-family:'JetBrains Mono',monospace;" placeholder="%">
+                    </div>
+                    <div class="input-group" style="display:flex; flex-direction:column; gap:4px;">
+                        <label style="font-size:11px; color:#cbd5e1; font-family:'JetBrains Mono',monospace; font-weight:500;">Сторона сделки</label>
+                        <div class="toggle-group" style="display:flex; gap:4px; background:rgba(20,20,25,0.75); padding:4px; border-radius:8px; border:1px solid rgba(255,140,0,0.15);">
+                            <button class="filter-btn ${state.sideFilter === 'all' ? 'active' : ''}" data-filter="all" onclick="handleSideFilter('all')" style="flex:1; font-size:11px; font-weight:700; padding:7px 0; border-radius:6px; cursor:pointer; transition:all 0.2s; font-family:'JetBrains Mono',monospace;">Все</button>
+                            <button class="filter-btn ${state.sideFilter === 'buy' ? 'active-buy' : ''}" data-filter="buy" onclick="handleSideFilter('buy')" style="flex:1; font-size:11px; font-weight:700; padding:7px 0; border-radius:6px; cursor:pointer; transition:all 0.2s; font-family:'JetBrains Mono',monospace;">BUY</button>
+                            <button class="filter-btn ${state.sideFilter === 'sell' ? 'active-sell' : ''}" data-filter="sell" onclick="handleSideFilter('sell')" style="flex:1; font-size:11px; font-weight:700; padding:7px 0; border-radius:6px; cursor:pointer; transition:all 0.2s; font-family:'JetBrains Mono',monospace;">SELL</button>
+                        </div>
+                    </div>
                 </div>
             </div>
+
+            <!-- Секция 2: Продвинутые -->
+            <div class="settings-section" style="display:flex; flex-direction:column; gap:10px;">
+                <div class="section-title" style="font-size:11px; font-weight:700; color:#888; text-transform:uppercase; letter-spacing:0.08em; border-bottom:1px solid rgba(71,85,105,0.4); padding-bottom:6px;">⚙️ Продвинутые</div>
+                <div style="display:flex; gap:20px; flex-wrap:wrap;">
+                    <label style="display:flex; align-items:center; gap:8px; font-size:12px; color:#cbd5e1; cursor:pointer; font-family:'JetBrains Mono',monospace;">
+                        <input type="checkbox" ${state.sortByNatr1m ? 'checked' : ''} onchange="handleNatrSort(this.checked)" style="accent-color:var(--accent); width:15px; height:15px; cursor:pointer;">
+                        <span>📊 Сортировка по NATR 1m</span>
+                    </label>
+                    <label style="display:flex; align-items:center; gap:8px; font-size:12px; color:#cbd5e1; cursor:pointer; font-family:'JetBrains Mono',monospace;">
+                        <input type="checkbox" ${state.hideWhitelist ? 'checked' : ''} onchange="handleHideWhitelist(this.checked)" style="accent-color:#ef4444; width:15px; height:15px; cursor:pointer;">
+                        <span>🐋 Скрыть тяжеловесов</span>
+                    </label>
+                </div>
+            </div>
+
+            <!-- Секция 3: Биржи -->
+            <div class="settings-section" style="display:flex; flex-direction:column; gap:10px;">
+                <div class="section-title" style="font-size:11px; font-weight:700; color:#888; text-transform:uppercase; letter-spacing:0.08em; border-bottom:1px solid rgba(71,85,105,0.4); padding-bottom:6px;">🏢 Биржи (мин. объём)</div>
+                <div style="display:grid; grid-template-columns:repeat(auto-fill,minmax(160px,1fr)); gap:10px;">
+                    ${EXCHANGES_CONFIG.map(ex => {
+                        const volCfg = state.exchangeMinVolumes[ex.id] || { futures: ex.minVolFutures, spot: ex.minVolSpot };
+                        const futuresChecked = state.exchangeFilters[ex.id]?.futures !== false;
+                        const spotChecked = state.exchangeFilters[ex.id]?.spot !== false;
+                        const futuresDisabled = ex.id === 'binance_alpha';
+                        return `
+                        <div style="background:rgba(20,20,25,0.75); border:1px solid rgba(255,140,0,0.15); border-radius:10px; padding:10px; display:flex; flex-direction:column; gap:8px; transition:border-color 0.2s;">
+                            <div style="display:flex; align-items:center; gap:8px; font-size:13px; font-weight:700; color:#e2e8f0;">
+                                <img src="https://www.google.com/s2/favicons?domain=${ex.domain}&sz=32" onerror="this.style.display='none'" style="width:16px;height:16px;border-radius:2px;flex-shrink:0;">
+                                ${ex.label}
+                            </div>
+                            <div style="display:flex; align-items:center; justify-content:space-between; gap:6px;">
+                                <label style="font-size:11px; color:#94a3b8; display:flex; align-items:center; gap:5px; cursor:pointer; font-family:'JetBrains Mono',monospace; font-weight:600;">
+                                    <input type="checkbox" ${futuresChecked ? 'checked' : ''} ${futuresDisabled ? 'disabled' : ''} onchange="handleExchangeFilter('${ex.id}', 'futures', this.checked)" style="accent-color:#ff8c00; cursor:pointer; ${futuresDisabled ? 'opacity:0.3;' : ''}">
+                                    F
+                                </label>
+                                ${futuresDisabled ? '<span style="font-size:10px; color:#64748b; font-style:italic;">откл.</span>' : `<input type="number" value="${volCfg.futures || ex.minVolFutures}" min="${ex.minVolFutures}" step="1000" onchange="handleMinVolChange('${ex.id}', 'futures', this.value)" style="width:75px; background:rgba(7,7,10,0.8); border:1px solid #475569; color:#e2e8f0; font-size:11px; padding:5px 6px; border-radius:6px; font-family:'JetBrains Mono',monospace; text-align:right;">`}
+                            </div>
+                            <div style="display:flex; align-items:center; justify-content:space-between; gap:6px;">
+                                <label style="font-size:11px; color:#94a3b8; display:flex; align-items:center; gap:5px; cursor:pointer; font-family:'JetBrains Mono',monospace; font-weight:600;">
+                                    <input type="checkbox" ${spotChecked ? 'checked' : ''} onchange="handleExchangeFilter('${ex.id}', 'spot', this.checked)" style="accent-color:#ff8c00; cursor:pointer;">
+                                    S
+                                </label>
+                                <input type="number" value="${volCfg.spot || ex.minVolSpot}" min="${ex.minVolSpot}" step="1000" onchange="handleMinVolChange('${ex.id}', 'spot', this.value)" style="width:75px; background:rgba(7,7,10,0.8); border:1px solid #475569; color:#e2e8f0; font-size:11px; padding:5px 6px; border-radius:6px; font-family:'JetBrains Mono',monospace; text-align:right;">
+                            </div>
+                        </div>`;
+                    }).join('')}
+                </div>
+            </div>
+
+            <!-- Секция 4: Действия -->
+            <div class="settings-actions" style="display:flex; justify-content:flex-end; align-items:center; gap:16px; padding-top:16px; border-top:1px solid rgba(71,85,105,0.4); margin-top:4px;">
+                <button class="action-btn btn-refresh" onclick="loadDensitiesTable()" title="Обновляет данные с сервера" style="padding:10px 20px; border-radius:10px; font-size:12px; font-weight:600; cursor:pointer; border:1px solid #475569; background:rgba(255,140,0,0.1); color:#cbd5e1; transition:all 0.2s; font-family:'Inter',sans-serif;">🔄 Обновить данные</button>
+                <button class="action-btn btn-apply-all" onclick="applyDensitiesSettings()" title="Сохраняет фильтры, настройки бирж и минимальные объёмы в БД, затем перезагружает таблицу" style="padding:8px 20px; border-radius:8px; font-size:13px; font-weight:700; cursor:pointer; border:none; background:linear-gradient(135deg,#ff8c00,#cc7000); color:#000; box-shadow:0 2px 8px rgba(255,140,0,0.2); transition:all 0.2s; font-family:'Inter',sans-serif;">
+                    💾 Применить настройки
+                </button>
+                </button>
+            </div>
         </div>
-        <div class="exchange-filters-bar" style="display:flex; align-items:center; gap:6px; padding:8px 16px; background:rgba(13,17,23,0.8); backdrop-filter:blur(12px); border-bottom:1px solid var(--border-primary); flex-wrap:wrap;">
-            <span style="font-size:10px; color:#94a3b8; font-family:'JetBrains Mono',monospace; margin-right:8px;">Биржи:</span>
-            ${renderExchangeToggles()}
         </div>
         <div id="densities-grid" class="densities-grid"></div>
         <div id="stats-container"></div>
@@ -361,7 +420,7 @@ function renderGroupCard(group, index) {
         const volumePercent = localMaxVolume > 0
             ? Math.max(12, Math.min(100, (d.volume / localMaxVolume) * 100))
             : 12;
-        const sideColor = d.side === 'buy' ? '#14b8a6' : '#f59e0b';
+        const sideColor = d.side === 'buy' ? '#ff8c00' : '#f59e0b';
         const tier = getVolumeTier(d.volume);
         const isWhale = tier === 'high';
 
@@ -404,7 +463,7 @@ function renderGroupCard(group, index) {
                 <div class="group-symbol-row">
                     <span class="group-symbol" onclick="copySymbol('${group.symbol}')" title="Клик для копирования">${group.symbol}</span>
                     <span class="group-market-badge">${group.market === 'futures' ? 'F' : 'S'}</span>
-                    <button class="group-hide-btn" onclick="hideSymbol('${group.symbol}')" title="Скрыть монету" style="background:none;border:none;cursor:pointer;font-size:16px;padding:2px 6px;line-height:1;color:var(--text-muted);transition:color 0.2s;" onmouseover="this.style.color='var(--accent-red)'" onmouseout="this.style.color='var(--text-muted)'">👁</button>
+                    <button class="group-hide-btn" onclick="hideSymbol('${group.symbol}')" title="Скрыть монету" style="background:none;border:none;cursor:pointer;font-size:16px;padding:2px 6px;line-height:1;color:#888;transition:color 0.2s;" onmouseover="this.style.color='#ff4444'" onmouseout="this.style.color='#888'">👁</button>
                 </div>
                 <div class="group-total-volume">$${fmtVolume(group.totalVolume)}</div>
             </div>
@@ -437,10 +496,10 @@ function renderStatsFooter(densities, serverTime) {
                     <span class="stat-label">объём</span>
                 </div>
                 <div style="display:flex; align-items:center; gap:6px;">
-                    <div style="width:60px; height:4px; border-radius:2px; background:rgba(30,41,59,0.5); overflow:hidden;">
-                        <div id="buy-ratio-bar" style="width:${buyRatio}%; height:100%; background:linear-gradient(90deg, #14b8a6, #22d3ee); border-radius:2px; transition:width 0.5s;"></div>
+                    <div style="width:60px; height:4px; border-radius:2px; background:rgba(20,20,25,0.5); overflow:hidden;">
+                        <div id="buy-ratio-bar" style="width:${buyRatio}%; height:100%; background:linear-gradient(90deg, #ff8c00, #22d3ee); border-radius:2px; transition:width 0.5s;"></div>
                     </div>
-                    <span id="buy-ratio-text" style="font-size:10px; color:#14b8a6; font-family:'JetBrains Mono',monospace;">${buyRatio}%</span>
+                    <span id="buy-ratio-text" style="font-size:10px; color:#ff8c00; font-family:'JetBrains Mono',monospace;">${buyRatio}%</span>
                     <span style="font-size:9px; color:#64748b;">BUY</span>
                 </div>
             </div>
@@ -909,20 +968,20 @@ function openHiddenCoinsModal() {
     `;
     
     modal.innerHTML = `
-        <div style="background: var(--bg-secondary); border: 1px solid var(--border-primary); border-radius: 12px; padding: 24px; min-width: 300px; max-width: 400px; max-height: 80vh; overflow-y: auto;">
+        <div style="background: var(--bg-glass); border: 1px solid rgba(255,140,0,0.15); border-radius: 12px; padding: 24px; min-width: 300px; max-width: 400px; max-height: 80vh; overflow-y: auto;">
             <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
-                <h3 style="font-size:16px; font-weight:700; color:var(--text-primary);">Скрытые монеты (${hiddenList.length})</h3>
-                <button onclick="this.closest('.modal-overlay').remove()" style="background:none;border:none;font-size:24px;cursor:pointer;color:var(--text-muted);line-height:1;">✕</button>
+                <h3 style="font-size:16px; font-weight:700; color:#fff;">Скрытые монеты (${hiddenList.length})</h3>
+                <button onclick="this.closest('.modal-overlay').remove()" style="background:none;border:none;font-size:24px;cursor:pointer;color:#888;line-height:1;">✕</button>
             </div>
             <div style="display:flex; flex-direction:column; gap:8px;">
                 ${hiddenList.map(sym => `
-                    <div style="display:flex; justify-content:space-between; align-items:center; padding:10px 12px; background:var(--bg-card); border:1px solid var(--border-primary); border-radius:8px;">
-                        <span style="font-family:'JetBrains Mono',monospace; font-size:14px; font-weight:700; color:var(--text-primary);">${sym}</span>
-                        <button onclick="showSymbol('${sym}'); this.parentElement.remove(); updateHiddenCount();" style="background:var(--accent-teal);border:none;color:var(--bg-primary);padding:6px 12px;border-radius:6px;font-size:12px;font-weight:600;cursor:pointer;">Показать</button>
+                    <div style="display:flex; justify-content:space-between; align-items:center; padding:10px 12px; background:var(--bg-glass); border:1px solid rgba(255,140,0,0.15); border-radius:8px;">
+                        <span style="font-family:'JetBrains Mono',monospace; font-size:14px; font-weight:700; color:#fff;">${sym}</span>
+                        <button onclick="showSymbol('${sym}'); this.parentElement.remove(); updateHiddenCount();" style="background:var(--accent);border:none;color:var(--bg);padding:6px 12px;border-radius:6px;font-size:12px;font-weight:600;cursor:pointer;">Показать</button>
                     </div>
                 `).join('')}
             </div>
-            <button onclick="state.hiddenSymbols.clear(); renderShell(); renderContent(); this.closest('.modal-overlay').remove();" style="margin-top:16px;width:100%;background:var(--accent-red);border:none;color:white;padding:10px;border-radius:6px;font-size:13px;font-weight:600;cursor:pointer;">Очистить всё</button>
+            <button onclick="state.hiddenSymbols.clear(); renderShell(); renderContent(); this.closest('.modal-overlay').remove();" style="margin-top:16px;width:100%;background:#ff4444;border:none;color:white;padding:10px;border-radius:6px;font-size:13px;font-weight:600;cursor:pointer;">Очистить всё</button>
         </div>
     `;
     
@@ -966,6 +1025,15 @@ function startLiveUpdates() {
 function applyDensitiesSettings() {
     saveExchangeFilters();
     loadDensitiesTable();
+}
+
+// ==========================================
+// TOGGLE SETTINGS PANEL
+// ==========================================
+function toggleSettingsPanel() {
+    state.settingsCollapsed = !state.settingsCollapsed;
+    try { localStorage.setItem('densitiesSettingsCollapsed', state.settingsCollapsed ? '1' : '0'); } catch (e) {}
+    renderShell();
 }
 
 // ==========================================
