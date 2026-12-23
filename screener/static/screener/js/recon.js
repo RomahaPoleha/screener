@@ -535,7 +535,7 @@ function toggleReconAll() {
 }
 
 function startReconUpdates(symbol) {
-    if (reconUpdateTimer) clearInterval(reconUpdateTimer);
+    if (typeof reconUpdateTimer !== 'undefined' && reconUpdateTimer) clearInterval(reconUpdateTimer);
     if (!reconEnabled) return;
     ensureReconPanel();
     renderReconPanel();
@@ -549,7 +549,7 @@ function startReconUpdates(symbol) {
 }
 
 function stopReconUpdates() {
-    if (reconUpdateTimer) { clearInterval(reconUpdateTimer); reconUpdateTimer = null; }
+    if (typeof reconUpdateTimer !== 'undefined' && reconUpdateTimer) { clearInterval(reconUpdateTimer); reconUpdateTimer = null; }
     removeReconPanel();
     clearReconLines();
 }
