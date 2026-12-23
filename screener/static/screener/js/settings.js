@@ -191,7 +191,7 @@ function applySettings() {
     }
     // Сохраняем в БД
     if (typeof window.saveChartSettings === 'function') {
-        window.saveChartSettings();
+        window.saveChartSettings(true);
     }
     // Сохраняем настройки авто-линковки Tiger
     const tigerAutoCb = document.getElementById('tigerAutoLinkEnabled');

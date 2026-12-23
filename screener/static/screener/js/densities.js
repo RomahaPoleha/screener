@@ -93,7 +93,7 @@ function loadExchangeFilters() {
 }
 
 // Save exchange filters to localStorage
-function saveExchangeFilters() {
+function saveExchangeFilters(immediate) {
     try {
         const data = {
             filters: state.exchangeFilters,
@@ -108,7 +108,7 @@ function saveExchangeFilters() {
         if (window.appSettings) {
             window.appSettings.densities = data;
             if (typeof window.saveChartSettings === 'function') {
-                window.saveChartSettings();
+                window.saveChartSettings(immediate);
             }
         }
     } catch (e) {
@@ -1025,7 +1025,7 @@ function startLiveUpdates() {
 // APPLY DENSITIES SETTINGS (save to DB + reload table)
 // ==========================================
 function applyDensitiesSettings() {
-    saveExchangeFilters();
+    saveExchangeFilters(true);
     loadDensitiesTable();
 }
 

@@ -478,9 +478,33 @@ function getCookie(name) {
     return m ? decodeURIComponent(m[2]) : null;
 }
 
-async function saveChartSettings() {
+let _saveTimer = null;
+let _lastSaveData = null;
+let _saveInProgress = false;
+
+async function saveChartSettings(immediate) {
+    // Anti-spam: debounce rapid calls (300ms)
+    if (!immediate) {
+        clearTimeout(_saveTimer);
+        _saveTimer = setTimeout(() => {
+            _doSaveChartSettings();
+        }, 300);
+        return;
+    }
+    await _doSaveChartSettings();
+}
+
+async function _doSaveChartSettings() {
+    if (_saveInProgress) return;
     const s = collectChartSettings();
+
+    // Dirty check: skip if nothing changed
+    const dataStr = JSON.stringify(s);
+    if (dataStr === _lastSaveData) return;
+
+    _saveInProgress = true;
     if (typeof applyChartSettingsToChart === 'function') applyChartSettingsToChart(s);
+
     try {
         const headers = { 'Content-Type': 'application/json' };
         const csrftoken = getCookie('csrftoken');
@@ -493,15 +517,16 @@ async function saveChartSettings() {
         if (res.ok) {
             _chartSettingsCache = s;
             window.appSettings = s;
-            // Обновляем глобальные переменные, чтобы renderScalpCards/renderReconSettings
-            // читали актуальные данные при следующем открытии модалки
             if (s.recon && s.recon.minVolumes) reconMinVolumes = s.recon.minVolumes;
             if (s.scalp && s.scalp.minVolumes) scalpExchanges = s.scalp.minVolumes;
+            _lastSaveData = dataStr;
         } else {
             console.warn('saveChartSettings: server responded', res.status);
         }
     } catch (e) {
         console.error('saveChartSettings error:', e);
+    } finally {
+        _saveInProgress = false;
     }
 }
 
