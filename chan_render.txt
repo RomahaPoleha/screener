@@ -1,0 +1,93 @@
+628: 
+629:     const channelDef = getToolSettings('channel') || { color: '#22c55e', lineWidth: 2, lineStyle: 'solid', opacity: 1 };
+630:     try {
+631:     activeChannels.forEach(ch => {
+632:         const xA = getXByTime(ch.timeA), yA = candleSeries.priceToCoordinate(ch.priceA);
+633:         const xB = getXByTime(ch.timeB), yB = candleSeries.priceToCoordinate(ch.priceB);
+634:         const xC = getXByTime(ch.timeC), yC = candleSeries.priceToCoordinate(ch.priceC);
+635:         if (xA === null || yA === null || xB === null || yB === null) return;
+636:         // Lower boundary (A to B)
+637:         pencilCtx.save();
+638:         pencilCtx.strokeStyle = (ch.style && ch.style.color) ? ch.style.color : '#22c55e';
+639:         pencilCtx.globalAlpha = 1;
+640:         pencilCtx.lineWidth = (ch.style && ch.style.lineWidth) ? ch.style.lineWidth : 2;
+641:         pencilCtx.setLineDash([]);
+642:         pencilCtx.beginPath();
+643:         pencilCtx.moveTo(xA, yA);
+644:         pencilCtx.lineTo(xB, yB);
+645:         pencilCtx.stroke();
+646:         pencilCtx.restore();
+647:         // Upper boundary (parallel through C) - if C is valid
+648:         if (xC !== null && yC !== null) {
+649:             const dx = xB - xA, dy = yB - yA;
+650:             const len = Math.sqrt(dx*dx + dy*dy);
+651:             if (len > 0) {
+652:                 const cross = dx * (yC - yA) - dy * (xC - xA);
+653:                 const dist = cross / len;
+654:                 const nx = -dy / len, ny = dx / len;
+655:                 const ux1 = xA + nx * dist, uy1 = yA + ny * dist;
+656:                 const ux2 = xB + nx * dist, uy2 = yB + ny * dist;
+657:                 pencilCtx.save();
+658:                 pencilCtx.strokeStyle = (ch.style && ch.style.color) ? ch.style.color : '#22c55e';
+659:                 pencilCtx.globalAlpha = 0.7;
+660:                 pencilCtx.lineWidth = (ch.style && ch.style.lineWidth) ? ch.style.lineWidth : 2;
+661:                 pencilCtx.setLineDash([6, 4]);
+662:                 pencilCtx.beginPath();
+663:                 pencilCtx.moveTo(ux1, uy1);
+664:                 pencilCtx.lineTo(ux2, uy2);
+665:                 pencilCtx.stroke();
+666:                 pencilCtx.restore();
+667:             }
+668:         }
+669:         // Anchor points (only if selected)
+670:         if (selectedDrawing && selectedDrawing.type === 'channel' && selectedDrawing.index === activeChannels.indexOf(ch)) {
+671:             pencilCtx.save();
+672:             pencilCtx.fillStyle = (ch.style && ch.style.color) || '#22c55e';
+673:             pencilCtx.globalAlpha = 1;
+674:             pencilCtx.beginPath();
+675:             pencilCtx.arc(xA, yA, 4, 0, Math.PI * 2);
+676:             pencilCtx.fill();
+677:             pencilCtx.beginPath();
+678:             pencilCtx.arc(xB, yB, 4, 0, Math.PI * 2);
+679:             pencilCtx.fill();
+680:             if (xC !== null && yC !== null) {
+681:                 pencilCtx.beginPath();
+682:                 pencilCtx.arc(xC, yC, 4, 0, Math.PI * 2);
+683:                 pencilCtx.fill();
+684:             }
+685:             pencilCtx.restore();
+686:         }
+687:     });
+688:     } catch (e) { console.error('Channel render error:', e); }
+689: 
+690:     // Channel preview
+691:     if (isDrawingChannel && channelPreview) {
+692:         const x1 = getXByTime(channelPreview.timeA);
+693:         const y1 = candleSeries.priceToCoordinate(channelPreview.priceA);
+694:         if (channelPreview.stage === 1) {
+695:             const x2 = getXByTime(channelPreview.timeB);
+696:             const y2 = candleSeries.priceToCoordinate(channelPreview.priceB);
+697:             if (x1 !== null && y1 !== null && x2 !== null && y2 !== null) {
+698:                 pencilCtx.save();
+699:                 pencilCtx.strokeStyle = 'rgba(34, 197, 94, 0.7)';
+700:                 pencilCtx.lineWidth = 1.5;
+701:                 pencilCtx.setLineDash([3, 3]);
+702:                 pencilCtx.beginPath();
+703:                 pencilCtx.moveTo(x1, y1);
+704:                 pencilCtx.lineTo(x2, y2);
+705:                 pencilCtx.stroke();
+706:                 pencilCtx.restore();
+707:             }
+708:         } else if (channelPreview.stage === 2) {
+709:             const x2 = getXByTime(channelPreview.timeB);
+710:             const y2 = candleSeries.priceToCoordinate(channelPreview.priceB);
+711:             const x3 = getXByTime(channelPreview.timeC);
+712:             const y3 = candleSeries.priceToCoordinate(channelPreview.priceC);
+713:             if (x1 !== null && y1 !== null && x2 !== null && y2 !== null && x3 !== null && y3 !== null) {
+714:                 pencilCtx.save();
+715:                 pencilCtx.strokeStyle = 'rgba(34, 197, 94, 0.7)';
+716:                 pencilCtx.lineWidth = 1.5;
+717:                 pencilCtx.setLineDash([3, 3]);
+718:                 pencilCtx.beginPath();
+719:                 pencilCtx.moveTo(x1, y1);
+720:                 pencilCtx.lineTo(x2, y2);

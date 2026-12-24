@@ -31,16 +31,24 @@ let pencilStrokes = [];
 let currentStroke = null;
 let horizontalLinePreview = null;
 let verticalLinePreview = null;
+let isRectEnabled = false, activeRectangles = [], rectPreview = null, isDrawingRect = false, rectStart = null;
+let isChannelEnabled = false, activeChannels = [], channelPreview = null, isDrawingChannel = false, channelStart = null;
+let isShiftPressed = false;
 
 window.savedTrendLines = {};
 window.savedHorizontalLines = {};
 window.savedVerticalLines = {};
+window.savedRectangles = {};
+window.savedChannels = {};
 window.savedPencilDrawings = {};
 
 try {
     window.savedTrendLines = JSON.parse(localStorage.getItem('savedTrendLines') || '{}');
     window.savedHorizontalLines = JSON.parse(localStorage.getItem('savedHorizontalLines') || '{}');
     window.savedVerticalLines = JSON.parse(localStorage.getItem('savedVerticalLines') || '{}');
+    try { window.savedRectangles = JSON.parse(localStorage.getItem('savedRectangles') || '{}'); } catch(e) { window.savedRectangles = {};
+    try { window.savedChannels = JSON.parse(localStorage.getItem('savedChannels') || '{}'); } catch(e) { window.savedChannels = {}; }
+window.savedChannels = {}; }
     window.savedPencilDrawings = JSON.parse(localStorage.getItem('savedPencilDrawings') || '{}');
 } catch(e) {
     window.savedTrendLines = {};
@@ -69,6 +77,14 @@ function clearSpecificDrawings(type) {
     } else if (type === 'verticalLines') {
         if (currentSymbol) window.savedVerticalLines[currentSymbol] = [];
         activeVerticalLines = [];
+        redrawAllPersistentDrawings();
+    } else if (type === 'rectangles') {
+        if (currentSymbol) window.savedRectangles[currentSymbol] = [];
+        activeRectangles = [];
+        redrawAllPersistentDrawings();
+    } else if (type === 'channels') {
+        if (currentSymbol) window.savedChannels[currentSymbol] = [];
+        activeChannels = [];
         redrawAllPersistentDrawings();
     } else if (type === 'pencil') {
         if (currentSymbol) window.savedPencilDrawings[currentSymbol] = [];
@@ -108,6 +124,8 @@ function clearAllDrawings() {
     clearSpecificDrawings('trendlines');
     clearSpecificDrawings('horizontalLines');
     clearSpecificDrawings('verticalLines');
+    clearSpecificDrawings('rectangles');
+    clearSpecificDrawings('channels');
     clearSpecificDrawings('pencil');
     clearSpecificDrawings('ruler');
 }
@@ -124,9 +142,9 @@ function toggleAlertMode() {
     isAlertModeEnabled = !isAlertModeEnabled;
     updateToolUI('alertBtn', isAlertModeEnabled);
     if (isAlertModeEnabled) {
-        isTrendLineEnabled = false; isPencilEnabled = false; isRulerEnabled = false; isHorizontalLineEnabled = false; isVerticalLineEnabled = false; isEraserEnabled = false;
-        updateToolUI('trendLineBtn', false); updateToolUI('pencilBtn', false); updateToolUI('rulerBtn', false);
-        updateToolUI('horizontalLineBtn', false); updateToolUI('verticalLineBtn', false); updateToolUI('eraserBtn', false);
+        isTrendLineEnabled = false; isPencilEnabled = false; isRulerEnabled = false; isHorizontalLineEnabled = false; isVerticalLineEnabled = false; isRectEnabled = false; isEraserEnabled = false;
+        updateToolUI('trendLineBtn', false); updateToolUI('pencilBtn', false); updateToolUI('rulerBtn', false); updateToolUI('rectBtn', false);
+        updateToolUI('horizontalLineBtn', false); updateToolUI('verticalLineBtn', false); updateToolUI('rectBtn', false); updateToolUI('eraserBtn', false);
     }
 }
 
@@ -134,9 +152,9 @@ function toggleTrendLine() {
     isTrendLineEnabled = !isTrendLineEnabled;
     updateToolUI('trendLineBtn', isTrendLineEnabled);
     if (isTrendLineEnabled) {
-        isAlertModeEnabled = false; isPencilEnabled = false; isRulerEnabled = false; isHorizontalLineEnabled = false; isVerticalLineEnabled = false; isEraserEnabled = false;
-        updateToolUI('alertBtn', false); updateToolUI('pencilBtn', false); updateToolUI('rulerBtn', false);
-        updateToolUI('horizontalLineBtn', false); updateToolUI('verticalLineBtn', false); updateToolUI('eraserBtn', false);
+        isAlertModeEnabled = false; isPencilEnabled = false; isRulerEnabled = false; isHorizontalLineEnabled = false; isVerticalLineEnabled = false; isRectEnabled = false; isEraserEnabled = false;
+        updateToolUI('alertBtn', false); updateToolUI('pencilBtn', false); updateToolUI('rulerBtn', false); updateToolUI('rectBtn', false);
+        updateToolUI('horizontalLineBtn', false); updateToolUI('verticalLineBtn', false); updateToolUI('rectBtn', false); updateToolUI('eraserBtn', false);
         if (chart) chart.applyOptions({ handleScroll: { mouseWheel: true, pressedMouseMove: false } });
     } else {
         trendLineStart = null; isDrawingTrendLine = false; trendLinePreview = null;
@@ -151,7 +169,7 @@ function toggleHorizontalLine() {
     if (isHorizontalLineEnabled) {
         isAlertModeEnabled = false; isTrendLineEnabled = false; isPencilEnabled = false; isRulerEnabled = false; isVerticalLineEnabled = false; isEraserEnabled = false;
         updateToolUI('alertBtn', false); updateToolUI('trendLineBtn', false); updateToolUI('pencilBtn', false);
-        updateToolUI('rulerBtn', false); updateToolUI('verticalLineBtn', false); updateToolUI('eraserBtn', false);
+        updateToolUI('rulerBtn', false); updateToolUI('verticalLineBtn', false); updateToolUI('rectBtn', false); updateToolUI('eraserBtn', false);
         if (chart) chart.applyOptions({ handleScroll: { mouseWheel: true, pressedMouseMove: false } });
     } else {
         horizontalLinePreview = null;
@@ -166,7 +184,7 @@ function toggleVerticalLine() {
     if (isVerticalLineEnabled) {
         isAlertModeEnabled = false; isTrendLineEnabled = false; isPencilEnabled = false; isRulerEnabled = false; isHorizontalLineEnabled = false; isEraserEnabled = false;
         updateToolUI('alertBtn', false); updateToolUI('trendLineBtn', false); updateToolUI('pencilBtn', false);
-        updateToolUI('rulerBtn', false); updateToolUI('horizontalLineBtn', false); updateToolUI('eraserBtn', false);
+        updateToolUI('rulerBtn', false); updateToolUI('horizontalLineBtn', false); updateToolUI('rectBtn', false); updateToolUI('eraserBtn', false);
         if (chart) chart.applyOptions({ handleScroll: { mouseWheel: true, pressedMouseMove: false } });
     } else {
         verticalLinePreview = null;
@@ -175,13 +193,49 @@ function toggleVerticalLine() {
     }
 }
 
+function toggleRect() {
+    isRectEnabled = !isRectEnabled;
+    updateToolUI('rectBtn', isRectEnabled);
+    if (isRectEnabled) {
+        isAlertModeEnabled = false; isTrendLineEnabled = false; isPencilEnabled = false; isRulerEnabled = false;
+        isHorizontalLineEnabled = false; isVerticalLineEnabled = false; isEraserEnabled = false;
+        updateToolUI('alertBtn', false); updateToolUI('trendLineBtn', false); updateToolUI('pencilBtn', false);
+        updateToolUI('rulerBtn', false); updateToolUI('horizontalLineBtn', false); updateToolUI('verticalLineBtn', false);
+        updateToolUI('eraserBtn', false);
+        if (chart) chart.applyOptions({ handleScroll: { mouseWheel: true, pressedMouseMove: false } });
+    } else {
+        isDrawingRect = false; rectStart = null; rectPreview = null;
+        if (chart) chart.applyOptions({ handleScroll: { mouseWheel: true, pressedMouseMove: true } });
+        redrawAllPersistentDrawings();
+    }
+}
+
+function toggleChannel() {
+    isChannelEnabled = !isChannelEnabled;
+    updateToolUI('channelBtn', isChannelEnabled);
+    if (isChannelEnabled) {
+        isAlertModeEnabled = false; isTrendLineEnabled = false; isPencilEnabled = false; isRulerEnabled = false;
+        isHorizontalLineEnabled = false; isVerticalLineEnabled = false; isRectEnabled = false; isEraserEnabled = false;
+        updateToolUI('alertBtn', false); updateToolUI('trendLineBtn', false); updateToolUI('pencilBtn', false);
+        updateToolUI('rulerBtn', false); updateToolUI('horizontalLineBtn', false); updateToolUI('verticalLineBtn', false);
+        updateToolUI('rectBtn', false); updateToolUI('eraserBtn', false);
+        if (chart) chart.applyOptions({ handleScroll: { mouseWheel: true, pressedMouseMove: false } });
+    } else {
+        isDrawingChannel = false; channelStart = null; channelPreview = null;
+        if (chart) chart.applyOptions({ handleScroll: { mouseWheel: true, pressedMouseMove: true } });
+        redrawAllPersistentDrawings();
+    }
+}
+
+
+
 function togglePencil() {
     isPencilEnabled = !isPencilEnabled;
     updateToolUI('pencilBtn', isPencilEnabled);
     if (isPencilEnabled) {
-        isAlertModeEnabled = false; isTrendLineEnabled = false; isRulerEnabled = false; isHorizontalLineEnabled = false; isVerticalLineEnabled = false; isEraserEnabled = false;
+        isAlertModeEnabled = false; isTrendLineEnabled = false; isRulerEnabled = false; isHorizontalLineEnabled = false; isVerticalLineEnabled = false; isRectEnabled = false; isEraserEnabled = false;
         updateToolUI('alertBtn', false); updateToolUI('trendLineBtn', false); updateToolUI('rulerBtn', false);
-        updateToolUI('horizontalLineBtn', false); updateToolUI('verticalLineBtn', false); updateToolUI('eraserBtn', false);
+        updateToolUI('horizontalLineBtn', false); updateToolUI('verticalLineBtn', false); updateToolUI('rectBtn', false); updateToolUI('eraserBtn', false);
         if (chart) chart.applyOptions({ handleScroll: { mouseWheel: true, pressedMouseMove: false } });
         initPencilCanvas();
     } else {
@@ -195,9 +249,9 @@ function toggleRuler() {
     isRulerEnabled = !isRulerEnabled;
     updateToolUI('rulerBtn', isRulerEnabled);
     if (isRulerEnabled) {
-        isAlertModeEnabled = false; isTrendLineEnabled = false; isPencilEnabled = false; isHorizontalLineEnabled = false; isVerticalLineEnabled = false; isEraserEnabled = false;
+        isAlertModeEnabled = false; isTrendLineEnabled = false; isPencilEnabled = false; isHorizontalLineEnabled = false; isVerticalLineEnabled = false; isRectEnabled = false; isEraserEnabled = false;
         updateToolUI('alertBtn', false); updateToolUI('trendLineBtn', false); updateToolUI('pencilBtn', false);
-        updateToolUI('horizontalLineBtn', false); updateToolUI('verticalLineBtn', false); updateToolUI('eraserBtn', false);
+        updateToolUI('horizontalLineBtn', false); updateToolUI('verticalLineBtn', false); updateToolUI('rectBtn', false); updateToolUI('eraserBtn', false);
         if (chart) chart.applyOptions({ handleScroll: { mouseWheel: true, pressedMouseMove: false } });
     } else {
         if (chart) chart.applyOptions({ handleScroll: { mouseWheel: true, pressedMouseMove: true } });
@@ -364,12 +418,17 @@ function getToolSettings(tool) {
     const ts = (typeof window !== 'undefined') ? (window.drawingToolSettings || {}) : {};
     const base = { color: '#f59e0b', lineWidth: 2, lineStyle: 'solid', opacity: 100 };
     const cfg = (ts && ts[tool]) || {};
-    return {
+    const result = {
         color: cfg.color || base.color,
         lineWidth: cfg.thickness || base.lineWidth,
         lineStyle: cfg.lineStyle || base.lineStyle,
         opacity: (cfg.opacity !== undefined ? cfg.opacity : base.opacity) / 100
     };
+    if (tool === 'rect') {
+        result.fillColor = cfg.color || '#ff8c00';
+        result.fillOpacity = (cfg.fillOpacity !== undefined ? cfg.fillOpacity : 15) / 100;
+    }
+    return result;
 }
 
 function applyLineStyleToCtx(ctx, lineStyle) {
@@ -517,6 +576,185 @@ function redrawAllPersistentDrawings() {
         pencilCtx.arc(x, 0, 4, 0, Math.PI * 2);
         pencilCtx.fill();
     });
+
+    const rectDef = getToolSettings('rect');
+    activeRectangles.forEach(rect => {
+        const st = Object.assign({}, rectDef, rect.style || {});
+        const x1 = getXByTime(rect.time1);
+        const x2 = getXByTime(rect.time2);
+        const y1 = candleSeries.priceToCoordinate(rect.price1);
+        const y2 = candleSeries.priceToCoordinate(rect.price2);
+        if (x1 !== null && y1 !== null && x2 !== null && y2 !== null) {
+            const rx = Math.min(x1, x2);
+            const ry = Math.min(y1, y2);
+            const rw = Math.abs(x2 - x1);
+            const rh = Math.abs(y2 - y1);
+            pencilCtx.save();
+            // Fill
+            pencilCtx.fillStyle = st.fillColor || st.borderColor || '#f59e0b';
+            pencilCtx.globalAlpha = (st.fillOpacity || 20) / 100;
+            pencilCtx.fillRect(rx, ry, rw, rh);
+            // Border
+            pencilCtx.globalAlpha = st.opacity / 100;
+            pencilCtx.strokeStyle = st.borderColor || st.color || '#f59e0b';
+            pencilCtx.lineWidth = st.lineWidth || 2;
+            pencilCtx.setLineDash([]);
+            pencilCtx.strokeRect(rx, ry, rw, rh);
+            pencilCtx.restore();
+        }
+    });
+
+    // Rect preview
+    if (isDrawingRect && rectPreview) {
+        const x1 = getXByTime(rectPreview.time1);
+        const x2 = getXByTime(rectPreview.time2);
+        const y1 = candleSeries.priceToCoordinate(rectPreview.price1);
+        const y2 = candleSeries.priceToCoordinate(rectPreview.price2);
+        if (x1 !== null && y1 !== null && x2 !== null && y2 !== null) {
+            const rx = Math.min(x1, x2);
+            const ry = Math.min(y1, y2);
+            const rw = Math.abs(x2 - x1);
+            const rh = Math.abs(y2 - y1);
+            pencilCtx.save();
+            pencilCtx.fillStyle = 'rgba(255, 140, 0, 0.1)';
+            pencilCtx.fillRect(rx, ry, rw, rh);
+            pencilCtx.strokeStyle = 'rgba(255, 140, 0, 0.7)';
+            pencilCtx.lineWidth = 1.5;
+            pencilCtx.setLineDash([3, 3]);
+            pencilCtx.strokeRect(rx, ry, rw, rh);
+            pencilCtx.restore();
+        }
+    }
+
+    const channelDef = getToolSettings('channel') || { color: '#22c55e', lineWidth: 2, lineStyle: 'solid', opacity: 1 };
+    try {
+    activeChannels.forEach(ch => {
+        const xA = getXByTime(ch.timeA), yA = candleSeries.priceToCoordinate(ch.priceA);
+        const xB = getXByTime(ch.timeB), yB = candleSeries.priceToCoordinate(ch.priceB);
+        const xC = getXByTime(ch.timeC), yC = candleSeries.priceToCoordinate(ch.priceC);
+        if (xA === null || yA === null || xB === null || yB === null) return;
+        // Lower boundary (A to B)
+        pencilCtx.save();
+        pencilCtx.strokeStyle = (ch.style && ch.style.color) ? ch.style.color : '#22c55e';
+        pencilCtx.globalAlpha = 1;
+        pencilCtx.lineWidth = (ch.style && ch.style.lineWidth) ? ch.style.lineWidth : 2;
+        pencilCtx.setLineDash([]);
+        pencilCtx.beginPath();
+        pencilCtx.moveTo(xA, yA);
+        pencilCtx.lineTo(xB, yB);
+        pencilCtx.stroke();
+        pencilCtx.restore();
+        // Upper boundary (parallel through C) - if C is valid
+        if (xC !== null && yC !== null) {
+            const dx = xB - xA, dy = yB - yA;
+            const len = Math.sqrt(dx*dx + dy*dy);
+            if (len > 0) {
+                const cross = dx * (yC - yA) - dy * (xC - xA);
+                const dist = cross / len;
+                const nx = -dy / len, ny = dx / len;
+                const ux1 = xA + nx * dist, uy1 = yA + ny * dist;
+                const ux2 = xB + nx * dist, uy2 = yB + ny * dist;
+                pencilCtx.save();
+                pencilCtx.strokeStyle = (ch.style && ch.style.color) ? ch.style.color : '#22c55e';
+                pencilCtx.globalAlpha = 0.7;
+                pencilCtx.lineWidth = (ch.style && ch.style.lineWidth) ? ch.style.lineWidth : 2;
+                pencilCtx.setLineDash([6, 4]);
+                pencilCtx.beginPath();
+                pencilCtx.moveTo(ux1, uy1);
+                pencilCtx.lineTo(ux2, uy2);
+                pencilCtx.stroke();
+                pencilCtx.restore();
+            }
+        }
+        // Anchor points (only if selected)
+        if (selectedDrawing && selectedDrawing.type === 'channel' && selectedDrawing.index === activeChannels.indexOf(ch)) {
+            pencilCtx.save();
+            pencilCtx.fillStyle = (ch.style && ch.style.color) || '#22c55e';
+            pencilCtx.globalAlpha = 1;
+            pencilCtx.beginPath();
+            pencilCtx.arc(xA, yA, 4, 0, Math.PI * 2);
+            pencilCtx.fill();
+            pencilCtx.beginPath();
+            pencilCtx.arc(xB, yB, 4, 0, Math.PI * 2);
+            pencilCtx.fill();
+            if (xC !== null && yC !== null) {
+                pencilCtx.beginPath();
+                pencilCtx.arc(xC, yC, 4, 0, Math.PI * 2);
+                pencilCtx.fill();
+            }
+            pencilCtx.restore();
+        }
+    });
+    } catch (e) { console.error('Channel render error:', e); alert('Channel error: ' + e.message); }
+
+    // Channel preview
+    if (isDrawingChannel && channelPreview) {
+        const x1 = getXByTime(channelPreview.timeA);
+        const y1 = candleSeries.priceToCoordinate(channelPreview.priceA);
+        if (channelPreview.stage === 1) {
+            const x2 = getXByTime(channelPreview.timeB);
+            const y2 = candleSeries.priceToCoordinate(channelPreview.priceB);
+            if (x1 !== null && y1 !== null && x2 !== null && y2 !== null) {
+                pencilCtx.save();
+                pencilCtx.strokeStyle = 'rgba(34, 197, 94, 0.7)';
+                pencilCtx.lineWidth = 1.5;
+                pencilCtx.setLineDash([3, 3]);
+                pencilCtx.beginPath();
+                pencilCtx.moveTo(x1, y1);
+                pencilCtx.lineTo(x2, y2);
+                pencilCtx.stroke();
+                pencilCtx.restore();
+            }
+        } else if (channelPreview.stage === 2) {
+            const x2 = getXByTime(channelPreview.timeB);
+            const y2 = candleSeries.priceToCoordinate(channelPreview.priceB);
+            const x3 = getXByTime(channelPreview.timeC);
+            const y3 = candleSeries.priceToCoordinate(channelPreview.priceC);
+            if (x1 !== null && y1 !== null && x2 !== null && y2 !== null && x3 !== null && y3 !== null) {
+                pencilCtx.save();
+                pencilCtx.strokeStyle = 'rgba(34, 197, 94, 0.7)';
+                pencilCtx.lineWidth = 1.5;
+                pencilCtx.setLineDash([3, 3]);
+                pencilCtx.beginPath();
+                pencilCtx.moveTo(x1, y1);
+                pencilCtx.lineTo(x2, y2);
+                pencilCtx.stroke();
+                const dx = x2 - x1, dy = y2 - y1;
+                const len = Math.sqrt(dx * dx + dy * dy);
+                if (len > 0) {
+                    const cross = dx * (y3 - y1) - dy * (x3 - x1);
+                    const dist = cross / len;
+                    const nx = -dy / len, ny = dx / len;
+                    const ux1 = x1 + nx * dist, uy1 = y1 + ny * dist;
+                    const ux2 = x2 + nx * dist, uy2 = y2 + ny * dist;
+                    pencilCtx.beginPath();
+                    pencilCtx.moveTo(ux1, uy1);
+                    pencilCtx.lineTo(ux2, uy2);
+                    pencilCtx.stroke();
+                }
+                pencilCtx.restore();
+            }
+        }
+    }
+
+    // Channel preview
+    if (isDrawingChannel && channelPreview) {
+        const x1 = getXByTime(channelPreview.time1);
+        const x2 = getXByTime(channelPreview.time2);
+        const y1 = candleSeries.priceToCoordinate(channelPreview.price1);
+        const y2 = candleSeries.priceToCoordinate(channelPreview.price2);
+        if (x1 !== null && y1 !== null && x2 !== null && y2 !== null) {
+            pencilCtx.save();
+            pencilCtx.strokeStyle = 'rgba(34, 197, 94, 0.7)';
+            pencilCtx.lineWidth = 1.5;
+            pencilCtx.setLineDash([3, 3]);
+            pencilCtx.beginPath();
+            pencilCtx.moveTo(x1, y1);
+            pencilCtx.lineTo(x2, y2);
+            pencilCtx.stroke();
+            pencilCtx.restore();
+        }
+    }
     if (isDrawingTrendLine && trendLinePreview) {
         const x1 = getXByTime(trendLinePreview.time1);
         const x2 = getXByTime(trendLinePreview.time2);
@@ -597,6 +835,34 @@ function redrawAllPersistentDrawings() {
                     drawHandle(vx, 0);
                     drawHandle(vx, els.pencilCanvas.height);
                     drawHandle(vx, els.pencilCanvas.height / 2);
+                }
+            }
+        } else if (selectedDrawing.type === 'channel') {
+            const ch = activeChannels[selectedDrawing.index];
+            if (ch) {
+                const xA = getXByTime(ch.timeA), yA = candleSeries.priceToCoordinate(ch.priceA);
+                const xB = getXByTime(ch.timeB), yB = candleSeries.priceToCoordinate(ch.priceB);
+                const xC = getXByTime(ch.timeC), yC = candleSeries.priceToCoordinate(ch.priceC);
+                if (xA !== null && yA !== null) drawHandle(xA, yA);
+                if (xB !== null && yB !== null) drawHandle(xB, yB);
+                if (xC !== null && yC !== null) drawHandle(xC, yC);
+            }
+        } else if (selectedDrawing.type === 'rect') {
+            const rect = activeRectangles[selectedDrawing.index];
+            if (rect) {
+                const x1 = getXByTime(rect.time1), y1 = candleSeries.priceToCoordinate(rect.price1);
+                const x2 = getXByTime(rect.time2), y2 = candleSeries.priceToCoordinate(rect.price2);
+                if (x1 !== null && y1 !== null && x2 !== null && y2 !== null) {
+                    const rx = Math.min(x1, x2), ry = Math.min(y1, y2);
+                    const rw = Math.abs(x2 - x1), rh = Math.abs(y2 - y1);
+                    drawHandle(rx, ry);
+                    drawHandle(rx + rw, ry);
+                    drawHandle(rx, ry + rh);
+                    drawHandle(rx + rw, ry + rh);
+                    drawHandle(rx + rw / 2, ry);
+                    drawHandle(rx + rw / 2, ry + rh);
+                    drawHandle(rx, ry + rh / 2);
+                    drawHandle(rx + rw, ry + rh / 2);
                 }
             }
         }
@@ -703,10 +969,56 @@ function deleteLineAtPoint(x, y) {
             }
         }
     }
+
+    // Channels
+    for (let i = activeChannels.length - 1; i >= 0; i--) {
+        const ch = activeChannels[i];
+        const xA = getXByTime(ch.timeA), yA = candleSeries.priceToCoordinate(ch.priceA);
+        const xC = getXByTime(ch.timeC), yC = candleSeries.priceToCoordinate(ch.priceC);
+        if (xA === null || yA === null || xC === null || yC === null) continue;
+        const dist = pointToLineDistance(x, y, xA, yA, xC, yC);
+        if (dist < threshold) {
+            activeChannels.splice(i, 1);
+            if (currentSymbol) {
+                window.savedChannels[currentSymbol] = activeChannels.map(c => ({
+                    timeA: c.timeA, priceA: c.priceA, logicalIndexA: c.logicalIndexA,
+                    timeB: c.timeB, priceB: c.priceB, logicalIndexB: c.logicalIndexB,
+                    timeC: c.timeC, priceC: c.priceC, logicalIndexC: c.logicalIndexC,
+                    style: c.style || null
+                }));
+                localStorage.setItem('savedChannels', JSON.stringify(window.savedChannels));
+            }
+            redrawAllPersistentDrawings();
+            return;
+        }
+    }
+
+    // Rectangles
+    for (let i = activeRectangles.length - 1; i >= 0; i--) {
+        const rect = activeRectangles[i];
+        const x1 = getXByTime(rect.time1), y1 = candleSeries.priceToCoordinate(rect.price1);
+        const x2 = getXByTime(rect.time2), y2 = candleSeries.priceToCoordinate(rect.price2);
+        if (x1 === null || y1 === null || x2 === null || y2 === null) continue;
+        const rx = Math.min(x1, x2), ry = Math.min(y1, y2);
+        const rw = Math.abs(x2 - x1), rh = Math.abs(y2 - y1);
+        if (x >= rx - threshold && x <= rx + rw + threshold && y >= ry - threshold && y <= ry + rh + threshold) {
+            activeRectangles.splice(i, 1);
+            if (currentSymbol) {
+                window.savedRectangles[currentSymbol] = activeRectangles.map(r => ({
+                    time1: r.time1, price1: r.price1, logicalIndex1: r.logicalIndex1,
+                    time2: r.time2, price2: r.price2, logicalIndex2: r.logicalIndex2,
+                    style: r.style || null
+                }));
+                localStorage.setItem('savedRectangles', JSON.stringify(window.savedRectangles));
+            }
+            redrawAllPersistentDrawings();
+            return;
+        }
+    }
 }
 
 function isAnyDrawingToolEnabled() {
-    return isAlertModeEnabled || isTrendLineEnabled || isHorizontalLineEnabled || isVerticalLineEnabled || isPencilEnabled || isRulerEnabled || isEraserEnabled;
+    return isAlertModeEnabled || isTrendLineEnabled || isHorizontalLineEnabled || isVerticalLineEnabled || isRectEnabled || isChannelEnabled || isPencilEnabled || isRulerEnabled || isEraserEnabled;
 }
 
 function findDrawingAt(x, y) {
@@ -759,7 +1071,60 @@ function findDrawingAt(x, y) {
         const dist = pointToLineDistance(x, y, x1, y1, x2, y2);
         if (dist < threshold) return { type: 'trendline', index: i, handle: 'move' };
     }
-    return null;
+
+    // Rectangles
+    for (let i = activeRectangles.length - 1; i >= 0; i--) {
+        const rect = activeRectangles[i];
+        const x1 = getXByTime(rect.time1), y1 = candleSeries.priceToCoordinate(rect.price1);
+        const x2 = getXByTime(rect.time2), y2 = candleSeries.priceToCoordinate(rect.price2);
+        if (x1 === null || y1 === null || x2 === null || y2 === null) continue;
+        const rx = Math.min(x1, x2), ry = Math.min(y1, y2);
+        const rw = Math.abs(x2 - x1), rh = Math.abs(y2 - y1);
+        // Corner handles
+        if (Math.hypot(x - rx, y - ry) < 8) return { type: 'rect', index: i, handle: 'nw' };
+        if (Math.hypot(x - (rx + rw), y - ry) < 8) return { type: 'rect', index: i, handle: 'ne' };
+        if (Math.hypot(x - rx, y - (ry + rh)) < 8) return { type: 'rect', index: i, handle: 'sw' };
+        if (Math.hypot(x - (rx + rw), y - (ry + rh)) < 8) return { type: 'rect', index: i, handle: 'se' };
+        // Edges
+        if (Math.abs(y - ry) < threshold && x >= rx - threshold && x <= rx + rw + threshold) return { type: 'rect', index: i, handle: 'n' };
+        if (Math.abs(y - (ry + rh)) < threshold && x >= rx - threshold && x <= rx + rw + threshold) return { type: 'rect', index: i, handle: 's' };
+        if (Math.abs(x - rx) < threshold && y >= ry - threshold && y <= ry + rh + threshold) return { type: 'rect', index: i, handle: 'w' };
+        if (Math.abs(x - (rx + rw)) < threshold && y >= ry - threshold && y <= ry + rh + threshold) return { type: 'rect', index: i, handle: 'e' };
+        // Inside
+        if (x >= rx && x <= rx + rw && y >= ry && y <= ry + rh) return { type: 'rect', index: i, handle: 'move' };
+    }
+    // Channels
+    for (let i = activeChannels.length - 1; i >= 0; i--) {
+        const ch = activeChannels[i];
+        const xA = getXByTime(ch.timeA), yA = candleSeries.priceToCoordinate(ch.priceA);
+        const xB = getXByTime(ch.timeB), yB = candleSeries.priceToCoordinate(ch.priceB);
+        const xC = getXByTime(ch.timeC), yC = candleSeries.priceToCoordinate(ch.priceC);
+        if (xA === null || yA === null || xB === null || yB === null || xC === null || yC === null) continue;
+        const dA = Math.hypot(x - xA, y - yA);
+        const dB = Math.hypot(x - xB, y - yB);
+        const dC = Math.hypot(x - xC, y - yC);
+        if (dA < 8) return { type: 'channel', index: i, handle: 'a' };
+        if (dB < 8) return { type: 'channel', index: i, handle: 'b' };
+        if (dC < 8) return { type: 'channel', index: i, handle: 'c' };
+        // Check if near lower line (A-B)
+        const distLower = pointToLineDistance(x, y, xA, yA, xB, yB);
+        if (distLower < threshold) return { type: 'channel', index: i, handle: 'move' };
+        // Check if near upper line (parallel through C)
+        const dx = xB - xA, dy = yB - yA;
+        const len = Math.sqrt(dx * dx + dy * dy);
+        if (len > 0) {
+            const cross = dx * (yC - yA) - dy * (xC - xA);
+            const dist = cross / len;
+            const nx = -dy / len, ny = dx / len;
+            const ux1 = xA + nx * dist, uy1 = yA + ny * dist;
+            const ux2 = xB + nx * dist, uy2 = yB + ny * dist;
+            const distUpper = pointToLineDistance(x, y, ux1, uy1, ux2, uy2);
+            if (distUpper < threshold) return { type: 'channel', index: i, handle: 'move' };
+        }
+        // Check if inside channel
+        // (simplified: check if between the two lines)
+    }
+return null;
 }
 
 function updateDrawing(sel, price, time) {
@@ -822,12 +1187,58 @@ function updateDrawing(sel, price, time) {
                 vl.time = time;
             }
         }
+    } else if (sel.type === 'rect') {
+        const rect = activeRectangles[sel.index];
+        if (!rect) return;
+        const orig = dragStart && dragStart.orig ? dragStart.orig : null;
+        if (sel.handle === 'move') {
+            if (orig) {
+                const dTime = time - dragStart.time;
+                const dPrice = price - dragStart.price;
+                rect.time1 = orig.time1 + dTime;
+                rect.time2 = orig.time2 + dTime;
+                rect.price1 = orig.price1 + dPrice;
+                rect.price2 = orig.price2 + dPrice;
+            }
+        } else {
+            // Resizing from a corner/edge
+            if (sel.handle === 'nw') { rect.time1 = time; rect.price1 = price; }
+            else if (sel.handle === 'ne') { rect.time2 = time; rect.price1 = price; }
+            else if (sel.handle === 'sw') { rect.time1 = time; rect.price2 = price; }
+            else if (sel.handle === 'se') { rect.time2 = time; rect.price2 = price; }
+            else if (sel.handle === 'n') { rect.price1 = price; }
+            else if (sel.handle === 's') { rect.price2 = price; }
+            else if (sel.handle === 'w') { rect.time1 = time; }
+            else if (sel.handle === 'e') { rect.time2 = time; }
+        }
+    } else if (sel.type === 'channel') {
+        const ch = activeChannels[sel.index];
+        if (!ch) return;
+        const orig = dragStart && dragStart.orig ? dragStart.orig : null;
+        if (sel.handle === 'a') {
+            ch.timeA = time; ch.priceA = price;
+        } else if (sel.handle === 'b') {
+            ch.timeB = time; ch.priceB = price;
+        } else if (sel.handle === 'c') {
+            ch.timeC = time; ch.priceC = price;
+        } else if (sel.handle === 'move') {
+            if (orig) {
+                const dTime = time - dragStart.time;
+                const dPrice = price - dragStart.price;
+                ch.timeA = orig.timeA + dTime;
+                ch.timeB = orig.timeB + dTime;
+                ch.timeC = orig.timeC + dTime;
+                ch.priceA = orig.priceA + dPrice;
+                ch.priceB = orig.priceB + dPrice;
+                ch.priceC = orig.priceC + dPrice;
+            }
+        }
     }
 }
 
 function saveDrawingChanges() {
     if (!currentSymbol) return;
-    if (selectedDrawing && (selectedDrawing.type === 'horizontal' || selectedDrawing.type === 'trendline' || selectedDrawing.type === 'vertical')) {
+    if (selectedDrawing && (selectedDrawing.type === 'horizontal' || selectedDrawing.type === 'trendline' || selectedDrawing.type === 'vertical' || selectedDrawing.type === 'rect' || selectedDrawing.type === 'channel')) {
         saveCurrentDrawings(currentSymbol);
     }
     if (selectedDrawing && selectedDrawing.type === 'alert') {
@@ -880,6 +1291,97 @@ function handleChartClick(param) {
             localStorage.setItem('savedVerticalLines', JSON.stringify(window.savedVerticalLines));
         }
         toggleVerticalLine();
+    }
+    else if (isRectEnabled) {
+        const price = candleSeries.coordinateToPrice(param.point.y);
+        const time = param.time || getTimeByX(param.point.x);
+        const logicalIndex = getLogicalIndexByX(param.point.x);
+        if (!price || isNaN(price) || !time) return;
+
+        if (!isDrawingRect) {
+            rectStart = { time, price, logicalIndex, x: param.point.x, y: param.point.y };
+            isDrawingRect = true;
+            rectPreview = { time1: time, price1: price, logicalIndex1: logicalIndex, time2: time, price2: price, logicalIndex2: logicalIndex };
+        } else {
+            const rectDef = getToolSettings('rect');
+            activeRectangles.push({
+                time1: rectStart.time, price1: rectStart.price, logicalIndex1: rectStart.logicalIndex,
+                time2: time, price2: price, logicalIndex2: logicalIndex,
+                style: { borderColor: rectDef.color, fillColor: rectDef.fillColor || rectDef.color, lineWidth: rectDef.lineWidth, opacity: Math.round(rectDef.opacity * 100), fillOpacity: Math.round((rectDef.fillOpacity || 20)) }
+            });
+            isDrawingRect = false;
+            rectStart = null;
+            rectPreview = null;
+            redrawAllPersistentDrawings();
+
+            if (currentSymbol) {
+                window.savedRectangles[currentSymbol] = activeRectangles.map(r => ({
+                    time1: r.time1, price1: r.price1, logicalIndex1: r.logicalIndex1,
+                    time2: r.time2, price2: r.price2, logicalIndex2: r.logicalIndex2,
+                    style: r.style || null
+                }));
+                localStorage.setItem('savedRectangles', JSON.stringify(window.savedRectangles));
+            }
+            toggleRect();
+        }
+    }
+    else if (isChannelEnabled) {
+        const price = candleSeries.coordinateToPrice(param.point.y);
+        const time = param.time || getTimeByX(param.point.x);
+        const logicalIndex = getLogicalIndexByX(param.point.x);
+        if (!price || isNaN(price) || !time) return;
+
+        if (!isDrawingChannel) {
+            // Click 1: Point A
+            channelStart = { time, price, logicalIndex, x: param.point.x, y: param.point.y };
+            isDrawingChannel = true;
+            channelPreview = { stage: 1, timeA: time, priceA: price, logicalIndexA: logicalIndex, timeB: time, priceB: price, logicalIndexB: logicalIndex };
+        } else if (channelPreview && channelPreview.stage === 1) {
+            // Click 2: Point B (sets angle)
+            // Shift modifier: lock angle
+            let finalPrice = price;
+            let finalTime = time;
+            if (isShiftPressed) {
+                const dx = time - channelStart.time;
+                const dy = price - channelStart.price;
+                const angle = Math.atan2(dy, dx);
+                // Snap to 0, 45, 90 degrees
+                const snapAngles = [0, Math.PI/4, Math.PI/2, 3*Math.PI/4, Math.PI, -Math.PI/4, -Math.PI/2, -3*Math.PI/4];
+                let closest = snapAngles[0], minDiff = Infinity;
+                for (const sa of snapAngles) {
+                    const diff = Math.abs(angle - sa);
+                    if (diff < minDiff) { minDiff = diff; closest = sa; }
+                }
+                const dist = Math.sqrt(dx*dx + dy*dy);
+                finalTime = channelStart.time + dist * Math.cos(closest);
+                finalPrice = channelStart.price + dist * Math.sin(closest);
+            }
+            channelPreview = { stage: 2, timeA: channelStart.time, priceA: channelStart.price, logicalIndexA: channelStart.logicalIndex, timeB: finalTime, priceB: finalPrice, logicalIndexB: logicalIndex, timeC: finalTime, priceC: finalPrice, logicalIndexC: logicalIndex };
+        } else if (channelPreview && channelPreview.stage === 2) {
+            // Click 3: Point C (width)
+            const channelDef = getToolSettings('channel');
+            activeChannels.push({
+                timeA: channelPreview.timeA, priceA: channelPreview.priceA, logicalIndexA: channelPreview.logicalIndexA,
+                timeB: channelPreview.timeB, priceB: channelPreview.priceB, logicalIndexB: channelPreview.logicalIndexB,
+                timeC: time, priceC: price, logicalIndexC: logicalIndex,
+                style: { color: channelDef.color, lineWidth: channelDef.lineWidth, opacity: Math.round(channelDef.opacity * 100), showMedian: (channelDef.showMedian === true) }
+            });
+            isDrawingChannel = false;
+            channelStart = null;
+            channelPreview = null;
+            redrawAllPersistentDrawings();
+
+            if (currentSymbol) {
+                window.savedChannels[currentSymbol] = activeChannels.map(ch => ({
+                    timeA: ch.timeA, priceA: ch.priceA, logicalIndexA: ch.logicalIndexA,
+                    timeB: ch.timeB, priceB: ch.priceB, logicalIndexB: ch.logicalIndexB,
+                    timeC: ch.timeC, priceC: ch.priceC, logicalIndexC: ch.logicalIndexC,
+                    style: ch.style || null
+                }));
+                localStorage.setItem('savedChannels', JSON.stringify(window.savedChannels));
+            }
+            toggleChannel();
+        }
     }
     else if (isTrendLineEnabled) {
         const price = candleSeries.coordinateToPrice(param.point.y);
@@ -1125,11 +1627,24 @@ function saveCurrentDrawings(symbol) {
         color: vl.color || '#f59e0b',
         style: vl.style || null
     }));
+    window.savedRectangles[symbol] = activeRectangles.map(r => ({
+        time1: r.time1, price1: r.price1, logicalIndex1: r.logicalIndex1,
+        time2: r.time2, price2: r.price2, logicalIndex2: r.logicalIndex2,
+        style: r.style || null
+    }));
+    window.savedChannels[symbol] = activeChannels.map(ch => ({
+        timeA: ch.timeA, priceA: ch.priceA, logicalIndexA: ch.logicalIndexA,
+        timeB: ch.timeB, priceB: ch.priceB, logicalIndexB: ch.logicalIndexB,
+        timeC: ch.timeC, priceC: ch.priceC, logicalIndexC: ch.logicalIndexC,
+        style: ch.style || null
+    }));
 
     localStorage.setItem('savedTrendLines', JSON.stringify(window.savedTrendLines));
     localStorage.setItem('savedHorizontalLines', JSON.stringify(window.savedHorizontalLines));
     localStorage.setItem('savedVerticalLines', JSON.stringify(window.savedVerticalLines));
     localStorage.setItem('savedPencilDrawings', JSON.stringify(window.savedPencilDrawings));
+    localStorage.setItem('savedRectangles', JSON.stringify(window.savedRectangles));
+    localStorage.setItem('savedChannels', JSON.stringify(window.savedChannels));
 }
 
 function restoreDrawingsForSymbol(symbol) {
@@ -1146,6 +1661,17 @@ function restoreDrawingsForSymbol(symbol) {
         color: vl.color || '#f59e0b',
         style: vl.style || null
     }));
+    activeRectangles = (window.savedRectangles[symbol] || []).map(r => ({
+        time1: r.time1, price1: r.price1, logicalIndex1: r.logicalIndex1,
+        time2: r.time2, price2: r.price2, logicalIndex2: r.logicalIndex2,
+        style: r.style || null
+    }));
+    activeChannels = (window.savedChannels[symbol] || []).map(ch => ({
+        timeA: ch.timeA, priceA: ch.priceA, logicalIndexA: ch.logicalIndexA,
+        timeB: ch.timeB, priceB: ch.priceB, logicalIndexB: ch.logicalIndexB,
+        timeC: ch.timeC, priceC: ch.priceC, logicalIndexC: ch.logicalIndexC,
+        style: ch.style || null
+    }));
 
     redrawAllPersistentDrawings();
 }
@@ -1155,8 +1681,65 @@ function clearDrawingsForSymbol(symbol) {
     if (window.savedHorizontalLines[symbol]) delete window.savedHorizontalLines[symbol];
     if (window.savedVerticalLines[symbol]) delete window.savedVerticalLines[symbol];
     if (window.savedPencilDrawings[symbol]) delete window.savedPencilDrawings[symbol];
+    if (window.savedRectangles[symbol]) delete window.savedRectangles[symbol];
+    if (window.savedChannels[symbol]) delete window.savedChannels[symbol];
     localStorage.setItem('savedTrendLines', JSON.stringify(window.savedTrendLines));
     localStorage.setItem('savedHorizontalLines', JSON.stringify(window.savedHorizontalLines));
     localStorage.setItem('savedVerticalLines', JSON.stringify(window.savedVerticalLines));
     localStorage.setItem('savedPencilDrawings', JSON.stringify(window.savedPencilDrawings));
+    localStorage.setItem('savedRectangles', JSON.stringify(window.savedRectangles));
+    localStorage.setItem('savedChannels', JSON.stringify(window.savedChannels));
 }
+
+
+// ==========================================
+// KEYBOARD HANDLER - Delete selected drawing
+// ==========================================
+document.addEventListener('keydown', (e) => {
+    if (e.key === 'Shift') isShiftPressed = true;
+    if (e.key === 'Delete' || e.key === 'Backspace') {
+        if (selectedDrawing) {
+            e.preventDefault();
+            if (selectedDrawing.type === 'rect') {
+                activeRectangles.splice(selectedDrawing.index, 1);
+                if (currentSymbol) {
+                    window.savedRectangles[currentSymbol] = activeRectangles.map(r => ({
+                        time1: r.time1, price1: r.price1, logicalIndex1: r.logicalIndex1,
+                        time2: r.time2, price2: r.price2, logicalIndex2: r.logicalIndex2,
+                        style: r.style || null
+                    }));
+                    localStorage.setItem('savedRectangles', JSON.stringify(window.savedRectangles));
+                }
+            } else if (selectedDrawing.type === 'trendline') {
+                activeTrendlines.splice(selectedDrawing.index, 1);
+                if (currentSymbol) {
+                    window.savedTrendLines[currentSymbol] = activeTrendlines;
+                    localStorage.setItem('savedTrendLines', JSON.stringify(window.savedTrendLines));
+                }
+            } else if (selectedDrawing.type === 'horizontal') {
+                activeHorizontalLines.splice(selectedDrawing.index, 1);
+                if (currentSymbol) {
+                    window.savedHorizontalLines[currentSymbol] = activeHorizontalLines.map(h => ({
+                        price: h.price, color: h.color || '#f59e0b', time: h.time, time2: h.time2 || null, style: h.style || null
+                    }));
+                    localStorage.setItem('savedHorizontalLines', JSON.stringify(window.savedHorizontalLines));
+                }
+            } else if (selectedDrawing.type === 'vertical') {
+                activeVerticalLines.splice(selectedDrawing.index, 1);
+                if (currentSymbol) {
+                    window.savedVerticalLines[currentSymbol] = activeVerticalLines.map(v => ({
+                        time: v.time, color: v.color || '#f59e0b', style: v.style || null
+                    }));
+                    localStorage.setItem('savedVerticalLines', JSON.stringify(window.savedVerticalLines));
+                }
+            }
+            selectedDrawing = null;
+            redrawAllPersistentDrawings();
+        }
+    }
+});
+
+
+document.addEventListener('keyup', (e) => {
+    if (e.key === 'Shift') isShiftPressed = false;
+});

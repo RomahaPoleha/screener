@@ -194,6 +194,52 @@
             </div>
           </td>
         </tr>
+        <tr data-tool="rect">
+          <td><div class="tool-name"><span>Прямоугольник</span></div></td>
+          <td>
+            <div class="tool-color-wrap">
+              <input type="color" class="tool-color-swatch" id="colorRect" value="#FF8C00" title="Цвет рамки прямоугольника">
+              <input type="text" class="tool-color-hex" id="hexRect" value="#FF8C00" maxlength="7">
+            </div>
+          </td>
+          <td>
+            <div class="line-type-btns" data-tool="rect">
+              <button type="button" class="line-type-btn active" data-type="solid" title="Сплошная"><svg viewBox="0 0 30 4"><line x1="0" y1="2" x2="30" y2="2" stroke="#fff" stroke-width="2"/></svg></button>
+              <button type="button" class="line-type-btn" data-type="dashed" title="Пунктир"><svg viewBox="0 0 30 4"><line x1="0" y1="2" x2="8" y2="2" stroke="#fff" stroke-width="2" stroke-dasharray="4,3"/><line x1="12" y1="2" x2="20" y2="2" stroke="#fff" stroke-width="2" stroke-dasharray="4,3"/><line x1="24" y1="2" x2="30" y2="2" stroke="#fff" stroke-width="2" stroke-dasharray="4,3"/></svg></button>
+              <button type="button" class="line-type-btn" data-type="dotted" title="Точки"><svg viewBox="0 0 30 4"><line x1="0" y1="2" x2="30" y2="2" stroke="#fff" stroke-width="2" stroke-dasharray="2,3"/></svg></button>
+            </div>
+          </td>
+          <td><select class="thickness-select" id="thicknessRect"><option value="1">1 px</option><option value="2" selected>2 px</option><option value="3">3 px</option><option value="4">4 px</option></select></td>
+          <td>
+            <div class="opacity-wrap">
+              <input type="range" class="opacity-slider" id="opacityRect" min="0" max="100" value="100">
+              <input type="text" class="opacity-value" id="opacityValRect" value="100 %">
+            </div>
+          </td>
+        </tr>
+        <tr data-tool="channel">
+          <td><div class="tool-name"><span>Канал</span></div></td>
+          <td>
+            <div class="tool-color-wrap">
+              <input type="color" class="tool-color-swatch" id="colorChannel" value="#22C55E" title="Цвет канала">
+              <input type="text" class="tool-color-hex" id="hexChannel" value="#22C55E" maxlength="7">
+            </div>
+          </td>
+          <td>
+            <div class="line-type-btns" data-tool="channel">
+              <button type="button" class="line-type-btn active" data-type="solid" title="Сплошная"><svg viewBox="0 0 30 4"><line x1="0" y1="2" x2="30" y2="2" stroke="#fff" stroke-width="2"/></svg></button>
+              <button type="button" class="line-type-btn" data-type="dashed" title="Пунктир"><svg viewBox="0 0 30 4"><line x1="0" y1="2" x2="8" y2="2" stroke="#fff" stroke-width="2" stroke-dasharray="4,3"/><line x1="12" y1="2" x2="20" y2="2" stroke="#fff" stroke-width="2" stroke-dasharray="4,3"/><line x1="24" y1="2" x2="30" y2="2" stroke="#fff" stroke-width="2" stroke-dasharray="4,3"/></svg></button>
+              <button type="button" class="line-type-btn" data-type="dotted" title="Точки"><svg viewBox="0 0 30 4"><line x1="0" y1="2" x2="30" y2="2" stroke="#fff" stroke-width="2" stroke-dasharray="2,3"/></svg></button>
+            </div>
+          </td>
+          <td><select class="thickness-select" id="thicknessChannel"><option value="1">1 px</option><option value="2" selected>2 px</option><option value="3">3 px</option><option value="4">4 px</option></select></td>
+          <td>
+            <div class="opacity-wrap">
+              <input type="range" class="opacity-slider" id="opacityChannel" min="0" max="100" value="100">
+              <input type="text" class="opacity-value" id="opacityValChannel" value="100 %">
+            </div>
+          </td>
+        </tr>
         <tr data-tool="pencil">
           <td><div class="tool-name"><span>Карандаш</span></div></td>
           <td>
@@ -242,6 +288,12 @@
         </tr>
       </tbody>
     </table>
+    <div style="margin-top:8px; display:flex; align-items:center; gap:8px; font-size:12px; color:#cbd5e1;">
+        <label style="display:flex; align-items:center; gap:6px; cursor:pointer; font-family:'JetBrains Mono',monospace;">
+            <input type="checkbox" id="showMedianChannel" style="accent-color:#22c55e; width:14px; height:14px; cursor:pointer;">
+            <span>Средняя линия (медиана) для канала</span>
+        </label>
+    </div>
   </div>
 </div>
 

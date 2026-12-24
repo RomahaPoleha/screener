@@ -245,6 +245,36 @@ async function openChart(symbol) {
                     redrawAllPersistentDrawings();
                 }
             }
+            if (isRectEnabled && isDrawingRect && rectPreview && param.point) {
+                const price = candleSeries.coordinateToPrice(param.point.y);
+                const time = param.time || getTimeByX(param.point.x);
+                const logicalIndex = getLogicalIndexByX(param.point.x);
+                if (price && time) {
+                    rectPreview.time2 = time;
+                    rectPreview.price2 = price;
+                    rectPreview.logicalIndex2 = logicalIndex;
+                    redrawAllPersistentDrawings();
+                }
+            }
+            if (isChannelEnabled && isDrawingChannel && channelPreview && param.point) {
+                const price = candleSeries.coordinateToPrice(param.point.y);
+                const time = param.time || getTimeByX(param.point.x);
+                const logicalIndex = getLogicalIndexByX(param.point.x);
+                if (price && time) {
+                    if (channelPreview.stage === 1) {
+                        // Update point B
+                        channelPreview.timeB = time;
+                        channelPreview.priceB = price;
+                        channelPreview.logicalIndexB = logicalIndex;
+                    } else if (channelPreview.stage === 2) {
+                        // Update point C
+                        channelPreview.timeC = time;
+                        channelPreview.priceC = price;
+                        channelPreview.logicalIndexC = logicalIndex;
+                    }
+                    redrawAllPersistentDrawings();
+                }
+            }
             // ТУЛТИП ОБЪЁМА
             if (param.time && volumeSeries && param.point) {
                 const chartHeight = els.chartWrapper.clientHeight;
@@ -327,6 +357,12 @@ async function openChart(symbol) {
                     } else if (found.type === 'horizontal') {
                         const hl = activeHorizontalLines[found.index];
                         dragStart = { price: price, time: time, orig: { price: hl.price, time: hl.time, time2: hl.time2 } };
+                    } else if (found.type === 'rect') {
+                        const rect = activeRectangles[found.index];
+                        dragStart = { price: price, time: time, orig: { price1: rect.price1, price2: rect.price2, time1: rect.time1, time2: rect.time2 } };
+                    } else if (found.type === 'channel') {
+                        const ch = activeChannels[found.index];
+                        dragStart = { price: price, time: time, orig: { priceA: ch.priceA, priceB: ch.priceB, priceC: ch.priceC, timeA: ch.timeA, timeB: ch.timeB, timeC: ch.timeC } };
                     } else {
                         dragStart = { price: price, time: time };
                     }

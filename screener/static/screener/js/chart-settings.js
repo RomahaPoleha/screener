@@ -28,7 +28,9 @@ const CHART_DEFAULT_SETTINGS = {
         hline:  { color: '#3b82f6', lineStyle: 'dashed', thickness: 1, opacity: 70 },
         vline:  { color: '#3b82f6', lineStyle: 'dashed', thickness: 4, opacity: 70 },
         pencil: { color: '#00c087', lineStyle: 'dotted', thickness: 3, opacity: 80 },
-        alert:  { color: '#ff4d4f', lineStyle: 'dashed', thickness: 2, opacity: 60 }
+        alert:  { color: '#ff4d4f', lineStyle: 'dashed', thickness: 2, opacity: 60 },
+        rect:   { color: '#ff8c00', fillColor: '#ff8c00', lineStyle: 'solid', thickness: 2, opacity: 100, fillOpacity: 15 },
+        channel: { color: '#22c55e', lineStyle: 'solid', thickness: 2, opacity: 100, showMedian: false }
     },
     tiger: {
         enabled: true,
@@ -70,7 +72,7 @@ const CHART_DEFAULT_SETTINGS = {
     densities: null,  // null = use defaults from densities.js
 };
 
-const TOOLS = ['trend', 'hline', 'vline', 'pencil', 'alert'];
+const TOOLS = ['trend', 'hline', 'vline', 'pencil', 'alert', 'rect', 'channel'];
 const toolKey = (t) => t.charAt(0).toUpperCase() + t.slice(1);
 
 const PRESETS_KEY = 'chartPresets';
@@ -151,6 +153,10 @@ function collectChartSettings() {
             thickness: getSelectNum('thickness' + toolKey(tool)),
             opacity: getRange('opacity' + toolKey(tool))
         };
+        if (tool === 'channel') {
+            const cb = _el('showMedianChannel');
+            if (cb) s.tools[tool].showMedian = cb.checked;
+        }
     }
     s.tiger = {
         enabled: getCheckbox('tigerLinkEnabled'),
@@ -295,6 +301,11 @@ function applySettingsToUI(s) {
             const opVal = _el('opacityVal' + k); if (opVal) opVal.value = (cfg.opacity !== undefined ? cfg.opacity : 100) + ' %';
             setLineStyle(tool, cfg.lineStyle);
         }
+    }
+    // Median line toggle for channel
+    const medianCb = _el('showMedianChannel');
+    if (medianCb && s.tools && s.tools.channel) {
+        medianCb.checked = s.tools.channel.showMedian === true;
     }
 
     // Tiger
