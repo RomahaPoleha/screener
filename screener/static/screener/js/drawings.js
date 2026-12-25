@@ -428,6 +428,9 @@ function getToolSettings(tool) {
         result.fillColor = cfg.color || '#ff8c00';
         result.fillOpacity = (cfg.fillOpacity !== undefined ? cfg.fillOpacity : 15) / 100;
     }
+    if (tool === 'channel') {
+        result.showMedian = cfg.showMedian === true;
+    }
     return result;
 }
 
