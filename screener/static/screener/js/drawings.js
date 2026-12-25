@@ -669,6 +669,23 @@ function redrawAllPersistentDrawings() {
                 pencilCtx.lineTo(ux2, uy2);
                 pencilCtx.stroke();
                 pencilCtx.restore();
+
+                // Median line (optional)
+                if (ch.style && ch.style.showMedian) {
+                    const mx1 = (xA + ux1) / 2, my1 = (yA + uy1) / 2;
+                    const mx2 = (xB + ux2) / 2, my2 = (yB + uy2) / 2;
+                    pencilCtx.save();
+                    pencilCtx.strokeStyle = (ch.style && ch.style.color) || '#22c55e';
+                    pencilCtx.globalAlpha = 0.5;
+                    pencilCtx.lineWidth = 1;
+                    pencilCtx.setLineDash([2, 2]);
+                    pencilCtx.beginPath();
+                    pencilCtx.moveTo(mx1, my1);
+                    pencilCtx.lineTo(mx2, my2);
+                    pencilCtx.stroke();
+                    pencilCtx.restore();
+                }
+
             }
         }
         // Anchor points (only if selected)
