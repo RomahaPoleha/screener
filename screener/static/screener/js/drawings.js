@@ -415,9 +415,11 @@ function drawRulerRectangle(start, end) {
 
 // Возвращает настройки инструмента (цвет/толщина/тип линии/прозрачность) из настроек графика
 function getToolSettings(tool) {
+    // Read from window.appSettings first, then window.drawingToolSettings, then defaults
     const ts = (typeof window !== 'undefined') ? (window.drawingToolSettings || {}) : {};
+    const appTs = (typeof window !== 'undefined' && window.appSettings && window.appSettings.tools) ? window.appSettings.tools : {};
     const base = { color: '#f59e0b', lineWidth: 2, lineStyle: 'solid', opacity: 100 };
-    const cfg = (ts && ts[tool]) || {};
+    const cfg = (ts && ts[tool]) || (appTs && appTs[tool]) || {};
     const result = {
         color: cfg.color || base.color,
         lineWidth: cfg.thickness || base.lineWidth,

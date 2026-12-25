@@ -83,6 +83,8 @@ const densCb = document.getElementById('showDensitiesBtnToggle');
 if (densCb) densCb.checked = (window.appSettings && window.appSettings.menu && window.appSettings.menu.densitiesBtn !== false);
 const modal = new bootstrap.Modal(document.getElementById('settingsModal'));
 modal.show();
+    const medianCb = document.getElementById('showMedianChannel');
+    if (medianCb) medianCb.checked = (window.appSettings && window.appSettings.tools && window.appSettings.tools.channel) ? (window.appSettings.tools.channel.showMedian === true) : false;
 }
 // ==========================================
 // ПРИМЕНЕНИЕ НАСТРОЕК
@@ -188,6 +190,13 @@ function applySettings() {
     const soundToggle = document.getElementById('soundToggleModal');
     if (soundToggle) {
         s.alerts = s.alerts || {}; s.alerts.hourly = s.alerts.hourly || {}; s.alerts.hourly.enabled = soundToggle.checked;
+    }
+    // Median line for channel
+    const medianCbApply = document.getElementById('showMedianChannel');
+    if (medianCbApply) {
+        if (!s.tools) s.tools = {};
+        if (!s.tools.channel) s.tools.channel = {};
+        s.tools.channel.showMedian = medianCbApply.checked;
     }
     // Сохраняем в БД
     if (typeof window.saveChartSettings === 'function') {
